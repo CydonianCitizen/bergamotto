@@ -266,6 +266,8 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             commands::test_global_shortcut,
+            commands::get_file_manager_menu_status,
+            commands::set_file_manager_menu_enabled,
             commands::check_action_dependencies,
             commands::get_managed_tools_status,
             commands::install_managed_tool,
