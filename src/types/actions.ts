@@ -9,6 +9,8 @@ export interface AppSettings {
   globalShortcut: string;
   customPaths: string[];
   toolOverrides: Record<string, string>;
+  launchAtStartup: boolean;
+  launchSilently: boolean;
 }
 
 export type ToolSource = 'system' | 'managed' | 'missing';

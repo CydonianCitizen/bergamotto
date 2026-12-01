@@ -11,14 +11,22 @@ const optional = (value: string) => value || undefined;
 export default function VisualEditor({
   action,
   isNew,
+  isDirty = false,
+  canSave = false,
   update,
   onFieldError,
+  onSave,
+  onDependenciesRefresh,
   toolStatus,
 }: {
   action: ActionDescriptor;
   isNew: boolean;
+  isDirty?: boolean;
+  canSave?: boolean;
   update: (next: ActionDescriptor) => void;
   onFieldError: (message: string) => void;
+  onSave?: () => Promise<boolean>;
+  onDependenciesRefresh?: () => void;
   toolStatus?: ToolStatus;
 }) {
   const executor = action.executor;
@@ -294,35 +302,45 @@ export default function VisualEditor({
           </select>
         </Field>
         {output.mode === 'file' && (
-          <div className="field-grid">
-            <Field label="Output extension">
+          <>
+            <div className="field-grid">
+              <Field label="Output extension">
+                <input
+                  value={output.extension ?? ''}
+                  placeholder="Same as input"
+                  onChange={event => patch({ output: { ...output, extension: optional(event.target.value) } })}
+                />
+              </Field>
+              <Field label="Filename suffix">
+                <input
+                  value={output.suffix ?? ''}
+                  placeholder="e.g. -out"
+                  onChange={event => patch({ output: { ...output, suffix: optional(event.target.value) } })}
+                />
+              </Field>
+            </div>
+            <label className="checkbox">
               <input
-                value={output.extension ?? ''}
-                placeholder="Same as input"
-                onChange={event => patch({ output: { ...output, extension: optional(event.target.value) } })}
-              />
-            </Field>
-            <Field label="Filename suffix">
-              <input
-                value={output.suffix ?? ''}
-                placeholder="e.g. -out"
-                onChange={event => patch({ output: { ...output, suffix: optional(event.target.value) } })}
-              />
-            </Field>
-          </div>
+                type="checkbox"
+                checked={output.overwriteOriginal ?? false}
+                onChange={event => patch({ output: { ...output, overwriteOriginal: event.target.checked } })}
+              />{' '}
+              Overwrite the original file
+            </label>
+          </>
         )}
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={output.overwriteOriginal ?? false}
-            onChange={event => patch({ output: { ...output, overwriteOriginal: event.target.checked } })}
-          />{' '}
-          Overwrite the original file
-        </label>
       </Section>
 
-      <Section title="Test This Action" detail="Dry run this action on a local sample file to inspect output & duration.">
-        <TestSandbox action={action} toolStatus={toolStatus} />
+      <Section title="Test This Action" detail="Run this saved action on a local sample file to inspect output & duration.">
+        <TestSandbox
+          action={action}
+          toolStatus={toolStatus}
+          isDirty={isDirty}
+          isNew={isNew}
+          canSave={canSave}
+          onSave={onSave}
+          onDependenciesRefresh={onDependenciesRefresh}
+        />
       </Section>
     </div>
   );

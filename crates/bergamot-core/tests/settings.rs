@@ -17,6 +17,8 @@ fn settings_round_trip_and_failed_updates_keep_previous_values() {
         )]
         .into(),
         managed_tools_dir: None,
+        launch_at_startup: true,
+        launch_silently: true,
     };
     settings
         .update(|settings| *settings = custom.clone())
@@ -30,6 +32,8 @@ fn settings_round_trip_and_failed_updates_keep_previous_values() {
     let json = std::fs::read_to_string(&file).unwrap();
     assert!(json.contains("\"globalHookEnabled\": false"));
     assert!(json.contains("\"modifierKey\": \"Alt\""));
+    assert!(json.contains("\"launchAtStartup\": true"));
+    assert!(json.contains("\"launchSilently\": true"));
 
     // Test two-key modifiers like Alt+Shift
     settings

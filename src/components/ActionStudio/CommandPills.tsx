@@ -40,19 +40,21 @@ export function VariablePills({
 
 export function CommandPreview({
   action,
-  samplePath = '/Users/alex/Photos/vacation.mov',
+  samplePath,
 }: {
   action: ActionDescriptor;
   samplePath?: string;
 }) {
-  const parts = samplePath.split(/[/\\]/);
-  const fileName = parts.at(-1) ?? 'file.ext';
+  const firstExt = action.matching.extensions.find(ext => ext && ext !== '*');
+  const resolvedSample = samplePath ?? `~/sample/file.${firstExt ?? 'txt'}`;
+  const parts = resolvedSample.split(/[/\\]/);
+  const fileName = parts.at(-1) ?? 'file.txt';
   const dotIndex = fileName.lastIndexOf('.');
   const inputStem = dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName;
   const inputExt = dotIndex > 0 ? fileName.slice(dotIndex + 1) : '';
-  const inputDir = parts.slice(0, -1).join('/') || '/Users/alex/Photos';
+  const inputDir = parts.slice(0, -1).join('/') || '~/sample';
 
-  const outputExt = action.output.extension || inputExt || 'mp4';
+  const outputExt = action.output.extension || inputExt || 'out';
   const suffix = action.output.suffix ?? '';
   const outputPath =
     action.output.mode === 'file'
@@ -60,9 +62,9 @@ export function CommandPreview({
       : undefined;
 
   function interpolate(arg: string): string {
-    if (arg === '${inputs}') return samplePath;
+    if (arg === '${inputs}') return resolvedSample;
     return arg
-      .replaceAll('${input}', samplePath)
+      .replaceAll('${input}', resolvedSample)
       .replaceAll('${input_dir}', inputDir)
       .replaceAll('${input_stem}', inputStem)
       .replaceAll('${input_ext}', inputExt)
@@ -80,16 +82,16 @@ export function CommandPreview({
   } else if (action.executor.type === 'script') {
     const interpreter = action.executor.interpreter || 'bash';
     if (action.executor.scriptPath) {
-      previewText = `${interpreter} ${action.executor.scriptPath} "${samplePath}"`;
+      previewText = `${interpreter} ${action.executor.scriptPath} "${resolvedSample}"`;
     } else {
       const body = action.executor.scriptBody ?? '';
-      previewText = `# Runs via ${interpreter} with $1="${samplePath}"\n${body.slice(0, 160)}${body.length > 160 ? '\n…' : ''}`;
+      previewText = `# Runs via ${interpreter} with $1="${resolvedSample}"\n${body.slice(0, 160)}${body.length > 160 ? '\n…' : ''}`;
     }
   } else if (action.executor.type === 'webhook') {
     const method = action.executor.method || 'POST';
     const url = action.executor.url || 'https://api.example.com/upload';
     const field = action.executor.fileFieldName ?? 'file';
-    previewText = `curl -X ${method} "${url}" -F "${field}=@${samplePath}"`;
+    previewText = `curl -X ${method} "${url}" -F "${field}=@${resolvedSample}"`;
   }
 
   return (

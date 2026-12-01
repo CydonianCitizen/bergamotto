@@ -47,6 +47,7 @@ export function IconPicker({
           <button
             type="button"
             className="icon-button"
+            aria-label="Clear icon"
             title="Clear icon"
             onClick={() => onChange(undefined)}
           >
@@ -78,15 +79,16 @@ export function IconPicker({
               );
             })}
           </div>
-          <div className="icon-picker-custom">
+          <label className="icon-picker-custom">
             <span>Custom icon:</span>
             <input
               type="text"
+              aria-label="Custom icon name"
               placeholder="e.g. terminal"
               value={value ?? ''}
               onChange={e => onChange(e.target.value.trim() || undefined)}
             />
-          </div>
+          </label>
         </div>
       )}
     </div>
@@ -128,15 +130,17 @@ export function ColorPicker({
         })}
       </div>
       <div className="color-custom-input">
-        <Palette size={15} className="palette-icon" />
+        <Palette size={15} className="palette-icon" aria-hidden="true" />
         <input
           type="color"
+          aria-label="Pick custom accent color"
           className="color-native-input"
           value={value ?? '#84cc16'}
           onChange={e => onChange(e.target.value)}
         />
         <input
           type="text"
+          aria-label="Accent hex color"
           className="color-hex-text mono"
           placeholder="Hex e.g. #84cc16"
           value={value ?? ''}

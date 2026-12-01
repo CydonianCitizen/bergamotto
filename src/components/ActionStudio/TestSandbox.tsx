@@ -1,7 +1,7 @@
 import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { CheckCircle2, Clock, Download, FileCode, FolderOpen, LoaderCircle, Play, XCircle } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
 import type { ActionDescriptor, JobSnapshot, ToolStatus } from '../../types/actions';
 import ToolConsentDialog from '../ToolConsentDialog';
@@ -9,10 +9,21 @@ import ToolConsentDialog from '../ToolConsentDialog';
 export function TestSandbox({
   action,
   toolStatus,
+  isDirty = false,
+  isNew = false,
+  canSave = false,
+  onSave,
+  onDependenciesRefresh,
 }: {
   action: ActionDescriptor;
   toolStatus?: ToolStatus;
+  isDirty?: boolean;
+  isNew?: boolean;
+  canSave?: boolean;
+  onSave?: () => Promise<boolean>;
+  onDependenciesRefresh?: () => void;
 }) {
+  const sampleInputId = useId();
   const [samplePath, setSamplePath] = useState('');
   const [running, setRunning] = useState(false);
   const [duration, setDuration] = useState<number | null>(null);
@@ -42,8 +53,10 @@ export function TestSandbox({
     }
   }
 
-  async function runTest() {
-    if (running || !action.id) return;
+  const needsSave = isNew || isDirty;
+
+  async function runTest(skipDirtyCheck = false) {
+    if (running || !action.id || (!skipDirtyCheck && needsSave)) return;
     if (!toolFound) {
       setShowConsent(true);
       return;
@@ -64,6 +77,12 @@ export function TestSandbox({
         message: errorText(error),
       });
     }
+  }
+
+  async function saveAndRun() {
+    if (!onSave || !canSave || running) return;
+    const savedOk = await onSave();
+    if (savedOk) await runTest(true);
   }
 
   useEffect(() => {
@@ -129,9 +148,10 @@ export function TestSandbox({
 
       <div className="sandbox-controls">
         <div className="sample-file-field">
-          <label>Original file to use:</label>
+          <label htmlFor={sampleInputId}>Original file to use:</label>
           <div className="file-input-row">
             <input
+              id={sampleInputId}
               type="text"
               className="mono"
               value={samplePath}
@@ -149,15 +169,34 @@ export function TestSandbox({
           </div>
         </div>
 
-        <button
-          type="button"
-          className="button accent run-test-btn"
-          disabled={running || !samplePath.trim()}
-          onClick={() => void runTest()}
-        >
-          {running ? <LoaderCircle size={15} className="spinning" /> : <Play size={15} />}
-          {running ? 'Executing action…' : 'Run Test Now'}
-        </button>
+        {needsSave && (
+          <div className="sandbox-dirty-notice" role="status">
+            <span>Save your changes before testing so the runner uses the updated configuration.</span>
+          </div>
+        )}
+
+        <div className="footer-buttons">
+          {needsSave && onSave && (
+            <button
+              type="button"
+              className="button accent"
+              disabled={running || !canSave || !samplePath.trim()}
+              onClick={() => void saveAndRun()}
+            >
+              {running ? <LoaderCircle size={15} className="spinning" /> : <Play size={15} />}
+              Save &amp; Run Test
+            </button>
+          )}
+          <button
+            type="button"
+            className="button accent run-test-btn"
+            disabled={running || needsSave || !samplePath.trim()}
+            onClick={() => void runTest()}
+          >
+            {running ? <LoaderCircle size={15} className="spinning" /> : <Play size={15} />}
+            {running ? 'Executing action…' : 'Run Test Now'}
+          </button>
+        </div>
       </div>
 
       {result && (
@@ -186,6 +225,7 @@ export function TestSandbox({
           onClose={() => setShowConsent(false)}
           onInstalled={() => {
             setShowConsent(false);
+            onDependenciesRefresh?.();
           }}
         />
       )}

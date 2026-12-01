@@ -1,25 +1,35 @@
-import { Check, Copy, Download, FileText, Keyboard, RefreshCw, Trash2, Wrench } from 'lucide-react';
+import { Check, Copy, Download, FileText, Keyboard, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
 import type { AppSettings, ManagedToolInfo, ModifierKey } from '../../types/actions';
 import ToolConsentDialog from '../ToolConsentDialog';
 import { Field } from './Fields';
 
+type SettingsTab = 'triggers' | 'paths' | 'tools';
+
 export default function SettingsPanel({ settings, close }: { settings: AppSettings; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const recorderRef = useRef<HTMLDivElement>(null);
+  const nextRowId = useRef(0);
+  const [activeTab, setActiveTab] = useState<SettingsTab>('triggers');
   const [modifierKey, setModifierKey] = useState<ModifierKey>(settings.modifierKey);
   const [globalShortcut, setGlobalShortcut] = useState(settings.globalShortcut || 'Alt+Shift+Space');
   const [isRecording, setIsRecording] = useState(false);
   const [shortcutStatus, setShortcutStatus] = useState<'idle' | 'valid' | 'conflict' | 'checking'>('idle');
   const [shortcutMessage, setShortcutMessage] = useState('');
   const [copiedHint, setCopiedHint] = useState(false);
+  const [launchAtStartup, setLaunchAtStartup] = useState(Boolean(settings.launchAtStartup));
+  const [launchSilently, setLaunchSilently] = useState(Boolean(settings.launchSilently));
 
   const [paths, setPaths] = useState(settings.customPaths.join('\n'));
-  const [overrides, setOverrides] = useState(Object.entries(settings.toolOverrides).map(([tool, path]) => ({ tool, path })));
+  const [overrides, setOverrides] = useState(() =>
+    Object.entries(settings.toolOverrides).map(([tool, path]) => ({ id: ++nextRowId.current, tool, path })),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [managedTools, setManagedTools] = useState<ManagedToolInfo[]>([]);
   const [activeConsentTool, setActiveConsentTool] = useState<string | null>(null);
+  const [confirmUninstall, setConfirmUninstall] = useState<string | null>(null);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
   async function loadManagedTools() {
@@ -36,8 +46,13 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
     void loadManagedTools();
   }, []);
 
+  useEffect(() => {
+    if (isRecording) recorderRef.current?.focus();
+  }, [isRecording]);
+
   async function handleUninstall(toolId: string) {
     setBusy(true);
+    setConfirmUninstall(null);
     try {
       await ipc.uninstallManagedTool(toolId);
       await loadManagedTools();
@@ -149,6 +164,8 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
         globalShortcut,
         customPaths: paths.split('\n').map(path => path.trim()).filter(Boolean),
         toolOverrides,
+        launchAtStartup,
+        launchSilently,
       });
       close();
     } catch (reason) {
@@ -175,251 +192,339 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
         }}
       >
         <h2 id="settings-title">Settings &amp; Hotkeys</h2>
-        <fieldset disabled={busy}>
-          {/* Wayland & Global Shortcut Section */}
-          <div className="settings-section">
-            <h3 className="settings-subtitle">
-              <Keyboard size={18} /> Global Activation Shortcut (Wayland &amp; Desktop)
-            </h3>
-            <p className="field-hint">
-              Press this keyboard combination from anywhere to open the radial wheel with your current selection or clipboard files.
-            </p>
-
-            <div
-              className={`shortcut-recorder-box ${isRecording ? 'recording' : ''}`}
-              tabIndex={0}
-              onKeyDown={handleKeyDown}
-              role="button"
-              aria-label="Click to record new shortcut"
-            >
-              <div className="shortcut-keys-display">
-                {isRecording ? (
-                  <span className="recording-prompt">
-                    <span className="recording-dot" /> Press combination on your keyboard (e.g. Alt + Shift + Space)...
-                  </span>
-                ) : (
-                  globalShortcut.split('+').map((key, i) => (
-                    <span key={i} className="kbd-wrap">
-                      {i > 0 && <span className="kbd-plus">+</span>}
-                      <kbd className="key-badge">{key}</kbd>
-                    </span>
-                  ))
-                )}
-              </div>
-
-              <div className="recorder-actions">
-                {isRecording ? (
-                  <button
-                    type="button"
-                    className="button secondary sm"
-                    onClick={e => {
-                      e.stopPropagation();
-                      setIsRecording(false);
-                    }}
-                  >
-                    Cancel (Esc)
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="button accent sm"
-                    onClick={e => {
-                      e.stopPropagation();
-                      setIsRecording(true);
-                      setShortcutStatus('idle');
-                      setShortcutMessage('');
-                    }}
-                  >
-                    Change Shortcut
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Conflict & Status Notice */}
-            {shortcutStatus !== 'idle' && (
-              <div className={`shortcut-status-banner ${shortcutStatus}`}>
-                {shortcutMessage}
-              </div>
-            )}
-
-            {/* Wayland Tip & Compositor Command */}
-            <div className="wayland-tip-box">
-              <div className="tip-header">
-                <strong>Wayland Integration:</strong>
-                <span>Copy any file in your file manager (<kbd>Ctrl+C</kbd>), then press your shortcut to open the wheel.</span>
-              </div>
-              <div className="tip-cli">
-                <code>bergamot --radial-clipboard</code>
-                <button
-                  type="button"
-                  className="button secondary sm icon-text"
-                  onClick={copyCliHint}
-                  title="Copy command for KDE/Hyprland shortcut binding"
-                >
-                  {copiedHint ? <Check size={14} /> : <Copy size={14} />}
-                  {copiedHint ? 'Copied!' : 'Copy CLI Command'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <Field
-            label="X11 / Windows / macOS Drag Modifier"
-            hint="Modifier to hold while dragging files in OS file manager (X11, macOS, Windows)."
+        <div className="settings-tabs" role="tablist" aria-label="Settings categories">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'triggers'}
+            className={activeTab === 'triggers' ? 'selected' : ''}
+            onClick={() => setActiveTab('triggers')}
           >
-            <select value={modifierKey} onChange={event => setModifierKey(event.target.value as ModifierKey)}>
-              <option value="Shift">Shift</option>
-              <option value="Ctrl">Ctrl</option>
-              <option value="Alt">Alt</option>
-              <option value="Alt+Shift">Alt + Shift</option>
-              <option value="Ctrl+Shift">Ctrl + Shift</option>
-              <option value="Ctrl+Alt">Ctrl + Alt</option>
-            </select>
-          </Field>
+            Triggers &amp; Startup
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'paths'}
+            className={activeTab === 'paths' ? 'selected' : ''}
+            onClick={() => setActiveTab('paths')}
+          >
+            Paths &amp; Overrides
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'tools'}
+            className={activeTab === 'tools' ? 'selected' : ''}
+            onClick={() => setActiveTab('tools')}
+          >
+            Tools &amp; Licenses
+          </button>
+        </div>
+        <fieldset disabled={busy}>
+          {activeTab === 'triggers' && (
+            <>
+              <div className="settings-section">
+                <h3 className="settings-subtitle">
+                  <Keyboard size={18} /> Global Activation Shortcut (Wayland &amp; Desktop)
+                </h3>
+                <p className="field-hint">
+                  Press this keyboard combination from anywhere to open the radial wheel with your current selection or clipboard files.
+                </p>
 
-          <Field label="Custom executable directories" hint="One absolute directory per line, searched in order before system PATH.">
-            <textarea className="mono" rows={3} spellCheck={false} value={paths} onChange={event => setPaths(event.target.value)} />
-          </Field>
-
-          <fieldset className="field">
-            <legend>Tool overrides</legend>
-            {overrides.map(({ tool, path }, index) => (
-              <div className="tool-override" key={index}>
-                <input
-                  className="mono"
-                  placeholder="Tool name"
-                  aria-label="Tool name"
-                  required
-                  value={tool}
-                  onChange={event =>
-                    setOverrides(
-                      overrides.map((entry, row) => (row === index ? { ...entry, tool: event.target.value } : entry)),
-                    )
-                  }
-                />
-                <input
-                  className="mono"
-                  placeholder="Absolute executable path"
-                  aria-label="Absolute executable path"
-                  required
-                  value={path}
-                  onChange={event =>
-                    setOverrides(
-                      overrides.map((entry, row) => (row === index ? { ...entry, path: event.target.value } : entry)),
-                    )
-                  }
-                />
-                <button type="button" className="button secondary" onClick={() => setOverrides(overrides.filter((_, row) => row !== index))}>
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button className="button secondary" type="button" onClick={() => setOverrides([...overrides, { tool: '', path: '' }])}>
-              Add override
-            </button>
-          </fieldset>
-
-          {/* Managed Tools Section */}
-          <div className="settings-section managed-tools-section">
-            <h3 className="settings-subtitle">
-              <Wrench size={18} /> Managed Tools (Fallback Tooling)
-            </h3>
-            <p className="field-hint">
-              Required by starter actions. Overrides, custom paths, and system PATH are prioritized first; Bergamotto falls back to managed tools only if missing.
-            </p>
-
-            <div className="managed-tools-list">
-              {managedTools.map(tool => (
-                <div key={tool.id} className="managed-tool-card">
-                  <div className="managed-tool-header">
-                    <div className="managed-tool-title">
-                      <strong>{tool.name}</strong>
-                      <span className={`status-badge status-${tool.status}`}>
-                        {tool.status === 'system'
-                          ? 'System'
-                          : tool.status === 'managed'
-                          ? 'Managed'
-                          : 'Missing'}
+                <div
+                  ref={recorderRef}
+                  className={`shortcut-recorder-box ${isRecording ? 'recording' : ''}`}
+                  tabIndex={isRecording ? -1 : undefined}
+                  onKeyDown={handleKeyDown}
+                >
+                  <div className="shortcut-keys-display">
+                    {isRecording ? (
+                      <span className="recording-prompt">
+                        <span className="recording-dot" /> Press combination on your keyboard (e.g. Alt + Shift + Space)...
                       </span>
-                    </div>
-                    <div className="managed-tool-meta">
-                      <span className="meta-item">
-                        License: {tool.licenseName}
-                        {tool.isCopyleft ? ' (Copyleft)' : ''}
-                      </span>
-                      {tool.status === 'managed' && tool.installedSizeBytes && (
-                        <span className="meta-item">
-                          Disk: {(tool.installedSizeBytes / (1024 * 1024)).toFixed(1)} MB
+                    ) : (
+                      globalShortcut.split('+').map((key, i) => (
+                        <span key={i} className="kbd-wrap">
+                          {i > 0 && <span className="kbd-plus">+</span>}
+                          <kbd className="key-badge">{key}</kbd>
                         </span>
-                      )}
-                      {tool.status === 'missing' && tool.estimatedSizeBytes > 0 && (
-                        <span className="meta-item">
-                          Download: ~{(tool.estimatedSizeBytes / (1024 * 1024)).toFixed(1)} MB
-                        </span>
-                      )}
-                    </div>
+                      ))
+                    )}
                   </div>
 
-                  {tool.installedPath && (
-                    <div className="managed-tool-path">
-                      <code>{tool.installedPath}</code>
-                    </div>
-                  )}
-
-                  <div className="managed-tool-actions">
-                    {tool.status === 'managed' ? (
-                      <>
-                        <button
-                          type="button"
-                          className="button secondary sm icon-text"
-                          onClick={() => setActiveConsentTool(tool.id)}
-                        >
-                          <RefreshCw size={13} /> Reinstall
-                        </button>
-                        <button
-                          type="button"
-                          className="button secondary sm icon-text danger"
-                          onClick={() => void handleUninstall(tool.id)}
-                        >
-                          <Trash2 size={13} /> Remove
-                        </button>
-                      </>
-                    ) : tool.supportedOnCurrentPlatform ? (
+                  <div className="recorder-actions">
+                    {isRecording ? (
                       <button
                         type="button"
-                        className="button accent sm icon-text"
-                        onClick={() => setActiveConsentTool(tool.id)}
+                        className="button secondary sm"
+                        onClick={() => setIsRecording(false)}
                       >
-                        <Download size={13} /> Install Managed Tool
+                        Cancel (Esc)
                       </button>
-                    ) : null}
-
-                    {tool.manualInstructions && (
-                      <div className="tool-cmd-hint">
-                        <span>System command:</span>
-                        <code>{tool.manualInstructions}</code>
-                        <button
-                          type="button"
-                          className="button secondary sm icon-text"
-                          onClick={() => void copyToolCmd(tool.id, tool.manualInstructions!)}
-                          title="Copy command"
-                        >
-                          {copiedCmd === tool.id ? <Check size={12} /> : <Copy size={12} />}
-                          {copiedCmd === tool.id ? 'Copied' : 'Copy'}
-                        </button>
-                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="button accent sm"
+                        onClick={() => {
+                          setIsRecording(true);
+                          setShortcutStatus('idle');
+                          setShortcutMessage('');
+                        }}
+                      >
+                        Change Shortcut
+                      </button>
                     )}
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-          <div className="settings-section">
-            <button className="button secondary sm icon-text" type="button" onClick={() => void openThirdPartyLicenses()}>
-              <FileText size={15} /> Open source licenses
-            </button>
-          </div>
+
+                {shortcutStatus !== 'idle' && (
+                  <div className={`shortcut-status-banner ${shortcutStatus}`}>
+                    {shortcutMessage}
+                  </div>
+                )}
+
+                <div className="wayland-tip-box">
+                  <div className="tip-header">
+                    <strong>Wayland Integration:</strong>
+                    <span>Copy any file in your file manager (<kbd>Ctrl+C</kbd>), then press your shortcut to open the wheel.</span>
+                  </div>
+                  <div className="tip-cli">
+                    <code>bergamot --radial-clipboard</code>
+                    <button
+                      type="button"
+                      className="button secondary sm icon-text"
+                      onClick={copyCliHint}
+                      title="Copy command for KDE/Hyprland shortcut binding"
+                    >
+                      {copiedHint ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedHint ? 'Copied!' : 'Copy CLI Command'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <Field
+                label="X11 / Windows / macOS Drag Modifier"
+                hint="Modifier to hold while dragging files in OS file manager (X11, macOS, Windows)."
+              >
+                <select value={modifierKey} onChange={event => setModifierKey(event.target.value as ModifierKey)}>
+                  <option value="Shift">Shift</option>
+                  <option value="Ctrl">Ctrl</option>
+                  <option value="Alt">Alt</option>
+                  <option value="Alt+Shift">Alt + Shift</option>
+                  <option value="Ctrl+Shift">Ctrl + Shift</option>
+                  <option value="Ctrl+Alt">Ctrl + Alt</option>
+                </select>
+              </Field>
+
+              <div className="settings-section">
+                <h3 className="settings-subtitle">
+                  <Power size={18} /> Startup Behavior
+                </h3>
+                <div className="settings-option">
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={launchAtStartup}
+                      onChange={event => setLaunchAtStartup(event.target.checked)}
+                    />
+                    <span>Launch Bergamotto at system startup</span>
+                  </label>
+                  <small className="settings-option-hint">
+                    Automatically start Bergamotto when you log in to your computer.
+                  </small>
+                </div>
+                <div className={`settings-option settings-suboption ${!launchAtStartup ? 'disabled' : ''}`}>
+                  <label className={`checkbox ${!launchAtStartup ? 'disabled' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={launchSilently}
+                      disabled={!launchAtStartup}
+                      onChange={event => setLaunchSilently(event.target.checked)}
+                    />
+                    <span>Start silently in system tray</span>
+                  </label>
+                  <small className="settings-option-hint">
+                    Keep Action Studio hidden at startup and show only the system tray icon.
+                  </small>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'paths' && (
+            <>
+              <Field label="Custom executable directories" hint="One absolute directory per line, searched in order before system PATH.">
+                <textarea className="mono" rows={4} spellCheck={false} value={paths} onChange={event => setPaths(event.target.value)} />
+              </Field>
+
+              <fieldset className="field">
+                <legend>Tool overrides</legend>
+                {overrides.map(({ id, tool, path }) => (
+                  <div className="tool-override" key={id}>
+                    <input
+                      className="mono"
+                      placeholder="Tool name"
+                      aria-label="Tool name"
+                      required
+                      value={tool}
+                      onChange={event =>
+                        setOverrides(
+                          overrides.map(entry => (entry.id === id ? { ...entry, tool: event.target.value } : entry)),
+                        )
+                      }
+                    />
+                    <input
+                      className="mono"
+                      placeholder="Absolute executable path"
+                      aria-label="Absolute executable path"
+                      required
+                      value={path}
+                      onChange={event =>
+                        setOverrides(
+                          overrides.map(entry => (entry.id === id ? { ...entry, path: event.target.value } : entry)),
+                        )
+                      }
+                    />
+                    <button type="button" className="button secondary" onClick={() => setOverrides(overrides.filter(entry => entry.id !== id))}>
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="button secondary"
+                  type="button"
+                  onClick={() => setOverrides([...overrides, { id: ++nextRowId.current, tool: '', path: '' }])}
+                >
+                  Add override
+                </button>
+              </fieldset>
+            </>
+          )}
+
+          {activeTab === 'tools' && (
+            <>
+              <div className="settings-section managed-tools-section">
+                <h3 className="settings-subtitle">
+                  <Wrench size={18} /> Managed Tools (Fallback Tooling)
+                </h3>
+                <p className="field-hint">
+                  Required by starter actions. Overrides, custom paths, and system PATH are prioritized first; Bergamotto falls back to managed tools only if missing.
+                </p>
+
+                <div className="managed-tools-list">
+                  {managedTools.map(tool => (
+                    <div key={tool.id} className="managed-tool-card">
+                      <div className="managed-tool-header">
+                        <div className="managed-tool-title">
+                          <strong>{tool.name}</strong>
+                          <span className={`status-badge status-${tool.status}`}>
+                            {tool.status === 'system'
+                              ? 'System'
+                              : tool.status === 'managed'
+                              ? 'Managed'
+                              : 'Missing'}
+                          </span>
+                        </div>
+                        <div className="managed-tool-meta">
+                          <span className="meta-item">
+                            License: {tool.licenseName}
+                            {tool.isCopyleft ? ' (Copyleft)' : ''}
+                          </span>
+                          {tool.status === 'managed' && tool.installedSizeBytes && (
+                            <span className="meta-item">
+                              Disk: {(tool.installedSizeBytes / (1024 * 1024)).toFixed(1)} MB
+                            </span>
+                          )}
+                          {tool.status === 'missing' && tool.estimatedSizeBytes > 0 && (
+                            <span className="meta-item">
+                              Download: ~{(tool.estimatedSizeBytes / (1024 * 1024)).toFixed(1)} MB
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {tool.installedPath && (
+                        <div className="managed-tool-path">
+                          <code>{tool.installedPath}</code>
+                        </div>
+                      )}
+
+                      <div className="managed-tool-actions">
+                        {tool.status === 'managed' ? (
+                          confirmUninstall === tool.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="button destructive sm"
+                                onClick={() => void handleUninstall(tool.id)}
+                              >
+                                Confirm Remove
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary sm"
+                                onClick={() => setConfirmUninstall(null)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="button secondary sm icon-text"
+                                onClick={() => setActiveConsentTool(tool.id)}
+                              >
+                                <RefreshCw size={13} /> Reinstall
+                              </button>
+                              <button
+                                type="button"
+                                className="button secondary sm icon-text danger"
+                                onClick={() => setConfirmUninstall(tool.id)}
+                              >
+                                <Trash2 size={13} /> Remove
+                              </button>
+                            </>
+                          )
+                        ) : tool.supportedOnCurrentPlatform ? (
+                          <button
+                            type="button"
+                            className="button accent sm icon-text"
+                            onClick={() => setActiveConsentTool(tool.id)}
+                          >
+                            <Download size={13} /> Install Managed Tool
+                          </button>
+                        ) : null}
+
+                        {tool.manualInstructions && (
+                          <div className="tool-cmd-hint">
+                            <span>System command:</span>
+                            <code>{tool.manualInstructions}</code>
+                            <button
+                              type="button"
+                              className="button secondary sm icon-text"
+                              onClick={() => void copyToolCmd(tool.id, tool.manualInstructions!)}
+                              title="Copy command"
+                            >
+                              {copiedCmd === tool.id ? <Check size={12} /> : <Copy size={12} />}
+                              {copiedCmd === tool.id ? 'Copied' : 'Copy'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="settings-section">
+                <button className="button secondary sm icon-text" type="button" onClick={() => void openThirdPartyLicenses()}>
+                  <FileText size={15} /> Open source licenses
+                </button>
+              </div>
+            </>
+          )}
         </fieldset>
 
         {error && (

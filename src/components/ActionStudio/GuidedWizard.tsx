@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ActionDescriptor, Cardinality, OutputMode } from '../../types/actions';
-import { Arguments } from './Fields';
+import { Arguments, Extensions, Field } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
 import { CommandPreview, VariablePills } from './CommandPills';
 
@@ -138,15 +138,34 @@ export const RECIPE_TEMPLATES: {
 export function GuidedWizard({
   action,
   update,
+  canSave = false,
+  issues = [],
+  busy = false,
+  onSave,
 }: {
   action: ActionDescriptor;
   update: (next: ActionDescriptor) => void;
+  canSave?: boolean;
+  issues?: string[];
+  busy?: boolean;
+  onSave?: () => void;
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [pendingRecipe, setPendingRecipe] = useState<string | null>(null);
 
-  function applyRecipe(recipeId: string) {
+  function applyRecipe(recipeId: string, confirmed = false) {
     const recipe = RECIPE_TEMPLATES.find(r => r.id === recipeId);
     if (!recipe) return;
+    const hasCustomWork = Boolean(
+      action.label.trim()
+      && action.label !== 'New action'
+      && !RECIPE_TEMPLATES.some(t => t.create().label === action.label),
+    );
+    if (!confirmed && hasCustomWork) {
+      setPendingRecipe(recipeId);
+      return;
+    }
+    setPendingRecipe(null);
     const partial = recipe.create();
     update({
       ...action,
@@ -254,32 +273,41 @@ export function GuidedWizard({
               ))}
             </div>
 
+            {pendingRecipe && (
+              <div className="editor-alert" role="alert">
+                <span>Applying this recipe will replace the current label, matching rules, and command.</span>
+                <button type="button" className="button secondary sm" onClick={() => setPendingRecipe(null)}>
+                  Keep mine
+                </button>
+                <button type="button" className="button accent sm" onClick={() => applyRecipe(pendingRecipe, true)}>
+                  Replace
+                </button>
+              </div>
+            )}
+
             <div className="wizard-form-box">
-              <div className="field">
-                <label>Action Label:</label>
+              <Field label="Action Label">
                 <input
                   type="text"
                   placeholder="e.g. Convert to MP4"
                   value={action.label}
                   onChange={e => update({ ...action, label: e.target.value })}
                 />
-              </div>
+              </Field>
 
               <div className="field-grid">
-                <div className="field">
-                  <label>Wedge Icon:</label>
+                <Field label="Wedge Icon">
                   <IconPicker
                     value={action.icon}
                     onChange={icon => update({ ...action, icon })}
                   />
-                </div>
-                <div className="field">
-                  <label>Accent Color:</label>
+                </Field>
+                <Field label="Accent Color">
                   <ColorPicker
                     value={action.accentColor}
                     onChange={accentColor => update({ ...action, accentColor })}
                   />
-                </div>
+                </Field>
               </div>
             </div>
           </div>
@@ -318,19 +346,17 @@ export function GuidedWizard({
             </div>
 
             <div className="wizard-form-box">
-              <div className="field">
-                <label>Active Extensions:</label>
-                <div className="active-extensions-tags">
-                  {action.matching.extensions.map(ext => (
-                    <span key={ext} className="ext-badge">
-                      {ext === '*' ? 'All files (*)' : `.${ext}`}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              <Extensions
+                values={action.matching.extensions}
+                update={extensions =>
+                  update({
+                    ...action,
+                    matching: { ...action.matching, extensions },
+                  })
+                }
+              />
 
-              <div className="field">
-                <label>Drop Cardinality:</label>
+              <Field label="Selection mode">
                 <select
                   value={action.matching.cardinality}
                   onChange={e =>
@@ -347,7 +373,7 @@ export function GuidedWizard({
                   <option value="each">Each File Separately (runs once per dropped file)</option>
                   <option value="batch">All Files in Batch (passes all files at once)</option>
                 </select>
-              </div>
+              </Field>
             </div>
           </div>
         )}
@@ -363,8 +389,7 @@ export function GuidedWizard({
               const proc = action.executor;
               return (
                 <div className="wizard-form-box">
-                  <div className="field">
-                    <label>Command / Program Executable:</label>
+                  <Field label="Command / Program Executable">
                     <input
                       type="text"
                       className="mono"
@@ -377,7 +402,7 @@ export function GuidedWizard({
                         })
                       }
                     />
-                  </div>
+                  </Field>
 
                   <VariablePills onInsert={insertVariable} />
                   <Arguments
@@ -395,8 +420,7 @@ export function GuidedWizard({
 
             {action.executor.type === 'script' && (
               <div className="wizard-form-box">
-                <div className="field">
-                  <label>Interpreter:</label>
+                <Field label="Interpreter">
                   <input
                     type="text"
                     className="mono"
@@ -408,9 +432,8 @@ export function GuidedWizard({
                       })
                     }
                   />
-                </div>
-                <div className="field">
-                  <label>Script Body:</label>
+                </Field>
+                <Field label="Script Body">
                   <textarea
                     rows={6}
                     className="mono"
@@ -423,15 +446,14 @@ export function GuidedWizard({
                       })
                     }
                   />
-                </div>
+                </Field>
               </div>
             )}
 
             {action.executor.type === 'webhook' && (
               <div className="wizard-form-box">
                 <div className="field-grid">
-                  <div className="field">
-                    <label>Method:</label>
+                  <Field label="Method">
                     <input
                       type="text"
                       className="mono"
@@ -443,9 +465,8 @@ export function GuidedWizard({
                         })
                       }
                     />
-                  </div>
-                  <div className="field">
-                    <label>Webhook URL:</label>
+                  </Field>
+                  <Field label="Webhook URL">
                     <input
                       type="url"
                       value={action.executor.url}
@@ -456,14 +477,13 @@ export function GuidedWizard({
                         })
                       }
                     />
-                  </div>
+                  </Field>
                 </div>
               </div>
             )}
 
             <div className="wizard-form-box">
-              <div className="field">
-                <label>Output Destination:</label>
+              <Field label="Output Destination">
                 <select
                   value={action.output.mode}
                   onChange={e =>
@@ -478,12 +498,11 @@ export function GuidedWizard({
                   <option value="clipboard">Clipboard (copy result text)</option>
                   <option value="stdout">Standard Output (logs only)</option>
                 </select>
-              </div>
+              </Field>
 
               {action.output.mode === 'file' && (
                 <div className="field-grid">
-                  <div className="field">
-                    <label>Output Extension:</label>
+                  <Field label="Output Extension">
                     <input
                       type="text"
                       placeholder="e.g. mp4"
@@ -495,9 +514,8 @@ export function GuidedWizard({
                         })
                       }
                     />
-                  </div>
-                  <div className="field">
-                    <label>Filename Suffix:</label>
+                  </Field>
+                  <Field label="Filename Suffix">
                     <input
                       type="text"
                       placeholder="e.g. -converted"
@@ -509,12 +527,19 @@ export function GuidedWizard({
                         })
                       }
                     />
-                  </div>
+                  </Field>
                 </div>
               )}
             </div>
 
             <CommandPreview action={action} />
+            {issues.length > 0 && (
+              <div className="schema-status invalid" role="alert">
+                <div>
+                  {issues.map(issue => <p key={issue}>{issue}</p>)}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -529,14 +554,24 @@ export function GuidedWizard({
           <ChevronLeft size={16} /> Back
         </button>
         <span className="step-indicator">Step {step} of 3</span>
-        <button
-          type="button"
-          className="button accent"
-          disabled={step === 3}
-          onClick={() => setStep(s => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s))}
-        >
-          Next <ChevronRight size={16} />
-        </button>
+        {step < 3 ? (
+          <button
+            type="button"
+            className="button accent"
+            onClick={() => setStep(s => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s))}
+          >
+            Next <ChevronRight size={16} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="button accent"
+            disabled={!canSave || busy}
+            onClick={onSave}
+          >
+            Save Action
+          </button>
+        )}
       </div>
     </div>
   );

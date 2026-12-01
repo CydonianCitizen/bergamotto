@@ -142,6 +142,7 @@ export function WheelCustomizer({
           <div className={`custom-ext-box ${filter === 'custom' ? 'active' : ''}`}>
             <input
               type="text"
+              aria-label="Filter by custom extension"
               placeholder=".ext"
               value={customExt}
               onChange={e => {
@@ -175,16 +176,11 @@ export function WheelCustomizer({
               onSelect={onSelectAction}
             />
 
-            <button
-              type="button"
-              className="wheel-hub customizer-hub"
-              onClick={handleAddWithCurrentFilter}
-              title="Add a new slice to this wheel"
-            >
-              <Plus size={24} />
-              <strong>Add Slice</strong>
-              <span>{visibleActions.length} slices</span>
-            </button>
+            <div className="wheel-hub customizer-hub" aria-hidden="true">
+              <Layers size={22} />
+              <strong>{visibleActions.length} {visibleActions.length === 1 ? 'slice' : 'slices'}</strong>
+              <span>{filter === 'custom' && customExt.trim() ? `.${customExt.trim().replace(/^\./, '')}` : PREVIEW_FILTERS.find(p => p.id === filter)?.label ?? 'All Actions'}</span>
+            </div>
           </div>
         </div>
 
@@ -197,35 +193,40 @@ export function WheelCustomizer({
           <div className="slices-list-scroll">
             {visibleActions.map((action, index) => {
               const isSelected = action.id === selectedAction?.id;
+              const label = action.label || 'Untitled';
               return (
                 <div
                   key={action.id}
                   className={`slice-order-row ${isSelected ? 'selected' : ''}`}
-                  onClick={() => onSelectAction(action)}
                 >
-                  <span className="slice-index-badge">#{index + 1}</span>
-                  <span
-                    className="slice-color-indicator"
-                    style={{ backgroundColor: action.accentColor ?? '#84cc16' }}
-                  />
-                  <span className="slice-icon-wrap">
-                    <ActionIcon icon={action.icon} type={action.executor.type} size={16} />
-                  </span>
-                  <div className="slice-name-group">
-                    <strong>{action.label || 'Untitled'}</strong>
-                    <small>{action.executor.type}</small>
-                  </div>
+                  <button
+                    type="button"
+                    className="slice-row-select"
+                    aria-current={isSelected ? 'true' : undefined}
+                    onClick={() => onSelectAction(action)}
+                  >
+                    <span className="slice-index-badge">#{index + 1}</span>
+                    <span
+                      className="slice-color-indicator"
+                      style={{ backgroundColor: action.accentColor ?? '#84cc16' }}
+                    />
+                    <span className="slice-icon-wrap">
+                      <ActionIcon icon={action.icon} type={action.executor.type} size={16} />
+                    </span>
+                    <div className="slice-name-group">
+                      <strong>{label}</strong>
+                      <small>{action.executor.type}</small>
+                    </div>
+                  </button>
 
                   <div className="slice-action-buttons">
                     <button
                       type="button"
                       className="icon-button"
                       disabled={busy}
+                      aria-label={`Move ${label} counter-clockwise`}
                       title="Move Counter-Clockwise (Up)"
-                      onClick={e => {
-                        e.stopPropagation();
-                        void moveSlice(index, 'ccw');
-                      }}
+                      onClick={() => void moveSlice(index, 'ccw')}
                     >
                       <RotateCcw size={14} />
                     </button>
@@ -233,22 +234,18 @@ export function WheelCustomizer({
                       type="button"
                       className="icon-button"
                       disabled={busy}
+                      aria-label={`Move ${label} clockwise`}
                       title="Move Clockwise (Down)"
-                      onClick={e => {
-                        e.stopPropagation();
-                        void moveSlice(index, 'cw');
-                      }}
+                      onClick={() => void moveSlice(index, 'cw')}
                     >
                       <RotateCw size={14} />
                     </button>
                     <button
                       type="button"
                       className="icon-button"
+                      aria-label={`Edit ${label}`}
                       title="Edit Action"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onEditAction(action);
-                      }}
+                      onClick={() => onEditAction(action)}
                     >
                       <Edit3 size={14} />
                     </button>

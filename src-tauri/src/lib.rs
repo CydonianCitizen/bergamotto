@@ -97,26 +97,49 @@ pub(crate) fn register_shortcut(app: &AppHandle, shortcut_str: &str) -> Result<(
         })
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum ActivationMode {
+    Clipboard,
+    RadialHere(Vec<PathBuf>),
+    Silent,
+    Studio,
+}
+
+fn activation_mode(args: impl IntoIterator<Item = String>, cwd: &Path) -> ActivationMode {
+    let raw_args: Vec<String> = args.into_iter().collect();
+    if raw_args.iter().any(|arg| arg == "--radial-clipboard") {
+        return ActivationMode::Clipboard;
+    }
+    if let Some(files) = radial_files(raw_args.iter().cloned(), cwd) {
+        return ActivationMode::RadialHere(files);
+    }
+    if raw_args
+        .iter()
+        .any(|arg| arg == os_adapter::autostart::SILENT_ARG)
+    {
+        return ActivationMode::Silent;
+    }
+    ActivationMode::Studio
+}
+
 fn activate(
     app: &AppHandle,
     args: impl IntoIterator<Item = String>,
     cwd: &Path,
 ) -> Result<(), String> {
-    let raw_args: Vec<String> = args.into_iter().collect();
-    let is_clipboard = raw_args.iter().any(|arg| arg == "--radial-clipboard");
-    let is_radial_here = raw_args.iter().any(|arg| arg == "--radial-here");
-
-    let paths = if is_clipboard {
-        clipboard_files(app).unwrap_or_default()
-    } else if is_radial_here {
-        let explicit = radial_files(raw_args, cwd).unwrap_or_default();
-        if explicit.is_empty() {
-            clipboard_files(app).unwrap_or_default()
-        } else {
-            explicit
+    let paths = match activation_mode(args, cwd) {
+        ActivationMode::Clipboard => clipboard_files(app).unwrap_or_default(),
+        ActivationMode::RadialHere(explicit) => {
+            if explicit.is_empty() {
+                clipboard_files(app).unwrap_or_default()
+            } else {
+                explicit
+            }
         }
-    } else {
-        return windows::open_studio(app).map_err(|error| error.to_string());
+        ActivationMode::Silent => return Ok(()),
+        ActivationMode::Studio => {
+            return windows::open_studio(app).map_err(|error| error.to_string())
+        }
     };
 
     let files: Vec<_> = paths
@@ -145,6 +168,9 @@ pub fn run() {
         println!("Options:");
         println!("  -V, --version            Print version information");
         println!("  -h, --help               Print help information");
+        println!(
+            "  --silent                 Start in the system tray without opening Action Studio"
+        );
         println!("  --radial-here <files...> Open radial wheel with specified files");
         println!("  --radial-clipboard       Open radial wheel with files from clipboard (ideal for Wayland hotkeys)");
         return;
@@ -298,5 +324,40 @@ mod tests {
             ])
         );
         assert_eq!(radial_files(["bergamot".to_owned()], &cwd), None);
+    }
+
+    #[test]
+    fn activation_mode_handles_silent_flag_and_radial_commands() {
+        let cwd = std::env::current_dir().unwrap();
+        assert_eq!(
+            activation_mode(["bergamot".to_owned()], &cwd),
+            ActivationMode::Studio
+        );
+        assert_eq!(
+            activation_mode(["bergamot".to_owned(), "--silent".to_owned()], &cwd),
+            ActivationMode::Silent
+        );
+        assert_eq!(
+            activation_mode(
+                [
+                    "bergamot".to_owned(),
+                    "--silent".to_owned(),
+                    "--radial-clipboard".to_owned()
+                ],
+                &cwd
+            ),
+            ActivationMode::Clipboard
+        );
+        assert_eq!(
+            activation_mode(
+                [
+                    "bergamot".to_owned(),
+                    "--radial-here".to_owned(),
+                    "file.txt".to_owned()
+                ],
+                &cwd
+            ),
+            ActivationMode::RadialHere(vec![cwd.join("file.txt")])
+        );
     }
 }

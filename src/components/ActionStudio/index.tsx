@@ -50,6 +50,10 @@ export default function ActionStudio() {
   const [showPacks, setShowPacks] = useState(false);
   const [dependencies, setDependencies] = useState<Record<string, ToolStatus>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pendingSelect, setPendingSelect] = useState<{ action: ActionDescriptor; existing: boolean } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const deleteDialog = useRef<HTMLDialogElement>(null);
+  const unsavedDialog = useRef<HTMLDialogElement>(null);
   const listRevision = useRef(0);
   const initialized = useRef(false);
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -74,7 +78,7 @@ export default function ActionStudio() {
     return next;
   }
 
-  function select(action: ActionDescriptor, existing = true) {
+  function selectNow(action: ActionDescriptor, existing = true) {
     setSaved(existing ? action : null);
     setDraft(action);
     setRaw(formatManifest(action));
@@ -83,7 +87,16 @@ export default function ActionStudio() {
     setEditorVersion(version => version + 1);
     setNotice(null);
     setConfirmDelete(false);
+    setPendingSelect(null);
     scrollArea.current?.scrollTo(0, 0);
+  }
+
+  function select(action: ActionDescriptor, existing = true) {
+    if (dirty && initialized.current) {
+      setPendingSelect({ action, existing });
+      return;
+    }
+    selectNow(action, existing);
   }
 
   useEffect(() => {
@@ -109,6 +122,10 @@ export default function ActionStudio() {
     };
   }, []);
 
+  function refreshDependencies() {
+    void ipc.checkActionDependencies().then(setDependencies).catch(report);
+  }
+
   useEffect(() => {
     let active = true;
     void ipc.checkActionDependencies().then(results => {
@@ -120,9 +137,19 @@ export default function ActionStudio() {
   useEffect(() => {
     if (!initialized.current && actions[0]) {
       initialized.current = true;
-      select(actions[0]);
+      selectNow(actions[0]);
     }
   }, [actions]);
+
+  useEffect(() => {
+    if (confirmDelete) deleteDialog.current?.showModal();
+    else if (deleteDialog.current?.open) deleteDialog.current.close();
+  }, [confirmDelete]);
+
+  useEffect(() => {
+    if (pendingSelect) unsavedDialog.current?.showModal();
+    else if (unsavedDialog.current?.open) unsavedDialog.current.close();
+  }, [pendingSelect]);
 
   function changeTab(next: Tab) {
     if (next === 'json' && draft) {
@@ -146,15 +173,28 @@ export default function ActionStudio() {
     }
   }
 
-  async function save() {
-    if (!candidate || issues.length || idChanged || conflict || fieldError) return;
+  async function save(): Promise<boolean> {
+    if (!candidate || issues.length || idChanged || conflict || fieldError) return false;
     await (saved ? ipc.saveAction(candidate) : ipc.createAction(candidate));
     const updated = (await refresh()).find(action => action.id === candidate.id) ?? candidate;
     setSaved(updated);
     setDraft(updated);
     setRaw(formatManifest(updated));
     setNotice({ message: 'Action saved' });
+    return true;
   }
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        if (!dirty || busy || issues.length || idChanged || conflict || fieldError || !candidate) return;
+        event.preventDefault();
+        void task(save);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   async function toggle() {
     if (!draft) return;
@@ -177,7 +217,7 @@ export default function ActionStudio() {
     if (!savedId) return;
     const copy = await ipc.duplicateAction(savedId);
     await refresh();
-    select(copy);
+    selectNow(copy);
     setNotice({ message: 'Action duplicated' });
   }
 
@@ -185,7 +225,7 @@ export default function ActionStudio() {
     if (!savedId) return;
     await ipc.deleteAction(savedId);
     const remaining = await refresh();
-    if (remaining[0]) select(remaining[0]);
+    if (remaining[0]) selectNow(remaining[0]);
     else {
       setDraft(null);
       setSaved(null);
@@ -201,12 +241,20 @@ export default function ActionStudio() {
 
   async function showImported(ids: string[]) {
     const imported = (await refresh()).find(action => action.id === ids[0]);
-    if (imported && !dirty) select(imported);
+    if (imported && !dirty) selectNow(imported);
   }
 
   const enabled = actions.filter(action => action.enabled).length;
   const blocked = issues.length > 0 || Boolean(fieldError) || idChanged || conflict;
   const visibleAction = candidate ?? draft;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredActions = normalizedQuery
+    ? actions.filter(action =>
+        action.label.toLowerCase().includes(normalizedQuery)
+        || action.id.toLowerCase().includes(normalizedQuery)
+        || action.matching.extensions.some(ext => ext.toLowerCase().includes(normalizedQuery)),
+      )
+    : actions;
 
   return (
     <main className="studio">
@@ -283,6 +331,15 @@ export default function ActionStudio() {
                 <Plus size={20} />
               </button>
             </div>
+            <div className="sidebar-search">
+              <input
+                type="search"
+                aria-label="Filter actions"
+                placeholder="Search actions or .ext…"
+                value={searchQuery}
+                onChange={event => setSearchQuery(event.target.value)}
+              />
+            </div>
             <nav className="action-list" aria-label="Action library">
               {!savedId && draft && (
                 <div className="action-row selected">
@@ -290,7 +347,7 @@ export default function ActionStudio() {
                   <span className="row-copy"><strong>New action</strong><small>Unsaved</small></span>
                 </div>
               )}
-              {actions.map(action => (
+              {filteredActions.map(action => (
                 <button
                   key={action.id}
                   type="button"
@@ -322,7 +379,11 @@ export default function ActionStudio() {
                   <span className={`enabled-dot ${action.enabled ? 'on' : ''}`} aria-label={action.enabled ? 'Enabled' : 'Disabled'} />
                 </button>
               ))}
-              {!actions.length && !draft && <p className="sidebar-empty">{loading ? 'Loading actions…' : 'No saved actions'}</p>}
+              {!filteredActions.length && !draft && (
+                <p className="sidebar-empty">
+                  {loading ? 'Loading actions…' : normalizedQuery ? 'No matching actions' : 'No saved actions'}
+                </p>
+              )}
             </nav>
             <div className={`drop-target ${dragging ? 'dragging' : ''}`}>
               <Upload size={17} />
@@ -334,8 +395,12 @@ export default function ActionStudio() {
             <div className="editor-header">
               <div className="editor-heading">
                 <div>
-                  <h1>Action Studio</h1>
-                  <p>Configure the actions on your radial wheel.</p>
+                  <h1>{visibleAction?.label?.trim() || (draft ? 'New action' : 'Action Studio')}</h1>
+                  <p>
+                    {visibleAction
+                      ? `Action Studio · ${visibleAction.executor.type}${visibleAction.description ? ` — ${visibleAction.description}` : ''}`
+                      : 'Configure the actions on your radial wheel.'}
+                  </p>
                 </div>
                 {visibleAction && (
                   <button
@@ -361,6 +426,7 @@ export default function ActionStudio() {
                       className={tab === 'guided' ? 'selected' : ''}
                       aria-pressed={tab === 'guided'}
                       disabled={busy || (tab === 'json' && !canShowVisual)}
+                      title={tab === 'json' && !canShowVisual ? 'Fix JSON syntax or validation issues before switching' : undefined}
                       onClick={() => changeTab('guided')}
                     >
                       <Sparkles size={15} /> Guided Mode
@@ -370,6 +436,7 @@ export default function ActionStudio() {
                       className={tab === 'visual' ? 'selected' : ''}
                       aria-pressed={tab === 'visual'}
                       disabled={busy || (tab === 'json' && !canShowVisual)}
+                      title={tab === 'json' && !canShowVisual ? 'Fix JSON syntax or validation issues before switching' : undefined}
                       onClick={() => changeTab('visual')}
                     >
                       <SlidersHorizontal size={15} /> Advanced Form
@@ -379,6 +446,7 @@ export default function ActionStudio() {
                       className={tab === 'json' ? 'selected' : ''}
                       aria-pressed={tab === 'json'}
                       disabled={busy || Boolean(fieldError)}
+                      title={fieldError || undefined}
                       onClick={() => changeTab('json')}
                     >
                       <Braces size={15} /> JSON Inspector
@@ -424,7 +492,14 @@ export default function ActionStudio() {
               {draft ? (
                 tab === 'guided' ? (
                   <fieldset className="editor-form" disabled={busy}>
-                    <GuidedWizard action={draft} update={setDraft} />
+                    <GuidedWizard
+                      action={draft}
+                      update={setDraft}
+                      canSave={dirty && !blocked}
+                      issues={issues}
+                      busy={busy}
+                      onSave={() => void task(save)}
+                    />
                   </fieldset>
                 ) : tab === 'visual' ? (
                   <fieldset className="editor-form" disabled={busy}>
@@ -432,8 +507,12 @@ export default function ActionStudio() {
                       key={editorVersion}
                       action={draft}
                       isNew={!saved}
+                      isDirty={dirty}
+                      canSave={dirty && !blocked}
                       onFieldError={setFieldError}
                       update={setDraft}
+                      onSave={async () => Boolean(await task(save))}
+                      onDependenciesRefresh={refreshDependencies}
                       toolStatus={dependencies[draft.id]}
                     />
                   </fieldset>
@@ -509,18 +588,61 @@ export default function ActionStudio() {
 
       {showSettings && settings && <SettingsPanel settings={settings} close={() => setShowSettings(false)} />}
       {showPacks && <ActionPacks selected={current} hasEnabled={enabled > 0} onImport={showImported} close={() => setShowPacks(false)} />}
-      {confirmDelete && (
-        <div className="dialog-backdrop" onKeyDown={event => { if (event.key === 'Escape') setConfirmDelete(false); }}>
-          <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
-            <h2 id="delete-title">Delete action?</h2>
-            <p>The manifest for {saved?.label} will be removed from your actions folder.</p>
-            <div>
-              <button autoFocus className="button secondary" onClick={() => setConfirmDelete(false)}>Keep action</button>
-              <button className="button destructive" disabled={busy} onClick={() => void task(remove)}><Trash2 size={16} /> Delete action</button>
-            </div>
-          </section>
+      <dialog
+        ref={deleteDialog}
+        className="confirm-dialog"
+        role="alertdialog"
+        aria-labelledby="delete-title"
+        onCancel={event => {
+          event.preventDefault();
+          if (!busy) setConfirmDelete(false);
+        }}
+      >
+        <h2 id="delete-title">Delete action?</h2>
+        <p>The manifest for {saved?.label} will be removed from your actions folder.</p>
+        <div>
+          <button type="button" className="button secondary" onClick={() => setConfirmDelete(false)}>Keep action</button>
+          <button type="button" className="button destructive" disabled={busy} onClick={() => void task(remove)}><Trash2 size={16} /> Delete action</button>
         </div>
-      )}
+      </dialog>
+      <dialog
+        ref={unsavedDialog}
+        className="confirm-dialog"
+        role="alertdialog"
+        aria-labelledby="unsaved-title"
+        onCancel={event => {
+          event.preventDefault();
+          if (!busy) setPendingSelect(null);
+        }}
+      >
+        <h2 id="unsaved-title">Unsaved changes</h2>
+        <p>Save your edits to {saved?.label || draft?.label || 'this action'} before switching?</p>
+        <div>
+          <button type="button" className="button secondary" onClick={() => setPendingSelect(null)}>Keep editing</button>
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              if (pendingSelect) selectNow(pendingSelect.action, pendingSelect.existing);
+            }}
+          >
+            Discard
+          </button>
+          <button
+            type="button"
+            className="button accent"
+            disabled={busy || blocked}
+            onClick={() => {
+              const target = pendingSelect;
+              void task(async () => {
+                if (await save() && target) selectNow(target.action, target.existing);
+              });
+            }}
+          >
+            Save &amp; switch
+          </button>
+        </div>
+      </dialog>
     </main>
   );
 }

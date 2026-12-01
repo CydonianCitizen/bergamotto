@@ -43,6 +43,8 @@ pub struct AppSettings {
     pub custom_paths: Vec<String>,
     pub tool_overrides: HashMap<String, String>,
     pub managed_tools_dir: Option<PathBuf>,
+    pub launch_at_startup: bool,
+    pub launch_silently: bool,
 }
 
 impl Default for AppSettings {
@@ -54,6 +56,8 @@ impl Default for AppSettings {
             custom_paths: Vec::new(),
             tool_overrides: HashMap::new(),
             managed_tools_dir: None,
+            launch_at_startup: false,
+            launch_silently: false,
         }
     }
 }
