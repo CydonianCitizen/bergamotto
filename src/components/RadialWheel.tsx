@@ -234,6 +234,14 @@ export default function RadialWheel() {
     setPoint(null);
   }
 
+  const captionText = actions.length
+    ? (dropRequired ? (pages > 1 ? 'Drop or scroll for more' : 'Drop files on a slice') : null)
+    : active.files.length
+    ? 'No matching actions'
+    : dropRequired
+    ? 'Waiting for files'
+    : 'Drop files anywhere on the wheel';
+
   return (
     <main
       className="wheel-view"
@@ -259,31 +267,29 @@ export default function RadialWheel() {
         <strong>{active.files.length ? `${active.files.length} ${active.files.length === 1 ? 'file' : 'files'}` : 'Drop files'}</strong>
         <span>{active.files.length ? (extensions.size > 1 ? 'Mixed types' : [...extensions][0] || 'Selected') : dropRequired ? `Release ${selection.modifierKey.replace('+', ' + ')} to close` : 'Esc to close'}</span>
       </button>
-      <div className="wheel-caption" aria-live="polite">
-        {notice ? (
-          <span className="wheel-notice">{notice}</span>
-        ) : (
-          <div className="wheel-caption-row">
-            {pages > 1 && (
-              <div className="wheel-pages">
-                <button type="button" aria-label="Previous actions" disabled={visiblePage === 0} onClick={() => turnPage(visiblePage - 1)}><ChevronLeft size={17} /></button>
-                <span>{visiblePage + 1} / {pages}</span>
-                <button type="button" aria-label="Next actions" disabled={visiblePage === pages - 1} onClick={() => turnPage(visiblePage + 1)}><ChevronRight size={17} /></button>
-              </div>
-            )}
-            <span>
-              <MousePointer2 size={12} />
-              {actions.length
-                ? (dropRequired ? (pages > 1 ? 'Drop or scroll for more' : 'Drop files on a slice') : 'Choose an action')
-                : active.files.length
-                ? 'No matching actions'
-                : dropRequired
-                ? 'Waiting for files'
-                : 'Drop files anywhere on the wheel'}
-            </span>
-          </div>
-        )}
-      </div>
+      {(notice || pages > 1 || captionText) && (
+        <div className="wheel-caption" aria-live="polite">
+          {notice ? (
+            <span className="wheel-notice">{notice}</span>
+          ) : (
+            <div className="wheel-caption-row">
+              {pages > 1 && (
+                <div className="wheel-pages">
+                  <button type="button" aria-label="Previous actions" disabled={visiblePage === 0} onClick={() => turnPage(visiblePage - 1)}><ChevronLeft size={17} /></button>
+                  <span>{visiblePage + 1} / {pages}</span>
+                  <button type="button" aria-label="Next actions" disabled={visiblePage === pages - 1} onClick={() => turnPage(visiblePage + 1)}><ChevronRight size={17} /></button>
+                </div>
+              )}
+              {captionText && (
+                <span>
+                  <MousePointer2 size={12} />
+                  {captionText}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {consentTool && (
         <ToolConsentDialog
           toolId={consentTool.id}
