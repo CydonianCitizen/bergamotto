@@ -1,16 +1,5 @@
 use crate::descriptor::{ActionDescriptor, DragContext};
 
-pub struct ActionMatcher;
-
-impl ActionMatcher {
-    pub fn available_actions(
-        actions: &[ActionDescriptor],
-        context: &DragContext,
-    ) -> Vec<ActionDescriptor> {
-        available_actions(actions, context)
-    }
-}
-
 pub fn available_actions(
     actions: &[ActionDescriptor],
     context: &DragContext,

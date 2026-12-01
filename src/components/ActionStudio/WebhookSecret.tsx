@@ -23,10 +23,10 @@ export default function WebhookSecret({ credentialKey }: { credentialKey: string
     revision.current += 1;
     setBusy(true);
     setError('');
-    setValue('');
     try {
       if (next) await ipc.setSecret(credentialKey, value);
       else await ipc.deleteSecret(credentialKey);
+      setValue('');
       setConfigured(next);
     } catch (reason) {
       setError(errorText(reason));

@@ -60,9 +60,9 @@ export function CommandPreview({
       : undefined;
 
   function interpolate(arg: string): string {
+    if (arg === '${inputs}') return samplePath;
     return arg
       .replaceAll('${input}', samplePath)
-      .replaceAll('${inputs}', samplePath)
       .replaceAll('${input_dir}', inputDir)
       .replaceAll('${input_stem}', inputStem)
       .replaceAll('${input_ext}', inputExt)

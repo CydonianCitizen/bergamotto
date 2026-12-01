@@ -391,16 +391,6 @@ const PYTHON_PROBE_TIMEOUT_SECONDS: u32 = 5;
 #[cfg(target_os = "macos")]
 const XCODE_SELECT_TIMEOUT_SECONDS: u32 = 5;
 
-pub async fn resolve_dependency(
-    executor: &ExecutorConfig,
-    settings: &AppSettings,
-    cancel: &CancellationToken,
-) -> Result<Option<PathBuf>, ExecutionError> {
-    resolve_dependency_detailed(executor, settings, cancel)
-        .await
-        .map(|res| res.map(|d| d.path))
-}
-
 pub async fn resolve_dependency_detailed(
     executor: &ExecutorConfig,
     settings: &AppSettings,

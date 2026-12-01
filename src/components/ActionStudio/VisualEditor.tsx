@@ -33,13 +33,8 @@ export default function VisualEditor({
   }
 
   function insertVariable(token: string) {
-    if (executor.type === 'process') {
-      const args = executor.args ?? [];
-      changeExecutor({ ...executor, args: [...args, token] });
-    } else if (executor.type === 'script') {
-      const body = executor.scriptBody ?? '';
-      changeExecutor({ ...executor, scriptBody: `${body} ${token}`.trim() });
-    }
+    if (executor.type !== 'process') return;
+    changeExecutor({ ...executor, args: [...(executor.args ?? []), token] });
   }
 
   return (
@@ -215,7 +210,6 @@ export default function VisualEditor({
                 </select>
               </Field>
             </div>
-            <VariablePills onInsert={insertVariable} />
             {executor.scriptPath === undefined ? (
               <Field label="Script body">
                 <textarea

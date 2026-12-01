@@ -67,10 +67,6 @@ pub enum DragSessionEvent {
         cursor_x: f64,
         cursor_y: f64,
     },
-    DragMoved {
-        cursor_x: f64,
-        cursor_y: f64,
-    },
     DragModifierReleased,
     DragEnded,
 }
@@ -101,10 +97,6 @@ impl DragPoll {
             cursor_y,
         }
     }
-
-    fn position(self) -> (f64, f64) {
-        (self.cursor_x, self.cursor_y)
-    }
 }
 
 #[derive(Default)]
@@ -112,7 +104,7 @@ enum Phase {
     #[default]
     Idle,
     Pressed(DragPoll),
-    Dragging((f64, f64)),
+    Dragging,
     Cancelled,
 }
 
@@ -130,7 +122,7 @@ impl DragStateMachine {
         drag_files: impl FnOnce() -> Option<Vec<PathBuf>>,
     ) -> Option<DragSessionEvent> {
         if !poll.button_down {
-            return matches!(std::mem::take(&mut self.phase), Phase::Dragging(_))
+            return matches!(std::mem::take(&mut self.phase), Phase::Dragging)
                 .then_some(DragSessionEvent::DragEnded);
         }
 
@@ -145,7 +137,7 @@ impl DragStateMachine {
                     || poll.at.duration_since(press.at) >= MIN_HOLD_TIME
                 {
                     let files = drag_files()?;
-                    self.phase = Phase::Dragging(poll.position());
+                    self.phase = Phase::Dragging;
                     return Some(DragSessionEvent::DragStarted {
                         files,
                         cursor_x,
@@ -153,13 +145,9 @@ impl DragStateMachine {
                     });
                 }
             }
-            Phase::Dragging(_) if !poll.modifier_down => {
+            Phase::Dragging if !poll.modifier_down => {
                 self.phase = Phase::Cancelled;
                 return Some(DragSessionEvent::DragModifierReleased);
-            }
-            Phase::Dragging(previous) if previous != poll.position() => {
-                self.phase = Phase::Dragging(poll.position());
-                return Some(DragSessionEvent::DragMoved { cursor_x, cursor_y });
             }
             _ => {}
         }

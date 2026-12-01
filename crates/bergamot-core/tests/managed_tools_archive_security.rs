@@ -790,7 +790,7 @@ async fn live_python_install_runs_and_has_normalized_archive_permissions() {
     );
     let tools_dir = tempdir().unwrap();
     let installed = install_tool(
-        &manifest,
+        manifest,
         "python3",
         tools_dir.path(),
         |_, _| {},

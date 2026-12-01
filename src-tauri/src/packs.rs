@@ -1,6 +1,4 @@
 use std::fs;
-use std::io::Write;
-use std::path::Path;
 
 use bergamot_core::{PackCollision, PackPreview};
 use tauri::{AppHandle, State};
@@ -99,20 +97,13 @@ pub async fn export_action_pack(
             return Ok(false);
         };
         let path = selection.into_path().map_err(|error| error.to_string())?;
-        write_document(&path, &document).map_err(|error| error.to_string())?;
+        if path.parent().is_none() {
+            return Err("Choose a destination folder".to_owned());
+        }
+        bergamot_core::write_atomic(&path, document.as_bytes(), true)
+            .map_err(|error| error.to_string())?;
         Ok(true)
     })
     .await
     .map_err(|_| "Could not export action pack".to_owned())?
-}
-
-fn write_document(path: &Path, document: &str) -> std::io::Result<()> {
-    let parent = path
-        .parent()
-        .ok_or_else(|| std::io::Error::other("Choose a destination folder"))?;
-    let mut file = tempfile::NamedTempFile::new_in(parent)?;
-    file.write_all(document.as_bytes())?;
-    file.as_file().sync_all()?;
-    file.persist(path).map_err(|error| error.error)?;
-    Ok(())
 }

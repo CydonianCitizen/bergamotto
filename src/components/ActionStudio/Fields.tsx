@@ -1,5 +1,5 @@
 import { Plus, X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -66,7 +66,18 @@ export function StringMap({ label, value, onChange, onError }: {
   onChange: (value: Record<string, string>) => void;
   onError: (message: string) => void;
 }) {
-  const [text, setText] = useState(() => JSON.stringify(value ?? {}, null, 2));
+  const serialized = JSON.stringify(value ?? {}, null, 2);
+  const [text, setText] = useState(serialized);
+  const lastSynced = useRef(serialized);
+
+  useEffect(() => {
+    if (serialized !== lastSynced.current) {
+      lastSynced.current = serialized;
+      setText(serialized);
+      onError('');
+    }
+  }, [serialized, onError]);
+
   function change(event: ChangeEvent<HTMLTextAreaElement>) {
     const raw = event.target.value;
     setText(raw);
@@ -76,6 +87,7 @@ export function StringMap({ label, value, onChange, onError }: {
         || Object.values(next).some(value => typeof value !== 'string')) {
         throw new Error();
       }
+      lastSynced.current = JSON.stringify(next, null, 2);
       onChange(next as Record<string, string>);
       onError('');
     } catch {

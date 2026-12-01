@@ -870,7 +870,7 @@ async fn test_live_download_and_verify_all_platform_tools() {
             println!("Testing download and verification for {tool_id} on {platform_key}...");
             let cancel = tokio_util::sync::CancellationToken::new();
             let outcome = bergamot_core::managed_tools::install_tool(
-                &manifest,
+                manifest,
                 tool_id,
                 temp.path(),
                 |dl, total| {

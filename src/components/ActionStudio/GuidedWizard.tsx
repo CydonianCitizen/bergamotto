@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ActionDescriptor, Cardinality, OutputMode } from '../../types/actions';
+import { Arguments } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
 import { CommandPreview, VariablePills } from './CommandPills';
 
@@ -185,25 +186,14 @@ export function GuidedWizard({
   }
 
   function insertVariable(token: string) {
-    if (action.executor.type === 'process') {
-      const currentArgs = action.executor.args ?? [];
-      update({
-        ...action,
-        executor: {
-          ...action.executor,
-          args: [...currentArgs, token],
-        },
-      });
-    } else if (action.executor.type === 'script') {
-      const currentBody = action.executor.scriptBody ?? '';
-      update({
-        ...action,
-        executor: {
-          ...action.executor,
-          scriptBody: `${currentBody} ${token}`.trim(),
-        },
-      });
-    }
+    if (action.executor.type !== 'process') return;
+    update({
+      ...action,
+      executor: {
+        ...action.executor,
+        args: [...(action.executor.args ?? []), token],
+      },
+    });
   }
 
   return (
@@ -389,58 +379,16 @@ export function GuidedWizard({
                     />
                   </div>
 
-                  <div className="field">
-                    <label>Arguments List:</label>
-                    <VariablePills onInsert={insertVariable} />
-                    <div className="args-tag-list">
-                      {(proc.args ?? []).map((arg, idx) => (
-                        <div key={idx} className="arg-row">
-                          <input
-                            type="text"
-                            className="mono"
-                            value={arg}
-                            onChange={e => {
-                              const nextArgs = [...(proc.args ?? [])];
-                              nextArgs[idx] = e.target.value;
-                              update({
-                                ...action,
-                                executor: { ...proc, args: nextArgs },
-                              });
-                            }}
-                          />
-                          <button
-                            type="button"
-                            className="icon-button"
-                            title="Remove argument"
-                            onClick={() => {
-                              const nextArgs = (proc.args ?? []).filter((_: string, i: number) => i !== idx);
-                              update({
-                                ...action,
-                                executor: { ...proc, args: nextArgs },
-                              });
-                            }}
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        className="button secondary add-arg-btn"
-                        onClick={() =>
-                          update({
-                            ...action,
-                            executor: {
-                              ...proc,
-                              args: [...(proc.args ?? []), ''],
-                            },
-                          })
-                        }
-                      >
-                        + Add Argument
-                      </button>
-                    </div>
-                  </div>
+                  <VariablePills onInsert={insertVariable} />
+                  <Arguments
+                    values={proc.args ?? []}
+                    update={args =>
+                      update({
+                        ...action,
+                        executor: { ...proc, args },
+                      })
+                    }
+                  />
                 </div>
               );
             })()}
@@ -461,7 +409,6 @@ export function GuidedWizard({
                     }
                   />
                 </div>
-                <VariablePills onInsert={insertVariable} />
                 <div className="field">
                   <label>Script Body:</label>
                   <textarea

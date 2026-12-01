@@ -13,7 +13,7 @@ export function TestSandbox({
   action: ActionDescriptor;
   toolStatus?: ToolStatus;
 }) {
-  const [samplePath, setSamplePath] = useState('/tmp/bergamot-test-file.txt');
+  const [samplePath, setSamplePath] = useState('');
   const [running, setRunning] = useState(false);
   const [duration, setDuration] = useState<number | null>(null);
   const [showConsent, setShowConsent] = useState(false);

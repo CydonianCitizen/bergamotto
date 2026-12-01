@@ -253,7 +253,7 @@ fn matcher_filters_every_file_and_returns_ids_in_stable_order() {
 
 #[test]
 fn matcher_sorts_actions_by_sort_order_and_label_deterministically() {
-    use bergamot_core::ActionMatcher;
+    use bergamot_core::available_actions;
 
     let mut action_a = ActionRegistry::parse_manifest(VALID).unwrap();
     action_a.id = "test.a".to_owned();
@@ -278,7 +278,7 @@ fn matcher_sorts_actions_by_sort_order_and_label_deterministically() {
     let context: DragContext = serde_json::from_str(DRAG).unwrap();
     let actions = vec![action_a, action_b, action_c, action_d];
 
-    let sorted = ActionMatcher::available_actions(&actions, &context);
+    let sorted = available_actions(&actions, &context);
     let ids: Vec<_> = sorted.iter().map(|a| a.id.as_str()).collect();
 
     assert_eq!(ids, vec!["test.d", "test.c", "test.b", "test.a"]);

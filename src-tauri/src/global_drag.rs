@@ -1,9 +1,12 @@
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{Arc, PoisonError},
+    time::Duration,
+};
 
 use bergamot_core::{AppSettings, ModifierKey, SettingsStore};
 use os_adapter::{DragSessionEvent, MonitorControl};
 use tauri::menu::MenuItem;
-use tauri::{AppHandle, DragDropEvent, Emitter, Manager, State, WindowEvent};
+use tauri::{AppHandle, DragDropEvent, Emitter, Manager, WindowEvent};
 
 use crate::{commands, windows};
 
@@ -11,10 +14,6 @@ pub fn start(app: &AppHandle) -> std::io::Result<()> {
     let handle = app.clone();
     app.state::<MonitorControl>()
         .start(move |event, generation| {
-            if matches!(event, DragSessionEvent::DragMoved { .. }) {
-                // The wheel stays anchored so the user can reach a slice.
-                return;
-            }
             let app = handle.clone();
             let _ = handle.run_on_main_thread(move || {
                 if app.state::<MonitorControl>().accepts(generation) {
@@ -29,7 +28,7 @@ pub fn start(app: &AppHandle) -> std::io::Result<()> {
 fn active_session(app: &AppHandle) -> Option<u64> {
     app.state::<windows::WheelState>()
         .lock()
-        .unwrap()
+        .unwrap_or_else(PoisonError::into_inner)
         .presentation
         .drag_session
 }
@@ -75,7 +74,6 @@ fn handle_event(app: &AppHandle, event: DragSessionEvent) -> Result<(), String> 
                 hide_after(app, session, Duration::from_millis(200), true);
             }
         }
-        DragSessionEvent::DragMoved { .. } => {}
     }
     Ok(())
 }
@@ -83,7 +81,7 @@ fn handle_event(app: &AppHandle, event: DragSessionEvent) -> Result<(), String> 
 pub fn on_wheel_event(app: &AppHandle, event: &WindowEvent) {
     if let WindowEvent::DragDrop(DragDropEvent::Drop { .. }) = event {
         let state = app.state::<windows::WheelState>();
-        let mut state = state.lock().unwrap();
+        let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(session) = state.presentation.drag_session {
             state.received_drop = true;
             // The frontend normally closes it after hit testing. Also handle an unready webview.
@@ -140,11 +138,6 @@ pub fn toggle(app: &AppHandle) -> Result<(), String> {
     update_settings(app, |settings| {
         settings.global_hook_enabled = !settings.global_hook_enabled
     })
-}
-
-#[tauri::command]
-pub fn global_drag_enabled(control: State<'_, MonitorControl>) -> bool {
-    control.enabled()
 }
 
 #[tauri::command]

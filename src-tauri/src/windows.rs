@@ -1,4 +1,4 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use bergamot_core::ActionDescriptor;
 use serde::Serialize;
@@ -82,7 +82,7 @@ pub fn show_wheel(
     wheel.set_focusable(!native_drag)?;
     let presentation = {
         let state = app.state::<WheelState>();
-        let mut state = state.lock().unwrap();
+        let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
         state.serial += 1;
         state.received_drop = false;
         state.presentation = WheelPresentation {
@@ -174,7 +174,7 @@ pub fn cursor_position(app: &AppHandle) -> Option<Position> {
 
 pub fn hide_drag_wheel(app: &AppHandle, session: u64, unless_dropped: bool) -> tauri::Result<()> {
     let state = app.state::<WheelState>();
-    let mut state = state.lock().unwrap();
+    let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
     if state.presentation.drag_session == Some(session) && !(unless_dropped && state.received_drop)
     {
         state.presentation = WheelPresentation::default();

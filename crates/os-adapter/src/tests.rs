@@ -72,13 +72,7 @@ fn hold_threshold_waits_for_a_drag_source_then_allows_unknown_files() {
     );
     assert_eq!(state.update(poll, || panic!("already active")), None);
     poll.cursor_y = 22.0;
-    assert_eq!(
-        state.update(poll, || panic!("already active")),
-        Some(DragSessionEvent::DragMoved {
-            cursor_x: 10.0,
-            cursor_y: 22.0,
-        })
-    );
+    assert_eq!(state.update(poll, || panic!("already active")), None);
     poll.modifier_down = false;
     poll.button_down = false;
     assert_eq!(

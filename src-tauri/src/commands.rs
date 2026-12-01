@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use bergamot_core::descriptor::Platform;
 use bergamot_core::executors::process::ToolSource;
-use bergamot_core::managed_tools::manifest::ManagedToolsManifest;
+use bergamot_core::managed_tools::manifest::{ManagedToolsManifest, ToolDefinition};
 use bergamot_core::{
     ActionDescriptor, ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Dispatcher,
     DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SecretStore,
@@ -13,7 +13,6 @@ use bergamot_core::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, State};
 use tauri_plugin_opener::OpenerExt;
-use uuid::Uuid;
 
 use crate::{jobs, windows};
 
@@ -135,6 +134,8 @@ pub struct ToolDownloadProgress {
     pub stage: String,
 }
 
+type DependencyResult = (Option<PathBuf>, ToolSource, Option<String>);
+
 #[tauri::command]
 pub async fn check_action_dependencies(
     actions: State<'_, Actions>,
@@ -143,15 +144,26 @@ pub async fn check_action_dependencies(
     let actions = actions.registry.list_actions();
     let settings = settings.snapshot();
     let mut statuses = BTreeMap::new();
+    let mut cache: HashMap<(String, Option<String>), DependencyResult> = HashMap::new();
+    let cancel = CancellationToken::new();
+
     for action in actions {
-        let tool = match &action.executor {
-            ExecutorConfig::Process { program, .. } => program.clone(),
-            ExecutorConfig::Script { interpreter, .. } => interpreter.clone(),
+        let (tool, manifest_path) = match &action.executor {
+            ExecutorConfig::Process { program, env, .. } => {
+                let path = env.iter().find_map(|(name, value)| {
+                    (name == "PATH" || (cfg!(windows) && name.eq_ignore_ascii_case("PATH")))
+                        .then_some(value.clone())
+                });
+                (program.clone(), path)
+            }
+            ExecutorConfig::Script { interpreter, .. } => (interpreter.clone(), None),
             ExecutorConfig::Webhook { .. } => continue,
         };
-        let cancel = CancellationToken::new();
-        let (path, source, message) =
-            match bergamot_core::executors::process::resolve_dependency_detailed(
+        let key = (tool.clone(), manifest_path);
+        let (path, source, message) = if let Some(cached) = cache.get(&key) {
+            cached.clone()
+        } else {
+            let resolved = match bergamot_core::executors::process::resolve_dependency_detailed(
                 &action.executor,
                 &settings,
                 &cancel,
@@ -162,6 +174,9 @@ pub async fn check_action_dependencies(
                 Ok(None) => (None, ToolSource::System, None),
                 Err(error) => (None, ToolSource::Missing, Some(error.to_string())),
             };
+            cache.insert(key, resolved.clone());
+            resolved
+        };
         statuses.insert(
             action.id,
             ToolStatus {
@@ -191,6 +206,86 @@ fn dir_size(path: &std::path::Path) -> u64 {
     total
 }
 
+async fn build_managed_tool_info(
+    manifest: &ManagedToolsManifest,
+    settings: &AppSettings,
+    tool_id: &str,
+    tool_def: &ToolDefinition,
+) -> ManagedToolInfo {
+    let platform_key = ManagedToolsManifest::current_platform_key();
+    let tools_dir = settings.managed_tools_dir();
+    let asset = platform_key.and_then(|pk| tool_def.platforms.get(pk));
+    let supported = asset.is_some();
+    let manual_instructions = manifest.get_manual_instruction(tool_id).map(str::to_owned);
+
+    let mut status = ToolSource::Missing;
+    let mut installed_path: Option<String> = None;
+    let mut version: Option<String> = None;
+    let mut installed_size_bytes: Option<u64> = None;
+
+    if let (Some(tools_dir), Some(asset)) = (tools_dir, asset) {
+        let target_dir = tools_dir.join(tool_id).join(&asset.version);
+        let target_bin = target_dir.join(&asset.binary_path);
+        if let Some((bin_path, size)) = tauri::async_runtime::spawn_blocking(move || {
+            target_bin.exists().then(|| {
+                (
+                    target_bin.to_string_lossy().into_owned(),
+                    dir_size(&target_dir),
+                )
+            })
+        })
+        .await
+        .ok()
+        .flatten()
+        {
+            status = ToolSource::Managed;
+            installed_path = Some(bin_path);
+            version = Some(asset.version.clone());
+            installed_size_bytes = Some(size);
+        }
+    }
+
+    if status == ToolSource::Missing {
+        let executor = ExecutorConfig::Process {
+            program: tool_id.to_owned(),
+            args: vec![],
+            working_directory: None,
+            env: BTreeMap::new(),
+            timeout_seconds: 30,
+        };
+        let mut sys_settings = settings.clone();
+        sys_settings.managed_tools_dir = None;
+        let cancel = CancellationToken::new();
+        if let Ok(Some(dep)) = bergamot_core::executors::process::resolve_dependency_detailed(
+            &executor,
+            &sys_settings,
+            &cancel,
+        )
+        .await
+        {
+            status = ToolSource::System;
+            installed_path = Some(dep.path.to_string_lossy().into_owned());
+        }
+    }
+
+    ManagedToolInfo {
+        id: tool_id.to_owned(),
+        name: tool_def.name.clone(),
+        description: tool_def.description.clone(),
+        status,
+        version,
+        installed_path,
+        license_name: tool_def.license.name.clone(),
+        license_url: tool_def.license.url.clone(),
+        is_copyleft: tool_def.license.is_copyleft,
+        source_url: tool_def.license.source_url.clone(),
+        estimated_size_bytes: asset.map(|a| a.size_bytes).unwrap_or(0),
+        installed_size_bytes,
+        supported_on_current_platform: supported,
+        manual_instructions,
+    }
+}
+
 #[tauri::command]
 pub async fn get_managed_tools_status(
     settings: State<'_, Arc<SettingsStore>>,
@@ -199,72 +294,9 @@ pub async fn get_managed_tools_status(
     let manifest = ManagedToolsManifest::load_embedded()
         .map_err(|e| format!("Could not load managed tools manifest: {e}"))?;
 
-    let platform_key = ManagedToolsManifest::current_platform_key();
-    let tools_dir = settings.managed_tools_dir();
-
-    let mut result = Vec::new();
+    let mut result = Vec::with_capacity(manifest.tools.len());
     for (tool_id, tool_def) in &manifest.tools {
-        let asset = platform_key.and_then(|pk| tool_def.platforms.get(pk));
-        let supported = asset.is_some();
-        let manual_instructions = manifest.get_manual_instruction(tool_id).map(str::to_owned);
-
-        let mut status = ToolSource::Missing;
-        let mut installed_path: Option<String> = None;
-        let mut version: Option<String> = None;
-        let mut installed_size_bytes: Option<u64> = None;
-
-        // Check if installed as managed tool
-        if let (Some(ref tools_dir), Some(asset)) = (&tools_dir, asset) {
-            let target_dir = tools_dir.join(tool_id).join(&asset.version);
-            let target_bin = target_dir.join(&asset.binary_path);
-            if target_bin.exists() {
-                status = ToolSource::Managed;
-                installed_path = Some(target_bin.to_string_lossy().into_owned());
-                version = Some(asset.version.clone());
-                installed_size_bytes = Some(dir_size(&target_dir));
-            }
-        }
-
-        // If not managed, check if available on system
-        if status == ToolSource::Missing {
-            let executor = ExecutorConfig::Process {
-                program: tool_id.clone(),
-                args: vec![],
-                working_directory: None,
-                env: std::collections::BTreeMap::new(),
-                timeout_seconds: 30,
-            };
-            let mut sys_settings = settings.clone();
-            sys_settings.managed_tools_dir = None;
-            let cancel = CancellationToken::new();
-            if let Ok(Some(dep)) = bergamot_core::executors::process::resolve_dependency_detailed(
-                &executor,
-                &sys_settings,
-                &cancel,
-            )
-            .await
-            {
-                status = ToolSource::System;
-                installed_path = Some(dep.path.to_string_lossy().into_owned());
-            }
-        }
-
-        result.push(ManagedToolInfo {
-            id: tool_id.clone(),
-            name: tool_def.name.clone(),
-            description: tool_def.description.clone(),
-            status,
-            version,
-            installed_path,
-            license_name: tool_def.license.name.clone(),
-            license_url: tool_def.license.url.clone(),
-            is_copyleft: tool_def.license.is_copyleft,
-            source_url: tool_def.license.source_url.clone(),
-            estimated_size_bytes: asset.map(|a| a.size_bytes).unwrap_or(0),
-            installed_size_bytes,
-            supported_on_current_platform: supported,
-            manual_instructions,
-        });
+        result.push(build_managed_tool_info(manifest, &settings, tool_id, tool_def).await);
     }
 
     Ok(result)
@@ -306,7 +338,7 @@ pub async fn install_managed_tool(
     };
 
     let install_res = bergamot_core::managed_tools::install_tool(
-        &manifest,
+        manifest,
         &tool,
         &tools_dir,
         on_progress,
@@ -330,10 +362,11 @@ pub async fn install_managed_tool(
                 },
             );
             let _ = app.emit("actions:updated", ());
-            let list = get_managed_tools_status(settings).await?;
-            list.into_iter()
-                .find(|t| t.id == tool)
-                .ok_or_else(|| "Tool status not found".to_string())
+            let tool_def = manifest
+                .tools
+                .get(&tool)
+                .ok_or_else(|| "Tool status not found".to_string())?;
+            Ok(build_managed_tool_info(manifest, &snapshot, &tool, tool_def).await)
         }
         Err(e) => {
             let _ = app.emit(
@@ -358,7 +391,7 @@ pub async fn uninstall_managed_tool(
 ) -> Result<ManagedToolInfo, String> {
     let manifest = ManagedToolsManifest::load_embedded()
         .map_err(|e| format!("Could not load managed tools manifest: {e}"))?;
-    validate_managed_tool_id(&manifest, &tool)?;
+    validate_managed_tool_id(manifest, &tool)?;
 
     let snapshot = settings.snapshot();
     let tools_dir = snapshot
@@ -369,10 +402,11 @@ pub async fn uninstall_managed_tool(
         .map_err(|e| format!("Failed to uninstall tool: {e}"))?;
 
     let _ = app.emit("actions:updated", ());
-    let list = get_managed_tools_status(settings).await?;
-    list.into_iter()
-        .find(|t| t.id == tool)
-        .ok_or_else(|| "Tool status not found".to_string())
+    let tool_def = manifest
+        .tools
+        .get(&tool)
+        .ok_or_else(|| "Tool status not found".to_string())?;
+    Ok(build_managed_tool_info(manifest, &snapshot, &tool, tool_def).await)
 }
 
 fn validate_managed_tool_id(manifest: &ManagedToolsManifest, tool: &str) -> Result<(), String> {
@@ -412,8 +446,8 @@ mod managed_tool_uninstall_tests {
     fn uninstall_guard_rejects_ids_missing_from_embedded_manifest() {
         let manifest = ManagedToolsManifest::load_embedded().unwrap();
 
-        assert!(validate_managed_tool_id(&manifest, "ffmpeg").is_ok());
-        assert!(validate_managed_tool_id(&manifest, "../outside").is_err());
+        assert!(validate_managed_tool_id(manifest, "ffmpeg").is_ok());
+        assert!(validate_managed_tool_id(manifest, "../outside").is_err());
     }
 }
 
@@ -458,14 +492,7 @@ pub fn delete_action(state: State<'_, Actions>, id: String) -> Result<(), String
 
 #[tauri::command]
 pub fn duplicate_action(state: State<'_, Actions>, id: String) -> Result<ActionDescriptor, String> {
-    let id_prefix = id
-        .get(..id.len().min(100))
-        .unwrap_or(&id)
-        .trim_end_matches(['-', '.', '_']);
-    let new_id = format!(
-        "{id_prefix}.copy-{}",
-        &Uuid::new_v4().simple().to_string()[..12]
-    );
+    let new_id = ActionRegistry::next_duplicate_id(&id);
     state
         .registry
         .duplicate_action(&id, new_id)
@@ -490,7 +517,7 @@ pub fn invoke_action(
 ) -> Result<String, String> {
     if let Some(session) = drag_session {
         let wheel = app.state::<windows::WheelState>();
-        let wheel = wheel.lock().unwrap();
+        let wheel = wheel.lock().unwrap_or_else(PoisonError::into_inner);
         if wheel.presentation.drag_session != Some(session) || !wheel.received_drop {
             return Err("This drag session has ended".into());
         }
@@ -573,5 +600,9 @@ pub fn present_files(
 
 #[tauri::command]
 pub fn wheel_state(state: State<'_, windows::WheelState>) -> windows::WheelPresentation {
-    state.lock().unwrap().presentation.clone()
+    state
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .presentation
+        .clone()
 }

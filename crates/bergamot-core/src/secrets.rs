@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use thiserror::Error;
 
@@ -32,19 +32,27 @@ impl SecretStore for MemorySecretStore {
         validate_value(key, value)?;
         self.0
             .lock()
-            .unwrap()
+            .unwrap_or_else(PoisonError::into_inner)
             .insert(key.to_owned(), value.to_owned());
         Ok(())
     }
 
     fn get_secret(&self, key: &str) -> Result<Option<String>, SecretError> {
         validate_key(key)?;
-        Ok(self.0.lock().unwrap().get(key).cloned())
+        Ok(self
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(key)
+            .cloned())
     }
 
     fn delete_secret(&self, key: &str) -> Result<(), SecretError> {
         validate_key(key)?;
-        self.0.lock().unwrap().remove(key);
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(key);
         Ok(())
     }
 }
@@ -63,7 +71,9 @@ mod native {
     impl SecretStore for KeyringSecretStore {
         fn set_secret(&self, key: &str, value: &str) -> Result<(), SecretError> {
             validate_value(key, value)?;
-            let _guard = KEYRING_ACCESS.lock().unwrap();
+            let _guard = KEYRING_ACCESS
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             keyring::Entry::new(SERVICE, key)
                 .and_then(|entry| entry.set_password(value))
                 .map_err(store_error)
@@ -71,7 +81,9 @@ mod native {
 
         fn get_secret(&self, key: &str) -> Result<Option<String>, SecretError> {
             validate_key(key)?;
-            let _guard = KEYRING_ACCESS.lock().unwrap();
+            let _guard = KEYRING_ACCESS
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             match get_password(SERVICE, key)? {
                 Some(value) => Ok(Some(value)),
                 None => get_password(LEGACY_SERVICE, key),
@@ -80,7 +92,9 @@ mod native {
 
         fn delete_secret(&self, key: &str) -> Result<(), SecretError> {
             validate_key(key)?;
-            let _guard = KEYRING_ACCESS.lock().unwrap();
+            let _guard = KEYRING_ACCESS
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             // Remove the previous service's entry first so a failed delete cannot revive it.
             for service in [LEGACY_SERVICE, SERVICE] {
                 optional(
