@@ -190,14 +190,26 @@ export default function RadialWheel() {
       }),
     ];
 
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') void hideWheel(latest.selection.dragSession).catch(fail);
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        void hideWheel(latest.selection.dragSession).catch(fail);
+        return;
+      }
+      const current = latest.drag ?? latest.selection;
+      const totalPages = Math.max(1, Math.ceil(current.actions.length / pageSize));
+      if (event.key === 'ArrowLeft' && totalPages > 1) {
+        event.preventDefault();
+        turnPage((latest.page - 1 + totalPages) % totalPages);
+      } else if (event.key === 'ArrowRight' && totalPages > 1) {
+        event.preventDefault();
+        turnPage((latest.page + 1) % totalPages);
+      }
     }
-    window.addEventListener('keydown', escape);
+    window.addEventListener('keydown', onKeyDown);
     for (const subscription of subscriptions) void subscription.catch(fail);
     return () => {
       alive = false;
-      window.removeEventListener('keydown', escape);
+      window.removeEventListener('keydown', onKeyDown);
       for (const subscription of subscriptions) void subscription.then(unlisten => unlisten()).catch(() => {});
     };
   }, []);
@@ -209,7 +221,15 @@ export default function RadialWheel() {
   }
 
   return (
-    <main className="wheel-view" aria-label="Radial wheel">
+    <main
+      className="wheel-view"
+      aria-label="Radial wheel"
+      onWheel={event => {
+        if (pages <= 1 || Math.abs(event.deltaY) < 4) return;
+        const delta = event.deltaY > 0 ? 1 : -1;
+        turnPage((visiblePage + delta + pages) % pages);
+      }}
+    >
       <div className="wheel-halo" />
       <WheelSvg
         actions={actions}
@@ -226,13 +246,29 @@ export default function RadialWheel() {
         <span>{active.files.length ? (extensions.size > 1 ? 'Mixed types' : [...extensions][0] || 'Selected') : dropRequired ? `Release ${selection.modifierKey.replace('+', ' + ')} to close` : 'Esc to close'}</span>
       </button>
       <div className="wheel-caption" aria-live="polite">
-        {notice ? <span className="wheel-notice">{notice}</span> : pages > 1 ? (
-          <div className="wheel-pages">
-            <button aria-label="Previous actions" disabled={visiblePage === 0} onClick={() => turnPage(visiblePage - 1)}><ChevronLeft size={17} /></button>
-            <span>{visiblePage + 1} / {pages}</span>
-            <button aria-label="Next actions" disabled={visiblePage === pages - 1} onClick={() => turnPage(visiblePage + 1)}><ChevronRight size={17} /></button>
+        {notice ? (
+          <span className="wheel-notice">{notice}</span>
+        ) : (
+          <div className="wheel-caption-row">
+            {pages > 1 && (
+              <div className="wheel-pages">
+                <button type="button" aria-label="Previous actions" disabled={visiblePage === 0} onClick={() => turnPage(visiblePage - 1)}><ChevronLeft size={17} /></button>
+                <span>{visiblePage + 1} / {pages}</span>
+                <button type="button" aria-label="Next actions" disabled={visiblePage === pages - 1} onClick={() => turnPage(visiblePage + 1)}><ChevronRight size={17} /></button>
+              </div>
+            )}
+            <span>
+              <MousePointer2 size={12} />
+              {actions.length
+                ? (dropRequired ? (pages > 1 ? 'Drop or scroll for more' : 'Drop files on a slice') : 'Choose an action')
+                : active.files.length
+                ? 'No matching actions'
+                : dropRequired
+                ? 'Waiting for files'
+                : 'Drop files anywhere on the wheel'}
+            </span>
           </div>
-        ) : <span><MousePointer2 size={12} />{actions.length ? (dropRequired ? 'Drop files on a slice' : 'Choose an action') : active.files.length ? 'No matching actions' : dropRequired ? 'Waiting for files' : 'Drop files anywhere on the wheel'}</span>}
+        )}
       </div>
       {consentTool && (
         <ToolConsentDialog

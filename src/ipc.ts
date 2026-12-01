@@ -22,8 +22,22 @@ export const ipc = {
   presentWheel: (files: string[]) => invoke<void>('present_wheel', { files }),
   wheelState: () => invoke<WheelPresentation>('wheel_state'),
   getSettings: () => invoke<AppSettings>('get_settings'),
-  saveSettings: ({ modifierKey, globalShortcut, customPaths, toolOverrides }: AppSettings) =>
-    invoke<void>('save_settings', { modifierKey, globalShortcut, customPaths, toolOverrides }),
+  saveSettings: ({
+    modifierKey,
+    globalShortcut,
+    customPaths,
+    toolOverrides,
+    launchAtStartup,
+    launchSilently,
+  }: AppSettings) =>
+    invoke<void>('save_settings', {
+      modifierKey,
+      globalShortcut,
+      customPaths,
+      toolOverrides,
+      launchAtStartup,
+      launchSilently,
+    }),
   testGlobalShortcut: (shortcut: string) =>
     invoke<void>('test_global_shortcut', { shortcut }),
   checkActionDependencies: () => invoke<Record<string, ToolStatus>>('check_action_dependencies'),

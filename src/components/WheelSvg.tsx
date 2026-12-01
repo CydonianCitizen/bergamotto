@@ -3,6 +3,18 @@ import type { ActionDescriptor } from '../types/actions';
 import { ActionIcon } from './ActionIcon';
 import { center, svgPoint, wedge } from './wheelGeometry';
 
+function contrastInk(hex: string): string {
+  const clean = hex.trim().replace(/^#/, '');
+  const full = clean.length === 3
+    ? clean.split('').map(c => c + c).join('')
+    : clean.length === 6 ? clean : null;
+  if (!full) return '#17281a';
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
+  if ([r, g, b].some(Number.isNaN)) return '#17281a';
+  // ponytail: perceptual sRGB luma threshold for dark vs light ink on custom accent fills
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.36 ? '#f4faf0' : '#17281a';
+}
+
 export function WheelSvg({
   actions,
   ariaLabel,
@@ -59,10 +71,14 @@ export function WheelSvg({
           : action.accentColor
           ? { stroke: action.accentColor, strokeWidth }
           : undefined;
+        const groupStyle = active && action.accentColor
+          ? { color: contrastInk(action.accentColor), fill: contrastInk(action.accentColor) }
+          : undefined;
         return (
           <g
             key={action.id}
             className={`wheel-wedge ${active ? 'active' : ''} ${isSelected ? 'selected-slice' : ''}`}
+            style={groupStyle}
             role="button"
             tabIndex={disabled ? -1 : 0}
             aria-label={action.label}

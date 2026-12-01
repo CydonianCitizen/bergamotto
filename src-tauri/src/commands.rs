@@ -61,6 +61,8 @@ pub async fn save_settings(
     global_shortcut: Option<String>,
     custom_paths: Vec<String>,
     tool_overrides: HashMap<String, String>,
+    launch_at_startup: Option<bool>,
+    launch_silently: Option<bool>,
 ) -> Result<(), String> {
     let handle = app.clone();
     let shortcut_to_apply = global_shortcut.clone();
@@ -76,6 +78,9 @@ pub async fn save_settings(
             let _ = send.send(Err(err));
             return;
         }
+        let previous = handle.state::<Arc<SettingsStore>>().snapshot();
+        let next_launch_at_startup = launch_at_startup.unwrap_or(previous.launch_at_startup);
+        let next_launch_silently = launch_silently.unwrap_or(previous.launch_silently);
         let result = crate::global_drag::update_settings(&handle, |settings| {
             settings.modifier_key = modifier_key;
             if let Some(sc) = shortcut_to_apply {
@@ -83,7 +88,24 @@ pub async fn save_settings(
             }
             settings.custom_paths = custom_paths;
             settings.tool_overrides = tool_overrides;
+            settings.launch_at_startup = next_launch_at_startup;
+            settings.launch_silently = next_launch_silently;
         });
+        let result = match result {
+            Ok(()) if launch_at_startup.is_some() || launch_silently.is_some() => {
+                if let Err(error) =
+                    os_adapter::autostart::set_enabled(next_launch_at_startup, next_launch_silently)
+                {
+                    let _ = crate::global_drag::update_settings(&handle, |settings| {
+                        *settings = previous;
+                    });
+                    Err(format!("Could not update startup configuration: {error}"))
+                } else {
+                    Ok(())
+                }
+            }
+            other => other,
+        };
         let _ = send.send(result);
     })
     .map_err(|error| error.to_string())?;
