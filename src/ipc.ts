@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { ActionDescriptor, AppSettings, JobSnapshot, ManagedToolInfo, PackCollision, PackPreview, ToolStatus, WheelPresentation } from './types/actions';
+import type { ActionDescriptor, AppSettings, FileManagerMenuStatus, JobSnapshot, ManagedToolInfo, PackCollision, PackPreview, ToolStatus, WheelPresentation } from './types/actions';
 
 export const ipc = {
   listActions: () => invoke<ActionDescriptor[]>('list_actions'),
@@ -40,6 +40,10 @@ export const ipc = {
     }),
   testGlobalShortcut: (shortcut: string) =>
     invoke<void>('test_global_shortcut', { shortcut }),
+  getFileManagerMenuStatus: () =>
+    invoke<FileManagerMenuStatus>('get_file_manager_menu_status'),
+  setFileManagerMenuEnabled: (enabled: boolean) =>
+    invoke<FileManagerMenuStatus>('set_file_manager_menu_enabled', { enabled }),
   checkActionDependencies: () => invoke<Record<string, ToolStatus>>('check_action_dependencies'),
   readActionPack: (clipboard: boolean) => invoke<string | null>('read_action_pack', { clipboard }),
   previewActionPack: (document: string) => invoke<PackPreview>('preview_action_pack', { document }),

@@ -119,6 +119,28 @@ pub fn test_global_shortcut(app: AppHandle, shortcut: String) -> Result<(), Stri
     crate::register_shortcut(&app, &shortcut)
 }
 
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileManagerMenuStatus {
+    pub supported: bool,
+    pub installed: bool,
+}
+
+#[tauri::command]
+pub fn get_file_manager_menu_status() -> FileManagerMenuStatus {
+    FileManagerMenuStatus {
+        supported: os_adapter::context_menu::is_supported(),
+        installed: os_adapter::context_menu::is_installed(),
+    }
+}
+
+#[tauri::command]
+pub fn set_file_manager_menu_enabled(enabled: bool) -> Result<FileManagerMenuStatus, String> {
+    os_adapter::context_menu::set_installed(enabled)
+        .map_err(|error| format!("Could not update Dolphin context menu: {error}"))?;
+    Ok(get_file_manager_menu_status())
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolStatus {

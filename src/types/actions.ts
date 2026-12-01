@@ -13,6 +13,11 @@ export interface AppSettings {
   launchSilently: boolean;
 }
 
+export interface FileManagerMenuStatus {
+  supported: boolean;
+  installed: boolean;
+}
+
 export type ToolSource = 'system' | 'managed' | 'missing';
 
 export interface ToolStatus {

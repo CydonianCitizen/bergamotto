@@ -1,6 +1,7 @@
 //! Native global input polling and platform-independent drag debouncing.
 
 pub mod autostart;
+pub mod context_menu;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};

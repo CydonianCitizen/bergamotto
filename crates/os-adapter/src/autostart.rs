@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 pub const SILENT_ARG: &str = "--silent";
 #[cfg(any(target_os = "linux", target_os = "macos", test))]
-const APP_IDENTIFIER: &str = "io.github.cydoniancitizen.bergamotto";
+pub(crate) const APP_IDENTIFIER: &str = "io.github.cydoniancitizen.bergamotto";
 
 /// Configures whether Bergamotto launches automatically at user login and, when enabled,
 /// whether it starts silently in the system tray without opening Action Studio.
@@ -31,7 +31,7 @@ pub fn set_enabled(enabled: bool, silent: bool) -> io::Result<()> {
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-fn current_executable() -> io::Result<PathBuf> {
+pub(crate) fn current_executable() -> io::Result<PathBuf> {
     #[cfg(target_os = "linux")]
     if let Some(appimage) = std::env::var_os("APPIMAGE").filter(|value| !value.is_empty()) {
         let path = PathBuf::from(appimage);
@@ -43,7 +43,7 @@ fn current_executable() -> io::Result<PathBuf> {
 }
 
 #[cfg(any(target_os = "linux", test))]
-fn escape_desktop_exec_arg(arg: &str) -> io::Result<String> {
+pub(crate) fn escape_desktop_exec_arg(arg: &str) -> io::Result<String> {
     if arg.contains(['\0', '\n', '\r']) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,

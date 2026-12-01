@@ -1,7 +1,7 @@
-import { Check, Copy, Download, FileText, Keyboard, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
+import { Check, Copy, Download, FileText, FolderPlus, Keyboard, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
-import type { AppSettings, ManagedToolInfo, ModifierKey } from '../../types/actions';
+import type { AppSettings, FileManagerMenuStatus, ManagedToolInfo, ModifierKey } from '../../types/actions';
 import ToolConsentDialog from '../ToolConsentDialog';
 import { Field } from './Fields';
 
@@ -28,6 +28,7 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [managedTools, setManagedTools] = useState<ManagedToolInfo[]>([]);
+  const [fileMenuStatus, setFileMenuStatus] = useState<FileManagerMenuStatus | null>(null);
   const [activeConsentTool, setActiveConsentTool] = useState<string | null>(null);
   const [confirmUninstall, setConfirmUninstall] = useState<string | null>(null);
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
@@ -44,7 +45,20 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
   useEffect(() => {
     dialog.current?.showModal();
     void loadManagedTools();
+    void ipc.getFileManagerMenuStatus().then(setFileMenuStatus).catch(() => {});
   }, []);
+
+  async function toggleFileManagerMenu(enabled: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      setFileMenuStatus(await ipc.setFileManagerMenuEnabled(enabled));
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (isRecording) recorderRef.current?.focus();
@@ -350,6 +364,41 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
                   </small>
                 </div>
               </div>
+
+              {fileMenuStatus?.supported && (
+                <div className="settings-section">
+                  <div className="managed-tool-header">
+                    <h3 className="settings-subtitle">
+                      <FolderPlus size={18} /> KDE Dolphin Context Menu
+                    </h3>
+                    <span className={`status-badge ${fileMenuStatus.installed ? 'status-system' : 'status-missing'}`}>
+                      {fileMenuStatus.installed ? 'Installed' : 'Not installed'}
+                    </span>
+                  </div>
+                  <p className="field-hint">
+                    Adds &ldquo;Open in Bergamotto&rdquo; to Dolphin&apos;s right-click menu on Wayland &amp; X11 (<code>--radial-here</code>).
+                  </p>
+                  <div className="managed-tool-actions">
+                    {fileMenuStatus.installed ? (
+                      <button
+                        type="button"
+                        className="button secondary sm icon-text danger"
+                        onClick={() => void toggleFileManagerMenu(false)}
+                      >
+                        <Trash2 size={13} /> Remove Dolphin Action
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="button accent sm icon-text"
+                        onClick={() => void toggleFileManagerMenu(true)}
+                      >
+                        <FolderPlus size={13} /> Install Dolphin Action
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </>
           )}
 
