@@ -8,7 +8,6 @@ use jsonschema::Validator;
 use notify::event::{AccessKind, AccessMode};
 use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde_json::Value;
-use tempfile::NamedTempFile;
 
 use crate::descriptor::{ActionDescriptor, DragContext};
 
@@ -242,6 +241,17 @@ impl ActionRegistry {
         Ok(serde_json::to_string_pretty(&action)?)
     }
 
+    pub fn next_duplicate_id(source_id: &str) -> String {
+        let prefix = source_id
+            .get(..source_id.len().min(100))
+            .unwrap_or(source_id)
+            .trim_end_matches(['-', '.', '_']);
+        format!(
+            "{prefix}.copy-{}",
+            &uuid::Uuid::new_v4().simple().to_string()[..12]
+        )
+    }
+
     pub fn reorder_actions(&self, ordered_ids: &[String]) -> Result<(), RegistryError> {
         let _guard = self
             .operation_lock
@@ -261,14 +271,20 @@ impl ActionRegistry {
                     .get(id)
                     .cloned()
                     .ok_or_else(|| RegistryError::NotFound(id.clone()))?;
-                actions_to_update.push(action);
+                let target = state
+                    .files
+                    .get(id)
+                    .cloned()
+                    .ok_or_else(|| RegistryError::NotFound(id.clone()))?;
+                actions_to_update.push((action, target));
             }
         }
 
-        for (index, mut action) in actions_to_update.into_iter().enumerate() {
+        for (index, (mut action, target)) in actions_to_update.into_iter().enumerate() {
             action.sort_order = Some(index as i32);
-            self.save_action_locked(&action, true)?;
+            self.write_action_file(&action, Some(&target))?;
         }
+        self.refresh_locked()?;
         Ok(())
     }
 
@@ -297,8 +313,21 @@ impl ActionRegistry {
         if existing_path.is_some() && !allow_replace {
             return Err(RegistryError::AlreadyExists(action.id.clone()));
         }
+        self.write_action_file(action, existing_path.as_ref())?;
+        self.refresh_locked()?;
+        Ok(())
+    }
+
+    fn write_action_file(
+        &self,
+        action: &ActionDescriptor,
+        existing_path: Option<&PathBuf>,
+    ) -> Result<(), RegistryError> {
+        let value = serde_json::to_value(action)?;
+        validate_manifest_value(&value)?;
+
         let target = existing_path
-            .clone()
+            .cloned()
             .unwrap_or_else(|| self.actions_dir.join(format!("action-{}.json", action.id)));
 
         if existing_path.is_some() {
@@ -309,25 +338,15 @@ impl ActionRegistry {
             }
         }
 
-        let mut temporary = NamedTempFile::new_in(&self.actions_dir)?;
-        serde_json::to_writer_pretty(temporary.as_file_mut(), action)?;
-        temporary.as_file_mut().write_all(b"\n")?;
-        temporary.as_file_mut().sync_all()?;
-        if existing_path.is_some() {
-            temporary
-                .persist(&target)
-                .map_err(|error| RegistryError::Io(error.error))?;
-        } else {
-            temporary.persist_noclobber(&target).map_err(|error| {
-                if error.error.kind() == io::ErrorKind::AlreadyExists {
-                    RegistryError::AlreadyExists(action.id.clone())
-                } else {
-                    RegistryError::Io(error.error)
-                }
-            })?;
-        }
-
-        self.refresh_locked()?;
+        let mut contents = serde_json::to_vec_pretty(action)?;
+        contents.push(b'\n');
+        crate::write_atomic(&target, &contents, existing_path.is_some()).map_err(|error| {
+            if existing_path.is_none() && error.kind() == io::ErrorKind::AlreadyExists {
+                RegistryError::AlreadyExists(action.id.clone())
+            } else {
+                RegistryError::Io(error)
+            }
+        })?;
         Ok(())
     }
 
@@ -524,6 +543,9 @@ fn create_watcher(
                 path.extension()
                     .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
             });
+            if !changed_manifest && !event.paths.is_empty() {
+                return;
+            }
 
             match scan_directory(&directory) {
                 Ok((next_state, errors)) => {
@@ -561,16 +583,13 @@ fn append_reload_error(errors: &mut Vec<String>, message: String) {
 }
 
 fn write_starter_atomically(
-    directory: &Path,
+    _directory: &Path,
     target: &Path,
     contents: &[u8],
 ) -> Result<(), RegistryError> {
-    let mut temporary = NamedTempFile::new_in(directory)?;
-    temporary.write_all(contents)?;
-    temporary.as_file().sync_all()?;
-    match temporary.persist_noclobber(target) {
-        Ok(_) => Ok(()),
-        Err(error) if error.error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
-        Err(error) => Err(error.error.into()),
+    match crate::write_atomic(target, contents, false) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error.into()),
     }
 }

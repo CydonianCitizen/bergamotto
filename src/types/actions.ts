@@ -102,36 +102,17 @@ export interface ActionDescriptor {
   output: OutputConfig;
 }
 
-export interface DragContext {
-  platform: Platform;
+export interface WheelPresentation {
   files: string[];
-}
-
-export interface ActionInvocation {
-  actionId: string;
-  context: DragContext;
+  actions: ActionDescriptor[];
+  dragSession: number | null;
+  modifierKey: ModifierKey;
 }
 
 export interface ActionProgress {
   actionId: string;
   completed: number;
   total: number;
-}
-
-export interface ActionResult {
-  actionId: string;
-  completed: number;
-  outputFiles: string[];
-  stdout: number[];
-  stderr: number[];
-  clipboard: string | null;
-}
-
-export interface WheelPresentation {
-  files: string[];
-  actions: ActionDescriptor[];
-  dragSession: number | null;
-  modifierKey: ModifierKey;
 }
 
 export interface JobProgress extends ActionProgress {

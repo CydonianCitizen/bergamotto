@@ -51,33 +51,16 @@ export const AVAILABLE_ICONS: IconOption[] = [
   { id: 'globe', label: 'Webhook / Web', icon: Globe },
 ];
 
-const icons = new Map<string, LucideIcon>(Object.entries({
-  archive: Archive,
-  braces: Braces,
-  code: FileCode2,
-  film: Film,
-  video: Film,
-  image: Image,
-  'file-image': FileImage,
-  music: Music2,
-  audio: Music2,
-  document: FileText,
-  'file-text': FileText,
-  globe: Globe,
-  scan: ScanLine,
-  terminal: Terminal,
-  'upload-cloud': UploadCloud,
-  'cloud-upload': UploadCloud,
-  lock: Lock,
-  hash: Hash,
-  scissors: Scissors,
-  merge: GitMerge,
-  sparkles: Sparkles,
-  folder: Folder,
-  share: Share2,
-  wand: Wand2,
-  zap: Zap,
-}));
+const icons = new Map<string, LucideIcon>([
+  ...AVAILABLE_ICONS.map(({ id, icon }): [string, LucideIcon] => [id, icon]),
+  ['braces', Braces],
+  ['film', Film],
+  ['file-image', FileImage],
+  ['music', Music2],
+  ['file-text', FileText],
+  ['scan', ScanLine],
+  ['upload-cloud', UploadCloud],
+]);
 
 const fallback: Record<ExecutorConfig['type'], LucideIcon> = {
   process: Terminal,

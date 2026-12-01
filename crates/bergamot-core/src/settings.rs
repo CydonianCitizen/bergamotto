@@ -1,11 +1,10 @@
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
-use tempfile::NamedTempFile;
 use thiserror::Error;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -120,14 +119,17 @@ impl SettingsStore {
     }
 
     pub fn snapshot(&self) -> AppSettings {
-        self.current.lock().unwrap().clone()
+        self.current
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     pub fn update(
         &self,
         change: impl FnOnce(&mut AppSettings),
     ) -> Result<AppSettings, SettingsError> {
-        let mut current = self.current.lock().unwrap();
+        let mut current = self.current.lock().unwrap_or_else(PoisonError::into_inner);
         let mut next = current.clone();
         change(&mut next);
         next.validate()?;
@@ -138,11 +140,9 @@ impl SettingsStore {
             .filter(|path| !path.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
         fs::create_dir_all(directory)?;
-        let mut temporary = NamedTempFile::new_in(directory)?;
-        serde_json::to_writer_pretty(temporary.as_file_mut(), &next)?;
-        temporary.write_all(b"\n")?;
-        temporary.as_file().sync_all()?;
-        temporary.persist(&self.path).map_err(|error| error.error)?;
+        let mut contents = serde_json::to_vec_pretty(&next)?;
+        contents.push(b'\n');
+        crate::write_atomic(&self.path, &contents, true)?;
         *current = next.clone();
         Ok(next)
     }

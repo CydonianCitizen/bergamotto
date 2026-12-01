@@ -1,8 +1,17 @@
 export const center = 210;
+const size = 420;
 const innerRadius = 68;
 const outerRadius = 165;
 const gap = 4;
 const rotation = -90;
+
+export function svgPoint(clientX: number, clientY: number, element: SVGSVGElement) {
+  const bounds = element.getBoundingClientRect();
+  return {
+    x: bounds.width ? ((clientX - bounds.left) * size) / bounds.width : 0,
+    y: bounds.height ? ((clientY - bounds.top) * size) / bounds.height : 0,
+  };
+}
 
 function point(radius: number, angle: number) {
   const radians = angle * Math.PI / 180;

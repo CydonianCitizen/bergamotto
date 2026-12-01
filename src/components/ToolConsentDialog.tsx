@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { AlertCircle, Check, Copy, Download, ExternalLink, HardDrive, ShieldAlert, X } from 'lucide-react';
+import { AlertCircle, Check, Copy, Download, ExternalLink, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { ManagedToolInfo, ToolDownloadProgress } from '../types/actions';
@@ -7,17 +7,17 @@ import type { ManagedToolInfo, ToolDownloadProgress } from '../types/actions';
 interface ToolConsentDialogProps {
   toolId: string;
   onInstalled?: () => void;
-  onUseMyOwn?: () => void;
   onClose: () => void;
 }
 
 export default function ToolConsentDialog({
   toolId,
   onInstalled,
-  onUseMyOwn,
   onClose,
 }: ToolConsentDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const onInstalledRef = useRef(onInstalled);
+  onInstalledRef.current = onInstalled;
   const [toolInfo, setToolInfo] = useState<ManagedToolInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -26,7 +26,7 @@ export default function ToolConsentDialog({
   const [copiedManual, setCopiedManual] = useState(false);
 
   useEffect(() => {
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
     let alive = true;
 
     void ipc
@@ -49,7 +49,7 @@ export default function ToolConsentDialog({
         setProgress(event.payload);
         if (event.payload.stage === 'completed') {
           setDownloading(false);
-          onInstalled?.();
+          onInstalledRef.current?.();
         } else if (event.payload.stage === 'failed') {
           setDownloading(false);
         }
@@ -60,7 +60,7 @@ export default function ToolConsentDialog({
       alive = false;
       void unlisten.then(fn => fn());
     };
-  }, [toolId, onInstalled]);
+  }, [toolId]);
 
   async function handleInstall() {
     setDownloading(true);
@@ -276,19 +276,6 @@ export default function ToolConsentDialog({
                   >
                     Cancel
                   </button>
-                  {onUseMyOwn && (
-                    <button
-                      type="button"
-                      className="button secondary"
-                      onClick={() => {
-                        onClose();
-                        onUseMyOwn();
-                      }}
-                      title="Open Settings to specify your existing binary path"
-                    >
-                      <HardDrive size={15} /> Use My Own
-                    </button>
-                  )}
                   {toolInfo.supportedOnCurrentPlatform && (
                     <button
                       type="button"

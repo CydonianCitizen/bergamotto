@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use bergamot_core::{
@@ -72,17 +72,8 @@ impl JobList {
         }
     }
 
-    fn publish(
-        &mut self,
-        app: &AppHandle,
-        update: Option<JobProgress>,
-        resize: bool,
-        reposition: bool,
-    ) {
+    fn publish(&mut self, app: &AppHandle, resize: bool, reposition: bool) {
         self.revision += 1;
-        if let Some(update) = update {
-            let _ = app.emit("job:progress", update);
-        }
         let _ = app.emit_to("hud", "jobs:updated", self.snapshot());
         if resize {
             if let Err(error) = crate::windows::update_hud(app, self.entries.len(), reposition) {
@@ -94,7 +85,7 @@ impl JobList {
 
 impl Jobs {
     pub fn quit(&self, app: &AppHandle) {
-        let mut list = self.0.lock().unwrap();
+        let mut list = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         list.quitting = true;
         if !list.entries.iter().any(|job| job.update.status.active()) {
             drop(list);
@@ -108,7 +99,7 @@ impl Jobs {
                 job.cancel.cancel();
             }
         }
-        list.publish(app, None, false, false);
+        list.publish(app, false, false);
     }
 }
 
@@ -135,16 +126,16 @@ pub fn start(
     };
     {
         let jobs = app.state::<Jobs>();
-        let mut list = jobs.0.lock().unwrap();
+        let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
         if list.quitting {
             return Err("Bergamotto is quitting".into());
         }
         let reposition = !list.entries.iter().any(|job| job.update.status.active());
         list.entries.push(Job {
-            update: update.clone(),
+            update,
             cancel: cancel.clone(),
         });
-        list.publish(&app, Some(update), true, reposition);
+        list.publish(&app, true, reposition);
     }
 
     tauri::async_runtime::spawn(run(app, dispatcher, invocation, job_id.clone(), cancel));
@@ -219,7 +210,7 @@ async fn run(
         });
         let should_exit = {
             let jobs = finish_app.state::<Jobs>();
-            let list = jobs.0.lock().unwrap();
+            let list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
             list.quitting && !list.entries.iter().any(|job| job.update.status.active())
         };
         if should_exit {
@@ -236,24 +227,23 @@ async fn run(
 
 fn change_job(app: &AppHandle, id: &str, change: impl FnOnce(&mut JobProgress)) {
     let jobs = app.state::<Jobs>();
-    let mut list = jobs.0.lock().unwrap();
+    let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(job) = list.entries.iter_mut().find(|job| job.update.job_id == id) {
         change(&mut job.update);
-        let update = job.update.clone();
-        list.publish(app, Some(update), false, false);
+        list.publish(app, false, false);
     }
 }
 
 fn remove_job(app: &AppHandle, id: &str) {
     let jobs = app.state::<Jobs>();
-    let mut list = jobs.0.lock().unwrap();
+    let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
     list.entries.retain(|job| job.update.job_id != id);
-    list.publish(app, None, true, false);
+    list.publish(app, true, false);
 }
 
 #[tauri::command]
 pub fn cancel_job(app: AppHandle, jobs: State<'_, Jobs>, job_id: String) -> Result<(), String> {
-    let mut list = jobs.0.lock().unwrap();
+    let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
     let Some(job) = list
         .entries
         .iter_mut()
@@ -265,24 +255,26 @@ pub fn cancel_job(app: AppHandle, jobs: State<'_, Jobs>, job_id: String) -> Resu
         job.cancel.cancel();
         job.update.status = Status::Cancelling;
         job.update.message = "Cancelling…".to_owned();
-        let update = job.update.clone();
-        list.publish(&app, Some(update), false, false);
+        list.publish(&app, false, false);
     }
     Ok(())
 }
 
 #[tauri::command]
 pub fn dismiss_job(app: AppHandle, jobs: State<'_, Jobs>, job_id: String) {
-    let mut list = jobs.0.lock().unwrap();
+    let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
     let old_len = list.entries.len();
     list.entries
         .retain(|job| job.update.job_id != job_id || job.update.status.active());
     if old_len != list.entries.len() {
-        list.publish(&app, None, true, false);
+        list.publish(&app, true, false);
     }
 }
 
 #[tauri::command]
 pub fn job_snapshot(jobs: State<'_, Jobs>) -> JobSnapshot {
-    jobs.0.lock().unwrap().snapshot()
+    jobs.0
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .snapshot()
 }

@@ -13,7 +13,8 @@ import {
 import { useMemo, useState } from 'react';
 import type { ActionDescriptor } from '../../types/actions';
 import { ActionIcon } from '../ActionIcon';
-import { center, hitWedge, wedge } from '../wheelGeometry';
+import { WheelSvg } from '../WheelSvg';
+import { hitWedge } from '../wheelGeometry';
 
 export interface FilterPreset {
   id: string;
@@ -164,66 +165,15 @@ export function WheelCustomizer({
       <div className="customizer-main-stage">
         <div className="wheel-preview-canvas">
           <div className="wheel-canvas-container">
-            <svg
-              viewBox="0 0 420 420"
-              className="wheel-svg"
-              onPointerMove={event => {
-                const bounds = event.currentTarget.getBoundingClientRect();
-                setHoveredIndex(
-                  hitWedge(event.clientX - bounds.left, event.clientY - bounds.top, visibleActions.length)
-                );
-              }}
-              onPointerLeave={() => setHoveredIndex(null)}
-            >
-              <defs>
-                <linearGradient id="studio-glass" x2="0.85" y2="1">
-                  <stop stopColor="#2b3937" stopOpacity=".99" />
-                  <stop offset="1" stopColor="#121a1d" stopOpacity=".98" />
-                </linearGradient>
-                <linearGradient id="studio-glass-active" x2="0.85" y2="1">
-                  <stop stopColor="#d8f39b" />
-                  <stop offset="1" stopColor="#8cbd7d" />
-                </linearGradient>
-              </defs>
-
-              <circle cx={center} cy={center} r={174} className="wheel-outline" />
-
-              {visibleActions.map((action, index) => {
-                const { path, label: [x, y] } = wedge(index, visibleActions.length);
-                const isHovered = index === hoveredIndex;
-                const isSelected = action.id === selectedAction?.id;
-                const active = isHovered || isSelected;
-
-                const pathStyle = active && action.accentColor
-                  ? { fill: action.accentColor }
-                  : action.accentColor
-                  ? { stroke: action.accentColor, strokeWidth: 1.8 }
-                  : undefined;
-
-                const shortLabel =
-                  action.label.length > 16 ? `${action.label.slice(0, 14)}…` : action.label || 'Action';
-
-                return (
-                  <g
-                    key={action.id}
-                    className={`wheel-wedge ${active ? 'active' : ''} ${isSelected ? 'selected-slice' : ''}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={action.label}
-                    onClick={() => onSelectAction(action)}
-                  >
-                    <title>{action.label}</title>
-                    <path d={path} style={pathStyle} />
-                    <foreignObject x={x - 11} y={y - 19} width={22} height={22} pointerEvents="none">
-                      <ActionIcon icon={action.icon} type={action.executor.type} size={22} />
-                    </foreignObject>
-                    <text x={x} y={y + 21} textAnchor="middle" pointerEvents="none">
-                      {shortLabel}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+            <WheelSvg
+              actions={visibleActions}
+              activeIndex={hoveredIndex}
+              selectedId={selectedAction?.id}
+              maxLabelLength={16}
+              strokeWidth={1.8}
+              onHover={point => setHoveredIndex(point ? hitWedge(point.x, point.y, visibleActions.length) : null)}
+              onSelect={onSelectAction}
+            />
 
             <button
               type="button"

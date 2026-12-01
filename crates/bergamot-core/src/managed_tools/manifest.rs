@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::OnceLock;
 use thiserror::Error;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
@@ -81,11 +82,18 @@ pub enum ManifestError {
     Json(#[from] serde_json::Error),
     #[error("Invalid manifest: {0}")]
     Invalid(&'static str),
+    #[error("{0}")]
+    Embedded(String),
 }
 
+static EMBEDDED_MANIFEST: OnceLock<Result<ManagedToolsManifest, String>> = OnceLock::new();
+
 impl ManagedToolsManifest {
-    pub fn load_embedded() -> Result<Self, ManifestError> {
-        Self::parse(Self::embedded_str())
+    pub fn load_embedded() -> Result<&'static Self, ManifestError> {
+        EMBEDDED_MANIFEST
+            .get_or_init(|| Self::parse(Self::embedded_str()).map_err(|error| error.to_string()))
+            .as_ref()
+            .map_err(|error| ManifestError::Embedded(error.clone()))
     }
 
     pub fn embedded_str() -> &'static str {

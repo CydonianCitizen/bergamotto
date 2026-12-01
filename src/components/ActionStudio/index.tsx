@@ -51,12 +51,13 @@ export default function ActionStudio() {
   const [dependencies, setDependencies] = useState<Record<string, ToolStatus>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const listRevision = useRef(0);
+  const initialized = useRef(false);
   const scrollArea = useRef<HTMLDivElement>(null);
   const savedId = saved?.id;
   const current = actions.find(action => action.id === savedId);
   const json = tab === 'json' ? inspectManifest(raw) : null;
   const candidate = json ? json.action : draft;
-  const issues = json ? json.issues : draft ? validateManifest(JSON.parse(formatManifest(draft))) : [];
+  const issues = json ? json.issues : draft ? validateManifest(draft) : [];
   const idChanged = Boolean(candidate && savedId && candidate.id !== savedId);
   const dirty = !!draft && (!saved || (tab === 'json' ? raw !== formatManifest(saved) : formatManifest(draft) !== formatManifest(saved)));
   const conflict = Boolean(saved && (!current || formatManifest(current) !== formatManifest(saved)));
@@ -117,7 +118,10 @@ export default function ActionStudio() {
   }, [actions, settings]);
 
   useEffect(() => {
-    if (!draft && actions[0]) select(actions[0]);
+    if (!initialized.current && actions[0]) {
+      initialized.current = true;
+      select(actions[0]);
+    }
   }, [actions]);
 
   function changeTab(next: Tab) {
@@ -411,7 +415,7 @@ export default function ActionStudio() {
                 <div className="editor-alert" role="alert">
                   <CircleAlert size={17} />
                   <span>The saved manifest changed on disk.</span>
-                  <button className="button secondary" onClick={() => (current ? select(current) : select(draft!, false))}>
+                  <button className="button secondary" onClick={() => (current ? select(current) : draft ? select(draft, false) : undefined)}>
                     Reload
                   </button>
                 </div>

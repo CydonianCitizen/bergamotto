@@ -39,10 +39,11 @@ async fn executable_overrides_are_shared_by_detection_and_execution() {
         ..Default::default()
     };
     assert!(
-        process::resolve_dependency(&executor, &settings, &CancellationToken::new())
+        process::resolve_dependency_detailed(&executor, &settings, &CancellationToken::new())
             .await
             .unwrap()
             .unwrap()
+            .path
             .is_absolute()
     );
     let output = process::execute_with_settings(
@@ -55,7 +56,7 @@ async fn executable_overrides_are_shared_by_detection_and_execution() {
     .await
     .unwrap();
     assert!(String::from_utf8_lossy(&output.stdout).contains(FILE_NAME));
-    assert!(process::resolve_dependency(
+    assert!(process::resolve_dependency_detailed(
         &executor,
         &AppSettings::default(),
         &CancellationToken::new(),
@@ -84,9 +85,10 @@ async fn custom_search_paths_find_tools_and_are_inherited_by_the_child() {
         ..Default::default()
     };
     assert_eq!(
-        process::resolve_dependency(&executor, &settings, &CancellationToken::new())
+        process::resolve_dependency_detailed(&executor, &settings, &CancellationToken::new())
             .await
-            .unwrap(),
+            .unwrap()
+            .map(|resolved| resolved.path),
         Some(executable)
     );
     let output = process::execute_with_settings(

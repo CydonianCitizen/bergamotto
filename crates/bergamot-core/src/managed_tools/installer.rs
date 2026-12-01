@@ -3,7 +3,6 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use thiserror::Error;
 use tokio_util::sync::CancellationToken;
-use uuid::Uuid;
 
 use super::download::{self, DownloadError};
 use super::extractor::{self, ExtractionError, DEFAULT_MAX_DECOMPRESSED_BYTES, DEFAULT_MAX_FILES};
@@ -97,29 +96,11 @@ where
         }
     }
 
-    let uuid_str = Uuid::new_v4().simple().to_string();
-    let tmp_archive = tools_base_dir.join(format!(".download-{uuid_str}.tmp"));
-    let tmp_extract = tools_base_dir.join(format!(".extract-{uuid_str}"));
-
-    // Guard to clean up temporary paths
-    struct CleanupGuard {
-        archive: PathBuf,
-        extract: PathBuf,
-        active: bool,
-    }
-    impl Drop for CleanupGuard {
-        fn drop(&mut self) {
-            if self.active {
-                let _ = fs::remove_file(&self.archive);
-                let _ = fs::remove_dir_all(&self.extract);
-            }
-        }
-    }
-    let mut guard = CleanupGuard {
-        archive: tmp_archive.clone(),
-        extract: tmp_extract.clone(),
-        active: true,
-    };
+    let staging = tempfile::Builder::new()
+        .prefix(".install-")
+        .tempdir_in(tools_base_dir)?;
+    let tmp_archive = staging.path().join("archive.tmp");
+    let tmp_extract = staging.path().join("extract");
 
     // 1. Download
     download::download_file(
@@ -179,7 +160,6 @@ where
     if fs::rename(&tmp_extract, &target_dir).is_err() {
         // Fallback if cross-device or directory replacement fails
         copy_dir_recursive(&tmp_extract, &target_dir)?;
-        let _ = fs::remove_dir_all(&tmp_extract);
     }
 
     let record = InstalledToolRecord {
@@ -191,8 +171,6 @@ where
     if let Ok(record_json) = serde_json::to_string_pretty(&record) {
         let _ = fs::write(target_dir.join(".bergamot-tool.json"), record_json);
     }
-
-    guard.active = false;
 
     Ok(InstallOutcome {
         binary_path: target_binary,

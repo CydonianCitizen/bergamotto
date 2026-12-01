@@ -255,7 +255,6 @@ pub fn run() {
             commands::open_third_party_licenses,
             commands::present_wheel,
             commands::wheel_state,
-            global_drag::global_drag_enabled,
             global_drag::toggle_global_drag,
             global_drag::close_drag_wheel,
             jobs::cancel_job,

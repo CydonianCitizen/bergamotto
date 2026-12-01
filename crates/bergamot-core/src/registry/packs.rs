@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use tempfile::NamedTempFile;
 
 use super::*;
 
@@ -90,12 +91,7 @@ impl ActionRegistry {
                     }
                     PackCollision::Overwrite => {}
                     PackCollision::Duplicate => loop {
-                        let prefix =
-                            action.id[..action.id.len().min(100)].trim_end_matches(['-', '.', '_']);
-                        let id = format!(
-                            "{prefix}.copy-{}",
-                            &uuid::Uuid::new_v4().simple().to_string()[..12]
-                        );
+                        let id = ActionRegistry::next_duplicate_id(&action.id);
                         if !has_id(&state, &id) && reserved.insert(id.clone()) {
                             action.id = id;
                             break;
@@ -187,7 +183,7 @@ impl PendingManifest {
             if ActionRegistry::parse_manifest(&current)?.id != action.id {
                 return Err(RegistryError::NotFound(action.id.clone()));
             }
-            Some(stage(directory, current.as_bytes())?)
+            Some(crate::stage_temp_file(directory, current.as_bytes())?)
         } else {
             match target.symlink_metadata() {
                 Ok(_) => return Err(RegistryError::AlreadyExists(action.id.clone())),
@@ -198,7 +194,7 @@ impl PendingManifest {
         };
         let mut replacement_contents = serde_json::to_vec_pretty(action)?;
         replacement_contents.push(b'\n');
-        let replacement = stage(directory, &replacement_contents)?;
+        let replacement = crate::stage_temp_file(directory, &replacement_contents)?;
         Ok(Self {
             target,
             original,
@@ -255,11 +251,4 @@ impl CommittedManifest {
         }
         Ok(())
     }
-}
-
-fn stage(directory: &Path, contents: &[u8]) -> io::Result<NamedTempFile> {
-    let mut file = NamedTempFile::new_in(directory)?;
-    file.write_all(contents)?;
-    file.as_file().sync_all()?;
-    Ok(file)
 }

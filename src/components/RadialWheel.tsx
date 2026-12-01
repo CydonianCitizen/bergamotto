@@ -4,9 +4,9 @@ import { ChevronLeft, ChevronRight, FileStack, MousePointer2, Upload } from 'luc
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { ActionDescriptor, WheelPresentation } from '../types/actions';
-import { ActionIcon } from './ActionIcon';
 import ToolConsentDialog from './ToolConsentDialog';
-import { center, hitWedge, wedge } from './wheelGeometry';
+import { WheelSvg } from './WheelSvg';
+import { hitWedge } from './wheelGeometry';
 
 const pageSize = 8;
 // Wry sends GTK widget coordinates and AppKit points, but Win32 screen pixels.
@@ -211,53 +211,14 @@ export default function RadialWheel() {
   return (
     <main className="wheel-view" aria-label="Radial wheel">
       <div className="wheel-halo" />
-      <svg viewBox="0 0 420 420" className="wheel-svg" aria-label="Matching actions"
-        onPointerMove={event => {
-          const bounds = event.currentTarget.getBoundingClientRect();
-          setPoint({ x: event.clientX - bounds.left, y: event.clientY - bounds.top });
-        }}
-        onPointerLeave={() => setPoint(null)}
-      >
-        <defs>
-          <linearGradient id="glass" x2="0.85" y2="1">
-            <stop stopColor="#2b3937" stopOpacity=".99" />
-            <stop offset="1" stopColor="#121a1d" stopOpacity=".98" />
-          </linearGradient>
-          <linearGradient id="glass-active" x2="0.85" y2="1">
-            <stop stopColor="#d8f39b" />
-            <stop offset="1" stopColor="#8cbd7d" />
-          </linearGradient>
-        </defs>
-        <circle cx={center} cy={center} r={174} className="wheel-outline" />
-        {actions.map((action, index) => {
-          const { path, label: [x, y] } = wedge(index, actions.length);
-          const shortLabel = action.label.length > 18 ? `${action.label.slice(0, 16)}…` : action.label;
-          const isHovered = index === hovered;
-          const pathStyle = isHovered && action.accentColor
-            ? { fill: action.accentColor }
-            : action.accentColor
-            ? { stroke: action.accentColor, strokeWidth: 1.5 }
-            : undefined;
-          return (
-            <g key={action.id} className={`wheel-wedge ${isHovered ? 'active' : ''}`}
-              role="button" tabIndex={busy || dropRequired ? -1 : 0} aria-label={action.label} aria-disabled={busy || dropRequired}
-              onClick={() => { if (!dropRequired) void execute(action, active.files); }}
-              onKeyDown={event => {
-                if (!dropRequired && (event.key === 'Enter' || event.key === ' ')) {
-                  event.preventDefault();
-                  void execute(action, active.files);
-                }
-              }}>
-              <title>{action.label}</title>
-              <path d={path} style={pathStyle} />
-              <foreignObject x={x - 11} y={y - 19} width={22} height={22} pointerEvents="none">
-                <ActionIcon icon={action.icon} type={action.executor.type} size={22} />
-              </foreignObject>
-              <text x={x} y={y + 21} textAnchor="middle" pointerEvents="none">{shortLabel}</text>
-            </g>
-          );
-        })}
-      </svg>
+      <WheelSvg
+        actions={actions}
+        ariaLabel="Matching actions"
+        activeIndex={hovered}
+        disabled={busy || dropRequired}
+        onHover={setPoint}
+        onSelect={action => { void execute(action, active.files); }}
+      />
       <button type="button" className={`wheel-hub ${drag ? 'dragging' : ''}`} aria-label="Hide radial wheel"
         onClick={() => { void hideWheel(dragSession).catch(error => setNotice(errorText(error))); }}>
         {active.files.length ? <FileStack size={23} /> : <Upload size={23} />}
