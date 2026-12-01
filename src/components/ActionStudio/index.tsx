@@ -5,6 +5,7 @@ import {
   Aperture,
   Braces,
   Check,
+  ChevronDown,
   CircleAlert,
   Copy,
   FolderOpen,
@@ -54,6 +55,7 @@ export default function ActionStudio() {
   const [searchQuery, setSearchQuery] = useState('');
   const deleteDialog = useRef<HTMLDialogElement>(null);
   const unsavedDialog = useRef<HTMLDialogElement>(null);
+  const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const listRevision = useRef(0);
   const initialized = useRef(false);
   const scrollArea = useRef<HTMLDivElement>(null);
@@ -190,10 +192,23 @@ export default function ActionStudio() {
         if (!dirty || busy || issues.length || idChanged || conflict || fieldError || !candidate) return;
         event.preventDefault();
         void task(save);
+      } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
+        if (busy) return;
+        event.preventDefault();
+        select(newAction(), false);
+      }
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (moreMenuRef.current?.open && !moreMenuRef.current.contains(event.target as Node)) {
+        moreMenuRef.current.open = false;
       }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   });
 
   async function toggle() {
@@ -279,17 +294,58 @@ export default function ActionStudio() {
             className="button secondary"
             type="button"
             role="switch"
-            aria-label={`Global ${settings?.modifierKey ?? 'Shift'}+Drag Hook`}
+            aria-label={`${settings?.modifierKey ?? 'Shift'}+Drag Trigger`}
             aria-checked={settings?.globalHookEnabled ?? false}
             disabled={!settings}
             onClick={() => void ipc.toggleGlobalDrag().catch(report)}
           >
-            Global {settings?.modifierKey ?? 'Shift'}+Drag Hook{settings ? settings.globalHookEnabled ? ': Enabled' : ': Disabled' : ''}
+            {settings?.modifierKey ?? 'Shift'}+Drag: {settings ? (settings.globalHookEnabled ? 'On' : 'Off') : '…'}
           </button>
-          <button className="icon-button" type="button" aria-label="Settings & Paths" title="Settings & Paths" disabled={!settings} onClick={() => setShowSettings(true)}><SlidersHorizontal size={16} /></button>
-          <button className="icon-button" type="button" aria-label="Action Packs" title="Action Packs" disabled={busy} onClick={() => setShowPacks(true)}><Package size={16} /></button>
-          <button className="button secondary" aria-label="Actions folder" title="Actions folder" onClick={() => void task(ipc.openActionsFolder)} disabled={busy}><FolderOpen size={16} /><span className="header-action-label">Actions folder</span></button>
-          <button className="button accent" aria-label="Test on Wheel" title="Test on Wheel" onClick={() => void task(testOnWheel)} disabled={busy}><Play size={15} /><span className="header-action-label">Test on Wheel</span></button>
+          <button
+            className="button secondary"
+            type="button"
+            aria-label="Settings"
+            title="Settings & Hotkeys"
+            disabled={!settings}
+            onClick={() => setShowSettings(true)}
+          >
+            <SlidersHorizontal size={16} />
+            <span>Settings</span>
+          </button>
+          <details ref={moreMenuRef} className="header-menu">
+            <summary className="button secondary">
+              <span>Library</span>
+              <ChevronDown size={14} />
+            </summary>
+            <div className="header-menu-panel" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                onClick={() => {
+                  if (moreMenuRef.current) moreMenuRef.current.open = false;
+                  setShowPacks(true);
+                }}
+              >
+                <Package size={15} /> Action Packs
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                onClick={() => {
+                  if (moreMenuRef.current) moreMenuRef.current.open = false;
+                  void task(ipc.openActionsFolder);
+                }}
+              >
+                <FolderOpen size={15} /> Open Actions Folder
+              </button>
+            </div>
+          </details>
+          <button className="button accent" aria-label="Test on Wheel" title="Test on Wheel" onClick={() => void task(testOnWheel)} disabled={busy}>
+            <Play size={15} />
+            <span>Test on Wheel</span>
+          </button>
         </div>
       </header>
 
@@ -500,6 +556,7 @@ export default function ActionStudio() {
                       issues={issues}
                       busy={busy}
                       onSave={() => void task(save)}
+                      onEditStep={action => select(action)}
                     />
                   </fieldset>
                 ) : tab === 'visual' ? (
@@ -514,6 +571,7 @@ export default function ActionStudio() {
                       onFieldError={setFieldError}
                       update={setDraft}
                       onSave={async () => Boolean(await task(save))}
+                      onEditStep={action => select(action)}
                       onDependenciesRefresh={refreshDependencies}
                       toolStatus={dependencies[draft.id]}
                     />

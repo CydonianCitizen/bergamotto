@@ -3,6 +3,7 @@ import {
   FileText,
   Film,
   Globe,
+  GripVertical,
   Image,
   Layers,
   Music2,
@@ -50,7 +51,20 @@ export function WheelCustomizer({
   const [filter, setFilter] = useState<string>('all');
   const [customExt, setCustomExt] = useState('');
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const sortedActions = useMemo(() => {
+    return [...actions].sort((a, b) => {
+      const orderA = a.sortOrder ?? 0;
+      const orderB = b.sortOrder ?? 0;
+      if (orderA !== orderB) return orderA - orderB;
+      const labelCmp = a.label.localeCompare(b.label);
+      if (labelCmp !== 0) return labelCmp;
+      return a.id.localeCompare(b.id);
+    });
+  }, [actions]);
 
   // Filter actions according to active preview filter
   const visibleActions = useMemo(() => {
@@ -62,43 +76,28 @@ export function WheelCustomizer({
       testExt = preset?.testExtension ?? null;
     }
 
-    const enabled = actions.filter(a => a.enabled);
-
-    let filtered = enabled;
-    if (testExt) {
-      const ext = testExt;
-      filtered = enabled.filter(action => {
-        const extensions = action.matching.extensions.map(e => e.toLowerCase());
-        return extensions.includes('*') || extensions.includes(ext);
-      });
-    }
-
-    // Sort by sortOrder, label, id
-    return [...filtered].sort((a, b) => {
-      const orderA = a.sortOrder ?? 0;
-      const orderB = b.sortOrder ?? 0;
-      if (orderA !== orderB) return orderA - orderB;
-      const labelCmp = a.label.localeCompare(b.label);
-      if (labelCmp !== 0) return labelCmp;
-      return a.id.localeCompare(b.id);
+    const enabled = sortedActions.filter(a => a.enabled);
+    if (!testExt) return enabled;
+    const ext = testExt;
+    return enabled.filter(action => {
+      const extensions = action.matching.extensions.map(e => e.toLowerCase());
+      return extensions.includes('*') || extensions.includes(ext);
     });
-  }, [actions, filter, customExt]);
+  }, [sortedActions, filter, customExt]);
 
-  async function moveSlice(index: number, direction: 'cw' | 'ccw') {
-    if (busy || visibleActions.length < 2) return;
-    const targetIndex =
-      direction === 'cw'
-        ? (index + 1) % visibleActions.length
-        : (index - 1 + visibleActions.length) % visibleActions.length;
+  async function reorderVisible(fromIndex: number, toIndex: number) {
+    if (busy || visibleActions.length < 2 || fromIndex === toIndex) return;
 
     const reorderedVisible = [...visibleActions];
-    const [moved] = reorderedVisible.splice(index, 1);
-    reorderedVisible.splice(targetIndex, 0, moved);
+    const [moved] = reorderedVisible.splice(fromIndex, 1);
+    reorderedVisible.splice(toIndex, 0, moved);
 
-    // Build the complete ordered IDs list across all actions
+    // Keep filtered-out actions in their original slots across the global order.
     const visibleIdSet = new Set(reorderedVisible.map(a => a.id));
-    const otherActions = actions.filter(a => !visibleIdSet.has(a.id));
-    const allOrderedIds = [...reorderedVisible.map(a => a.id), ...otherActions.map(a => a.id)];
+    let cursor = 0;
+    const allOrderedIds = sortedActions.map(item =>
+      visibleIdSet.has(item.id) ? reorderedVisible[cursor++].id : item.id,
+    );
 
     setBusy(true);
     try {
@@ -106,6 +105,14 @@ export function WheelCustomizer({
     } finally {
       setBusy(false);
     }
+  }
+
+  function moveSlice(index: number, direction: 'cw' | 'ccw') {
+    const targetIndex =
+      direction === 'cw'
+        ? (index + 1) % visibleActions.length
+        : (index - 1 + visibleActions.length) % visibleActions.length;
+    return reorderVisible(index, targetIndex);
   }
 
   function handleAddWithCurrentFilter() {
@@ -197,8 +204,28 @@ export function WheelCustomizer({
               return (
                 <div
                   key={action.id}
-                  className={`slice-order-row ${isSelected ? 'selected' : ''}`}
+                  draggable={!busy}
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={event => {
+                    if (dragIndex === null) return;
+                    event.preventDefault();
+                    setDragOverIndex(index);
+                  }}
+                  onDrop={event => {
+                    event.preventDefault();
+                    if (dragIndex !== null && dragIndex !== index) {
+                      void reorderVisible(dragIndex, index);
+                    }
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIndex(null);
+                    setDragOverIndex(null);
+                  }}
+                  className={`slice-order-row ${isSelected ? 'selected' : ''} ${dragOverIndex === index && dragIndex !== index ? 'drag-over' : ''}`}
                 >
+                  <span className="slice-drag-handle" aria-hidden="true"><GripVertical size={14} /></span>
                   <button
                     type="button"
                     className="slice-row-select"

@@ -203,6 +203,20 @@ export default function RadialWheel() {
       } else if (event.key === 'ArrowRight' && totalPages > 1) {
         event.preventDefault();
         turnPage((latest.page + 1) % totalPages);
+      } else if (
+        latest.selection.dragSession === null
+        && !event.ctrlKey
+        && !event.metaKey
+        && !event.altKey
+        && /^[1-8]$/.test(event.key)
+      ) {
+        const index = Number(event.key) - 1;
+        const pageActions = current.actions.slice(latest.page * pageSize, (latest.page + 1) * pageSize);
+        const target = pageActions[index];
+        if (target) {
+          event.preventDefault();
+          void execute(target, current.files);
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown);

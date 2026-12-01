@@ -24,7 +24,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--a
 .studio {
   height: 100%;
   display: grid;
-  grid-template-rows: 66px minmax(0, 1fr);
+  grid-template-rows: minmax(66px, auto) minmax(0, 1fr);
   background: #17201b;
   font-size: 13px;
 }
@@ -32,11 +32,26 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--a
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 26px;
+  gap: 12px;
+  padding: 10px 26px;
   background: #121a16;
   border-bottom: 1px solid var(--line);
 }
-.brand, .top-actions, .footer-buttons, .editor-tools, .tabs { display: flex; align-items: center; gap: 10px; }
+.brand, .top-actions, .footer-buttons, .editor-tools, .tabs { display: flex; align-items: center; gap: 8px; }
+.top-actions { flex-wrap: wrap; justify-content: flex-end; }
+.header-menu { position: relative; }
+.header-menu > summary { list-style: none; cursor: pointer; }
+.header-menu > summary::-webkit-details-marker { display: none; }
+.header-menu-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 196px;
+  display: grid; gap: 4px; padding: 6px; border-radius: 10px;
+  background: #1a261f; border: 1px solid #3c5143; box-shadow: 0 12px 26px #0008;
+}
+.header-menu-panel button {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 7px;
+  text-align: left; color: var(--ink); font-weight: 600;
+}
+.header-menu-panel button:hover:not(:disabled) { background: #293a2f; color: var(--accent); }
 .brand { font-size: 18px; font-weight: 750; letter-spacing: -.045em; gap: 11px; }
 .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #2e402b; color: var(--accent); }
 .button, .icon-button {
@@ -187,8 +202,12 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--a
 input[type="checkbox"] { accent-color: #bddb89; }
 .argument-list > div { display: flex; gap: 5px; }
 .argument-list .button { justify-self: start; }
+.kv-row { display: grid; gap: 8px; grid-template-columns: minmax(100px, 1fr) minmax(140px, 2fr) auto; align-items: center; }
 .pipeline-step-row { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; background: #141f18; border: 1px solid #2d3e33; }
 .pipeline-step-label { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; }
+.step-badge.missing { background: #412722; color: var(--danger); border: 1px solid #6b3d35; }
+.step-badge.disabled { background: #36301d; color: #f6d58e; border: 1px solid #63512b; }
 .pipeline-add-row { display: flex; gap: 8px; align-items: center; }
 .pipeline-add-row select { flex: 1; }
 .editor-footer { min-height: 62px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 29px; border-top: 1px solid var(--line); background: #151e19; }
@@ -502,8 +521,8 @@ input[type="checkbox"] { accent-color: #bddb89; }
 }
 @media (max-width: 760px) {
   .top-actions { gap: 6px; }
-  .top-actions .button { padding-inline: 8px; gap: 6px; }
-  .top-actions .header-action-label { display: none; }
+  .top-actions .button { padding-inline: 9px; gap: 5px; font-size: 12px; }
+  .brand .version-badge { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
@@ -722,6 +741,8 @@ input[type="checkbox"] { accent-color: #bddb89; }
 }
 .slice-order-row:hover { background: #26352c; border-color: #425849; }
 .slice-order-row.selected { background: #263a2b; border-color: var(--accent); }
+.slice-order-row.drag-over { border-color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+.slice-drag-handle { display: grid; place-items: center; color: #728879; cursor: grab; padding-left: 2px; }
 .slice-row-select {
   display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
   padding: 4px; text-align: left; border-radius: 6px;
