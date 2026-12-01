@@ -92,6 +92,10 @@ export function CommandPreview({
     const url = action.executor.url || 'https://api.example.com/upload';
     const field = action.executor.fileFieldName ?? 'file';
     previewText = `curl -X ${method} "${url}" -F "${field}=@${resolvedSample}"`;
+  } else if (action.executor.type === 'pipeline') {
+    previewText = action.executor.steps.length
+      ? action.executor.steps.map((step, i) => `${i + 1}. ${step}`).join('  →  ')
+      : '(Add one or more actions to chain in sequence)';
   }
 
   return (

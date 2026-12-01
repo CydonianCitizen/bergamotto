@@ -42,7 +42,8 @@
       "oneOf": [
         { "$ref": "#/definitions/process" },
         { "$ref": "#/definitions/script" },
-        { "$ref": "#/definitions/webhook" }
+        { "$ref": "#/definitions/webhook" },
+        { "$ref": "#/definitions/pipeline" }
       ]
     },
     "output": {
@@ -99,6 +100,20 @@
         "headers": { "$ref": "#/definitions/stringMap" },
         "fileFieldName": { "$ref": "#/definitions/nonEmptyString" },
         "credentialKey": { "$ref": "#/definitions/nonEmptyString" },
+        "timeoutSeconds": { "$ref": "#/definitions/timeout" }
+      }
+    },
+    "pipeline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "steps"],
+      "properties": {
+        "type": { "const": "pipeline" },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*$" }
+        },
         "timeoutSeconds": { "$ref": "#/definitions/timeout" }
       }
     }

@@ -494,6 +494,7 @@ export default function ActionStudio() {
                   <fieldset className="editor-form" disabled={busy}>
                     <GuidedWizard
                       action={draft}
+                      actions={actions}
                       update={setDraft}
                       canSave={dirty && !blocked}
                       issues={issues}
@@ -506,6 +507,7 @@ export default function ActionStudio() {
                     <VisualEditor
                       key={editorVersion}
                       action={draft}
+                      actions={actions}
                       isNew={!saved}
                       isDirty={dirty}
                       canSave={dirty && !blocked}

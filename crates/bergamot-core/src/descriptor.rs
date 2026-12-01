@@ -126,6 +126,11 @@ pub enum ExecutorConfig {
         #[serde(default = "default_timeout_seconds")]
         timeout_seconds: u32,
     },
+    Pipeline {
+        steps: Vec<String>,
+        #[serde(default = "default_timeout_seconds")]
+        timeout_seconds: u32,
+    },
 }
 
 fn default_timeout_seconds() -> u32 {
