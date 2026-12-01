@@ -3,12 +3,12 @@
 **The open-source, cross-platform radial action launcher for your files.**  
 *Inspired by Tangerine. Built with Rust & Tauri v2. 100% customizable.*
 
-[![Release](https://img.shields.io/badge/version-0.0.1--alpha-blue)](https://github.com/cydoniancitizen/bergamotto/releases)
+[![Release](https://img.shields.io/badge/version-0.0.2--alpha-blue)](https://github.com/cydoniancitizen/bergamotto/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)]()
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20%26%20Tauri%20v2-orange)]()
 
-**Bergamotto** (`v0.0.1-alpha`) opens a radial wheel of customizable actions for your selected files.
+**Bergamotto** (`v0.0.2-alpha`) opens a radial wheel of customizable actions for your selected files.
 
 Third-party license notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
@@ -249,7 +249,7 @@ With a development build running, this command forwards files to the wheel. It a
 ### CLI Usage
 ```bash
 # Print version
-bergamot --version    # Outputs: Bergamotto 0.0.1-alpha
+bergamot --version    # Outputs: Bergamotto 0.0.2-alpha
 bergamot -V
 
 # Open radial wheel with selected files
