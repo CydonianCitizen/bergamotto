@@ -179,7 +179,7 @@ pub async fn check_action_dependencies(
                 (program.clone(), path)
             }
             ExecutorConfig::Script { interpreter, .. } => (interpreter.clone(), None),
-            ExecutorConfig::Webhook { .. } => continue,
+            ExecutorConfig::Webhook { .. } | ExecutorConfig::Pipeline { .. } => continue,
         };
         let key = (tool.clone(), manifest_path);
         let (path, source, message) = if let Some(cached) = cache.get(&key) {

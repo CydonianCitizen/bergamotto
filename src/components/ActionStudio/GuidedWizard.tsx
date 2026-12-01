@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ActionDescriptor, Cardinality, OutputMode } from '../../types/actions';
-import { Arguments, Extensions, Field } from './Fields';
+import { Arguments, Extensions, Field, PipelineSteps } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
 import { CommandPreview, VariablePills } from './CommandPills';
 
@@ -133,10 +133,30 @@ export const RECIPE_TEMPLATES: {
       output: { mode: 'stdout', overwriteOriginal: false },
     }),
   },
+  {
+    id: 'pipeline-chain',
+    title: 'Chained Workflow (Pipeline)',
+    description: 'Run multiple saved actions in sequence, passing outputs step by step.',
+    icon: 'merge',
+    accentColor: '#14b8a6',
+    create: () => ({
+      label: 'Chained Workflow',
+      icon: 'merge',
+      accentColor: '#14b8a6',
+      matching: { extensions: ['*'], cardinality: 'each' },
+      executor: {
+        type: 'pipeline',
+        steps: [],
+        timeoutSeconds: 300,
+      },
+      output: { mode: 'none', overwriteOriginal: false },
+    }),
+  },
 ];
 
 export function GuidedWizard({
   action,
+  actions = [],
   update,
   canSave = false,
   issues = [],
@@ -144,6 +164,7 @@ export function GuidedWizard({
   onSave,
 }: {
   action: ActionDescriptor;
+  actions?: ActionDescriptor[];
   update: (next: ActionDescriptor) => void;
   canSave?: boolean;
   issues?: string[];
@@ -481,6 +502,20 @@ export function GuidedWizard({
                 </div>
               </div>
             )}
+
+            {action.executor.type === 'pipeline' && (() => {
+              const pipe = action.executor;
+              return (
+                <div className="wizard-form-box">
+                  <PipelineSteps
+                    steps={pipe.steps}
+                    actions={actions}
+                    currentId={action.id}
+                    update={steps => update({ ...action, executor: { ...pipe, steps } })}
+                  />
+                </div>
+              );
+            })()}
 
             <div className="wizard-form-box">
               <Field label="Output Destination">

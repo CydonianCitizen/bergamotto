@@ -1,6 +1,7 @@
-import { Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
+import type { ActionDescriptor } from '../../types/actions';
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
@@ -95,4 +96,65 @@ export function StringMap({ label, value, onChange, onError }: {
     }
   }
   return <Field label={label}><textarea rows={3} className="mono" spellCheck={false} value={text} onChange={change} /></Field>;
+}
+
+export function PipelineSteps({
+  steps,
+  actions,
+  currentId,
+  update,
+}: {
+  steps: string[];
+  actions: ActionDescriptor[];
+  currentId: string;
+  update: (next: string[]) => void;
+}) {
+  const [selectedStep, setSelectedStep] = useState('');
+  const choices = actions.filter(a => a.id !== currentId);
+  const labelFor = (id: string) => choices.find(a => a.id === id)?.label ?? id;
+
+  function addStep() {
+    const next = selectedStep || choices[0]?.id;
+    if (!next) return;
+    update([...steps, next]);
+  }
+
+  function move(index: number, delta: -1 | 1) {
+    const target = index + delta;
+    if (target < 0 || target >= steps.length) return;
+    const copy = [...steps];
+    [copy[index], copy[target]] = [copy[target], copy[index]];
+    update(copy);
+  }
+
+  return (
+    <fieldset className="field pipeline-steps">
+      <legend>Workflow steps</legend>
+      {steps.map((stepId, index) => (
+        <div className="pipeline-step-row" key={`${index}-${stepId}`}>
+          <span className="slice-index-badge">#{index + 1}</span>
+          <span className="pipeline-step-label">{labelFor(stepId)}</span>
+          <code className="pill-code">{stepId}</code>
+          <button type="button" className="icon-button" aria-label={`Move step ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}>
+            <ArrowUp size={14} />
+          </button>
+          <button type="button" className="icon-button" aria-label={`Move step ${index + 1} down`} disabled={index === steps.length - 1} onClick={() => move(index, 1)}>
+            <ArrowDown size={14} />
+          </button>
+          <button type="button" className="icon-button danger" aria-label={`Remove step ${index + 1}`} onClick={() => update(steps.filter((_, pos) => pos !== index))}>
+            <X size={15} />
+          </button>
+        </div>
+      ))}
+      <div className="pipeline-add-row">
+        <select aria-label="Choose action step" value={selectedStep || choices[0]?.id || ''} onChange={e => setSelectedStep(e.target.value)} disabled={!choices.length}>
+          {choices.length ? choices.map(a => <option key={a.id} value={a.id}>{a.label || a.id} ({a.id})</option>) : <option value="">No other actions available</option>}
+        </select>
+        <button type="button" className="button secondary" disabled={!choices.length} onClick={addStep}>
+          <Plus size={15} /> Add step
+        </button>
+      </div>
+      <small>Each step runs in order; output files produced by a step feed directly into the next step.</small>
+    </fieldset>
+  );
 }

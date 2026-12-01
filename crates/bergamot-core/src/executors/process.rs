@@ -148,9 +148,9 @@ pub(crate) async fn execute_with_settings_and_policy(
             command.env("BERGAMOT_WORK_DIR", work_dir);
             (command, *timeout_seconds, script.temp_file)
         }
-        ExecutorConfig::Webhook { .. } => {
+        ExecutorConfig::Webhook { .. } | ExecutorConfig::Pipeline { .. } => {
             return Err(ExecutionError::InvalidConfig(
-                "webhook executors must use the webhook executor".to_owned(),
+                "non-process executors must use their dedicated executor".to_owned(),
             ));
         }
     };
@@ -403,7 +403,7 @@ pub async fn resolve_dependency_detailed(
     let program = match executor {
         ExecutorConfig::Process { program, .. } => program,
         ExecutorConfig::Script { interpreter, .. } => interpreter,
-        ExecutorConfig::Webhook { .. } => return Ok(None),
+        ExecutorConfig::Webhook { .. } | ExecutorConfig::Pipeline { .. } => return Ok(None),
     };
 
     let search_path = search_path(executor, settings)?;

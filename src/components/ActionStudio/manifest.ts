@@ -7,7 +7,7 @@ export function validateManifest(value: unknown) {
   const errors = checkManifest.errors ?? [];
   const relevant = errors.filter(error => {
     if (error.schemaPath === '#/properties/executor/oneOf' && type && type in executors) return false;
-    const definition = error.schemaPath.match(/^#\/definitions\/(process|script|webhook)\//)?.[1];
+    const definition = error.schemaPath.match(/^#\/definitions\/(process|script|webhook|pipeline)\//)?.[1];
     return !definition || !type || definition === type;
   });
   return [...new Set((relevant.length ? relevant : errors).map(error => {
@@ -40,6 +40,7 @@ export const executors: Record<ExecutorConfig['type'], () => ExecutorConfig> = {
   process: () => ({ type: 'process', program: '', args: [], timeoutSeconds: 60 }),
   script: () => ({ type: 'script', interpreter: '', scriptBody: '', timeoutSeconds: 60 }),
   webhook: () => ({ type: 'webhook', method: 'POST', url: '', timeoutSeconds: 60 }),
+  pipeline: () => ({ type: 'pipeline', steps: [], timeoutSeconds: 300 }),
 };
 
 export function newAction(presetExtensions?: string[]): ActionDescriptor {

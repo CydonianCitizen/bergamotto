@@ -1,4 +1,4 @@
-import { Arguments, Extensions, Field, Section, StringMap } from './Fields';
+import { Arguments, Extensions, Field, PipelineSteps, Section, StringMap } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
 import { CommandPreview, VariablePills } from './CommandPills';
 import { TestSandbox } from './TestSandbox';
@@ -10,6 +10,7 @@ const optional = (value: string) => value || undefined;
 
 export default function VisualEditor({
   action,
+  actions = [],
   isNew,
   isDirty = false,
   canSave = false,
@@ -20,6 +21,7 @@ export default function VisualEditor({
   toolStatus,
 }: {
   action: ActionDescriptor;
+  actions?: ActionDescriptor[];
   isNew: boolean;
   isDirty?: boolean;
   canSave?: boolean;
@@ -144,6 +146,7 @@ export default function VisualEditor({
               <option value="process">Process (CLI)</option>
               <option value="script">Script (Interpreter)</option>
               <option value="webhook">Webhook (HTTP)</option>
+              <option value="pipeline">Chained Workflow (Pipeline)</option>
             </select>
           </Field>
           <Field label="Timeout (seconds)">
@@ -284,6 +287,15 @@ export default function VisualEditor({
               <WebhookSecret key={executor.credentialKey} credentialKey={executor.credentialKey} />
             )}
           </>
+        )}
+
+        {executor.type === 'pipeline' && (
+          <PipelineSteps
+            steps={executor.steps}
+            actions={actions}
+            currentId={action.id}
+            update={steps => changeExecutor({ ...executor, steps })}
+          />
         )}
 
         <CommandPreview action={action} />

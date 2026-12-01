@@ -80,6 +80,10 @@ export type ExecutorConfig = {
   fileFieldName?: string;
   credentialKey?: string;
   timeoutSeconds?: number;
+} | {
+  type: 'pipeline';
+  steps: string[];
+  timeoutSeconds?: number;
 };
 
 export interface OutputConfig {

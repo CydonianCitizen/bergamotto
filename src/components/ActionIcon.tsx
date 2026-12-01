@@ -66,6 +66,7 @@ const fallback: Record<ExecutorConfig['type'], LucideIcon> = {
   process: Terminal,
   script: Braces,
   webhook: Globe,
+  pipeline: GitMerge,
 };
 
 export function ActionIcon({
