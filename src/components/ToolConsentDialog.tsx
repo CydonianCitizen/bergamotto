@@ -192,7 +192,7 @@ export default function ToolConsentDialog({
                   >
                     {toolInfo.licenseName} <ExternalLink size={12} />
                   </a>
-                  {toolInfo.isCopyleft && ' (copyleft license)'}. By downloading, you agree to its license terms.
+                  {toolInfo.isCopyleft && ' (copyleft share-alike license)'}. By downloading, you agree to its license terms.
                 </p>
                 <div className="banner-links">
                   <a

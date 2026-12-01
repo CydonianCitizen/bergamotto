@@ -17,6 +17,7 @@ export default function VisualEditor({
   update,
   onFieldError,
   onSave,
+  onEditStep,
   onDependenciesRefresh,
   toolStatus,
 }: {
@@ -28,6 +29,7 @@ export default function VisualEditor({
   update: (next: ActionDescriptor) => void;
   onFieldError: (message: string) => void;
   onSave?: () => Promise<boolean>;
+  onEditStep?: (action: ActionDescriptor) => void;
   onDependenciesRefresh?: () => void;
   toolStatus?: ToolStatus;
 }) {
@@ -270,9 +272,10 @@ export default function VisualEditor({
                   onChange={event => changeExecutor({ ...executor, fileFieldName: optional(event.target.value) })}
                 />
               </Field>
-              <Field label="Credential key">
+              <Field label="Keychain secret name" hint="Optional secret stored in your OS keychain (sent as Bearer auth).">
                 <input
                   value={executor.credentialKey ?? ''}
+                  placeholder="e.g. my_api_token"
                   onChange={event => changeExecutor({ ...executor, credentialKey: optional(event.target.value) })}
                 />
               </Field>
@@ -295,6 +298,7 @@ export default function VisualEditor({
             actions={actions}
             currentId={action.id}
             update={steps => changeExecutor({ ...executor, steps })}
+            onEditStep={onEditStep}
           />
         )}
 

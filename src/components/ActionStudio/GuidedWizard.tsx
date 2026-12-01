@@ -162,6 +162,7 @@ export function GuidedWizard({
   issues = [],
   busy = false,
   onSave,
+  onEditStep,
 }: {
   action: ActionDescriptor;
   actions?: ActionDescriptor[];
@@ -170,6 +171,7 @@ export function GuidedWizard({
   issues?: string[];
   busy?: boolean;
   onSave?: () => void;
+  onEditStep?: (action: ActionDescriptor) => void;
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [pendingRecipe, setPendingRecipe] = useState<string | null>(null);
@@ -512,6 +514,7 @@ export function GuidedWizard({
                     actions={actions}
                     currentId={action.id}
                     update={steps => update({ ...action, executor: { ...pipe, steps } })}
+                    onEditStep={onEditStep}
                   />
                 </div>
               );
