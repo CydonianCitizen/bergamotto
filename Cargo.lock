@@ -290,7 +290,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bergamot-core"
-version = "0.0.1-alpha"
+version = "0.0.2-alpha"
 dependencies = [
  "command-group",
  "directories",
@@ -315,7 +315,7 @@ dependencies = [
 
 [[package]]
 name = "bergamot-tauri"
-version = "0.0.1-alpha"
+version = "0.0.2-alpha"
 dependencies = [
  "bergamot-core",
  "core-graphics",
@@ -3175,7 +3175,7 @@ dependencies = [
 
 [[package]]
 name = "os-adapter"
-version = "0.0.1-alpha"
+version = "0.0.2-alpha"
 dependencies = [
  "core-graphics",
  "objc2",
