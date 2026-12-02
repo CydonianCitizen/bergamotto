@@ -2,6 +2,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 import {
+  Activity,
   Aperture,
   Braces,
   Check,
@@ -23,6 +24,7 @@ import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
 import { APP_VERSION, type ActionDescriptor, type AppSettings, type ToolStatus } from '../../types/actions';
 import { ActionIcon } from '../ActionIcon';
+import { JobDialog } from '../ProgressHud';
 import ActionPacks from './ActionPacks';
 import { GuidedWizard } from './GuidedWizard';
 import { formatManifest, inspectManifest, newAction, validateManifest } from './manifest';
@@ -35,6 +37,7 @@ type ViewMode = 'editor' | 'wheel';
 
 export default function ActionStudio() {
   const [actions, setActions] = useState<ActionDescriptor[]>([]);
+  const [diagnostics, setDiagnostics] = useState<string[]>([]);
   const [saved, setSaved] = useState<ActionDescriptor | null>(null);
   const [draft, setDraft] = useState<ActionDescriptor | null>(null);
   const [raw, setRaw] = useState('');
@@ -49,6 +52,7 @@ export default function ActionStudio() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showPacks, setShowPacks] = useState(false);
+  const [showJobs, setShowJobs] = useState(false);
   const [dependencies, setDependencies] = useState<Record<string, ToolStatus>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingSelect, setPendingSelect] = useState<{ action: ActionDescriptor; existing: boolean } | null>(null);
@@ -75,12 +79,16 @@ export default function ActionStudio() {
 
   async function refresh() {
     const request = ++listRevision.current;
-    const next = await ipc.listActions();
-    if (request === listRevision.current) setActions(next);
-    return next;
+    const snapshot = await ipc.listActions();
+    if (request === listRevision.current) {
+      setActions(snapshot.actions);
+      setDiagnostics(snapshot.diagnostics);
+    }
+    return snapshot.actions;
   }
 
   function selectNow(action: ActionDescriptor, existing = true) {
+    initialized.current = true;
     setSaved(existing ? action : null);
     setDraft(action);
     setRaw(formatManifest(action));
@@ -94,7 +102,7 @@ export default function ActionStudio() {
   }
 
   function select(action: ActionDescriptor, existing = true) {
-    if (dirty && initialized.current) {
+    if (dirty) {
       setPendingSelect({ action, existing });
       return;
     }
@@ -138,7 +146,6 @@ export default function ActionStudio() {
 
   useEffect(() => {
     if (!initialized.current && actions[0]) {
-      initialized.current = true;
       selectNow(actions[0]);
     }
   }, [actions]);
@@ -175,10 +182,19 @@ export default function ActionStudio() {
     }
   }
 
+  async function persist(action: ActionDescriptor, expected: ActionDescriptor | null) {
+    try {
+      await (expected ? ipc.saveAction(action, expected) : ipc.createAction(action));
+    } catch (error) {
+      await refresh().catch(() => {});
+      throw error;
+    }
+    return (await refresh()).find(current => current.id === action.id) ?? action;
+  }
+
   async function save(): Promise<boolean> {
     if (!candidate || issues.length || idChanged || conflict || fieldError) return false;
-    await (saved ? ipc.saveAction(candidate) : ipc.createAction(candidate));
-    const updated = (await refresh()).find(action => action.id === candidate.id) ?? candidate;
+    const updated = await persist(candidate, saved);
     setSaved(updated);
     setDraft(updated);
     setRaw(formatManifest(updated));
@@ -188,6 +204,7 @@ export default function ActionStudio() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (showJobs) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         if (!dirty || busy || issues.length || idChanged || conflict || fieldError || !candidate) return;
         event.preventDefault();
@@ -220,8 +237,7 @@ export default function ActionStudio() {
       return;
     }
     const next = { ...saved, enabled: !saved.enabled };
-    await ipc.saveAction(next);
-    const updated = (await refresh()).find(action => action.id === next.id) ?? next;
+    const updated = await persist(next, saved);
     setSaved(updated);
     setDraft(updated);
     setRaw(formatManifest(updated));
@@ -283,8 +299,7 @@ export default function ActionStudio() {
           <button
             className={`button ${viewMode === 'wheel' ? 'accent' : 'secondary'}`}
             type="button"
-            aria-label="Wheel Customizer"
-            title="Interactive Visual Wheel Customizer"
+            aria-label={viewMode === 'wheel' ? 'Action Editor' : 'Wheel Customizer'}
             onClick={() => setViewMode(v => v === 'wheel' ? 'editor' : 'wheel')}
           >
             <Aperture size={16} />
@@ -342,6 +357,9 @@ export default function ActionStudio() {
               </button>
             </div>
           </details>
+          <button type="button" className="button secondary" onClick={() => setShowJobs(true)}>
+            <Activity size={15} /> Jobs
+          </button>
           <button className="button accent" aria-label="Test on Wheel" title="Test on Wheel" onClick={() => void task(testOnWheel)} disabled={busy}>
             <Play size={15} />
             <span>Test on Wheel</span>
@@ -360,7 +378,6 @@ export default function ActionStudio() {
           }}
           onAddSlice={presetExts => {
             select(newAction(presetExts), false);
-            setTab('guided');
             setViewMode('editor');
           }}
           onReorder={async orderedIds => {
@@ -397,6 +414,12 @@ export default function ActionStudio() {
               />
             </div>
             <nav className="action-list" aria-label="Action library">
+              {diagnostics.length > 0 && (
+                <details className="manifest-diagnostics">
+                  <summary>{diagnostics.length} manifest {diagnostics.length === 1 ? 'issue' : 'issues'}</summary>
+                  <ul>{diagnostics.map((diagnostic, index) => <li key={index}>{diagnostic}</li>)}</ul>
+                </details>
+              )}
               {!savedId && draft && (
                 <div className="action-row selected">
                   <span className="list-icon"><Plus size={17} /></span>
@@ -648,6 +671,7 @@ export default function ActionStudio() {
 
       {showSettings && settings && <SettingsPanel settings={settings} close={() => setShowSettings(false)} />}
       {showPacks && <ActionPacks selected={current} hasEnabled={enabled > 0} onImport={showImported} close={() => setShowPacks(false)} />}
+      {showJobs && <JobDialog close={() => setShowJobs(false)} />}
       <dialog
         ref={deleteDialog}
         className="confirm-dialog"

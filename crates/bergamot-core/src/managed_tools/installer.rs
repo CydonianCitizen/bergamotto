@@ -150,6 +150,9 @@ where
         };
 
     // 4. Atomic installation move
+    if cancel.is_cancelled() {
+        return Err(InstallError::Cancelled);
+    }
     if let Some(parent) = target_dir.parent() {
         fs::create_dir_all(parent)?;
     }

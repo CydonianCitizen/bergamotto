@@ -1,6 +1,7 @@
+use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use bergamot_core::ActionDescriptor;
+use bergamot_core::{ActionDescriptor, ActionInvocation};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -10,6 +11,13 @@ use tauri::{
 };
 
 const WHEEL_RADIUS: f64 = 210.0;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WheelMode {
+    Select,
+    NativeDrag,
+    AwaitDrop,
+}
 
 #[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,8 +31,77 @@ pub struct WheelPresentation {
 #[derive(Default)]
 pub struct WheelSession {
     pub presentation: WheelPresentation,
-    pub received_drop: bool,
+    dropped_files: Option<Vec<PathBuf>>,
+    pending_drop: Option<PendingDrop>,
     serial: u64,
+}
+
+struct PendingDrop {
+    session: u64,
+    invocation: Option<ActionInvocation>,
+}
+
+impl WheelSession {
+    pub fn clear(&mut self) {
+        self.presentation = WheelPresentation::default();
+        self.dropped_files = None;
+        self.pending_drop = None;
+    }
+
+    pub fn record_drop(&mut self, files: Vec<PathBuf>) -> Option<u64> {
+        let session = self.presentation.drag_session?;
+        if self.dropped_files.is_some() {
+            return None;
+        }
+        self.dropped_files = Some(files);
+        Some(session)
+    }
+
+    pub fn claim_drop(
+        &mut self,
+        session: u64,
+        mut invocation: ActionInvocation,
+    ) -> Result<(), String> {
+        if self.presentation.drag_session != Some(session) {
+            return Err("This drag session has ended".into());
+        }
+        invocation.context.files = self
+            .dropped_files
+            .take_if(|files| !files.is_empty() && *files == invocation.context.files)
+            .ok_or("Selected files do not match the native drop")?;
+        self.presentation.drag_session = None;
+        self.pending_drop = Some(PendingDrop {
+            session,
+            invocation: Some(invocation),
+        });
+        Ok(())
+    }
+
+    pub fn take_invocation(
+        &mut self,
+        session: u64,
+        invocation: ActionInvocation,
+    ) -> Result<ActionInvocation, String> {
+        let pending = self
+            .pending_drop
+            .as_mut()
+            .filter(|pending| pending.session == session)
+            .ok_or("This drag session has ended")?;
+        pending
+            .invocation
+            .take_if(|selected| *selected == invocation)
+            .ok_or_else(|| "This drop did not select that action and files".into())
+    }
+
+    pub fn end_drag(&mut self, session: u64, unless_dropped: bool) -> bool {
+        if self.presentation.drag_session != Some(session)
+            || (unless_dropped && self.dropped_files.is_some())
+        {
+            return false;
+        }
+        self.clear();
+        true
+    }
 }
 
 pub type WheelState = Mutex<WheelSession>;
@@ -53,9 +130,10 @@ pub fn show_wheel(
     files: Vec<String>,
     actions: Vec<ActionDescriptor>,
     position: Option<Position>,
-    native_drag: bool,
+    mode: WheelMode,
 ) -> tauri::Result<()> {
     let wheel = window(app, "wheel")?;
+    let native_drag = mode == WheelMode::NativeDrag;
     match position {
         Some(Position::Logical(point)) => {
             set_logical_wheel_position(
@@ -79,12 +157,11 @@ pub fn show_wheel(
         }
         None => center_wheel(app, &wheel)?,
     }
-    wheel.set_focusable(!native_drag)?;
     let presentation = {
         let state = app.state::<WheelState>();
         let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.clear();
         state.serial += 1;
-        state.received_drop = false;
         state.presentation = WheelPresentation {
             files,
             actions,
@@ -97,11 +174,52 @@ pub fn show_wheel(
         state.presentation.clone()
     };
     app.emit_to("wheel", "wheel:present", presentation)?;
+    wheel.set_focusable(!native_drag)?;
+    set_wheel_input_region(&wheel, mode == WheelMode::Select)?;
     if native_drag {
         return show_without_activation(&wheel);
     }
     wheel.show()?;
     wheel.set_focus()
+}
+
+#[cfg(target_os = "linux")]
+fn wheel_input_region(size: i32) -> gtk::cairo::Region {
+    use gtk::cairo::{RectangleInt, Region};
+
+    // Match the visible wheel and leave the bottom caption controls clickable.
+    let center = size / 2;
+    let radius = size * 174 / 420;
+    let mut rows: Vec<_> = (-radius..=radius)
+        .map(|y| {
+            let half = f64::from(radius * radius - y * y).sqrt() as i32;
+            RectangleInt::new(center - half, center + y, 2 * half + 1, 1)
+        })
+        .collect();
+    let caption_inset = size * 27 / 420;
+    let caption_height = size * 42 / 420;
+    rows.push(RectangleInt::new(
+        caption_inset,
+        size - caption_height,
+        size - 2 * caption_inset,
+        caption_height,
+    ));
+    Region::create_rectangles(&rows)
+}
+
+fn set_wheel_input_region(wheel: &WebviewWindow, limited: bool) -> tauri::Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+
+        let region = limited.then(|| wheel_input_region((WHEEL_RADIUS * 2.0) as i32));
+        wheel
+            .gtk_window()?
+            .input_shape_combine_region(region.as_ref());
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (wheel, limited);
+    Ok(())
 }
 
 fn center_wheel(app: &AppHandle, wheel: &WebviewWindow) -> tauri::Result<()> {
@@ -174,11 +292,52 @@ pub fn cursor_position(app: &AppHandle) -> Option<Position> {
 
 pub fn hide_drag_wheel(app: &AppHandle, session: u64, unless_dropped: bool) -> tauri::Result<()> {
     let state = app.state::<WheelState>();
-    let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
-    if state.presentation.drag_session == Some(session) && !(unless_dropped && state.received_drop)
+    if state
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .end_drag(session, unless_dropped)
     {
-        state.presentation = WheelPresentation::default();
-        drop(state);
+        window(app, "wheel")?.hide()?;
+    }
+    Ok(())
+}
+
+pub fn prepare_wheel_consent(app: &AppHandle, session: Option<u64>) -> Result<(), String> {
+    let wheel = window(app, "wheel").map_err(|error| error.to_string())?;
+    let Some(session) = session else {
+        return set_wheel_input_region(&wheel, false).map_err(|error| error.to_string());
+    };
+    let state = app.state::<WheelState>();
+    let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+    if !state
+        .pending_drop
+        .as_ref()
+        .is_some_and(|pending| pending.session == session && pending.invocation.is_some())
+    {
+        return Err("This drag session has ended".into());
+    }
+    drop(state);
+    wheel
+        .set_focusable(true)
+        .and_then(|()| wheel.set_focus())
+        .map_err(|error| error.to_string())
+}
+
+pub fn close_drag_wheel(app: &AppHandle, session: u64) -> tauri::Result<()> {
+    let state = app.state::<WheelState>();
+    let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
+    let closed = if state
+        .pending_drop
+        .as_ref()
+        .is_some_and(|pending| pending.session == session)
+    {
+        state.clear();
+        true
+    } else {
+        state.end_drag(session, false)
+    };
+    drop(state);
+    if closed {
         window(app, "wheel")?.hide()?;
     }
     Ok(())
@@ -232,7 +391,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| {
             let result = match event.id().as_ref() {
                 "studio" => open_studio(app),
-                "wheel" => show_wheel(app, Vec::new(), Vec::new(), None, false),
+                "wheel" => show_wheel(app, Vec::new(), Vec::new(), None, WheelMode::AwaitDrop),
                 "global-drag" => crate::global_drag::toggle(app)
                     .map_err(std::io::Error::other)
                     .map_err(Into::into),
@@ -251,4 +410,62 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     }
     tray.build(app)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WheelSession;
+    use crate::commands::context;
+    use bergamot_core::ActionInvocation;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn transparent_wheel_margin_passes_pointer_input_to_the_window_underneath() {
+        let region = super::wheel_input_region(420);
+        assert!(region.contains_point(210, 210));
+        assert!(region.contains_point(210, 48));
+        assert!(region.contains_point(210, 404));
+        for (x, y) in [(25, 30), (395, 30), (25, 395), (395, 395)] {
+            assert!(!region.contains_point(x, y));
+        }
+    }
+
+    fn invocation(file: &str) -> ActionInvocation {
+        ActionInvocation {
+            action_id: "convert".to_owned(),
+            context: context(vec![file.to_owned()]).unwrap(),
+        }
+    }
+
+    #[test]
+    fn a_claim_uses_the_native_drop_and_survives_drag_timeouts() {
+        let mut wheel = WheelSession::default();
+        wheel.presentation.drag_session = Some(1);
+        assert_eq!(wheel.record_drop(vec!["actual.png".into()]), Some(1));
+        assert!(!wheel.end_drag(1, true));
+        assert!(wheel.claim_drop(1, invocation("polled.png")).is_err());
+        assert!(wheel.claim_drop(1, invocation("actual.png")).is_ok());
+        assert!(!wheel.end_drag(1, false));
+        assert!(wheel.claim_drop(1, invocation("actual.png")).is_err());
+        assert!(wheel.take_invocation(1, invocation("other.png")).is_err());
+        assert_eq!(
+            wheel.take_invocation(1, invocation("actual.png")).unwrap(),
+            invocation("actual.png")
+        );
+        assert!(wheel.take_invocation(1, invocation("actual.png")).is_err());
+    }
+
+    #[test]
+    fn clearing_the_wheel_invalidates_claimed_drops() {
+        let mut wheel = WheelSession::default();
+        wheel.presentation.drag_session = Some(1);
+        assert_eq!(wheel.record_drop(vec!["actual.png".into()]), Some(1));
+        assert!(wheel.claim_drop(1, invocation("actual.png")).is_ok());
+        wheel.clear();
+        wheel.presentation.drag_session = Some(2);
+        assert_eq!(wheel.record_drop(vec!["new.png".into()]), Some(2));
+        assert!(wheel.take_invocation(1, invocation("actual.png")).is_err());
+        assert!(!wheel.end_drag(1, false));
+        assert!(wheel.end_drag(2, false));
+    }
 }

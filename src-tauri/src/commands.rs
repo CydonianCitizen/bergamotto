@@ -5,19 +5,88 @@ use std::sync::{Arc, Mutex, PoisonError};
 use bergamot_core::descriptor::Platform;
 use bergamot_core::executors::process::ToolSource;
 use bergamot_core::managed_tools::manifest::{ManagedToolsManifest, ToolDefinition};
+use bergamot_core::registry::ActionSnapshot;
 use bergamot_core::{
     ActionDescriptor, ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Dispatcher,
     DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SecretStore,
     SettingsStore,
 };
 use serde::Serialize;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, State};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{jobs, windows};
 
 #[derive(Default)]
-pub struct DownloadRegistry(pub Mutex<HashMap<String, CancellationToken>>);
+pub struct DownloadRegistry(Mutex<HashMap<String, ToolOperation>>);
+
+enum ToolOperation {
+    Install {
+        request_id: String,
+        token: CancellationToken,
+    },
+    Uninstall,
+}
+
+struct ToolOperationGuard<'a> {
+    registry: &'a DownloadRegistry,
+    tool: &'a str,
+    token: Option<CancellationToken>,
+}
+
+impl DownloadRegistry {
+    fn begin<'a>(
+        &'a self,
+        tool: &'a str,
+        request_id: Option<&str>,
+    ) -> Result<ToolOperationGuard<'a>, String> {
+        let mut operations = self.0.lock().map_err(|_| "Lock poisoned")?;
+        let std::collections::hash_map::Entry::Vacant(slot) = operations.entry(tool.to_owned())
+        else {
+            return Err(format!(
+                "An install or removal for '{tool}' is already in progress"
+            ));
+        };
+        let token = if let Some(request_id) = request_id {
+            let token = CancellationToken::new();
+            slot.insert(ToolOperation::Install {
+                request_id: request_id.to_owned(),
+                token: token.clone(),
+            });
+            Some(token)
+        } else {
+            slot.insert(ToolOperation::Uninstall);
+            None
+        };
+        Ok(ToolOperationGuard {
+            registry: self,
+            tool,
+            token,
+        })
+    }
+
+    fn cancel(&self, tool: &str, request_id: &str) -> Result<(), String> {
+        let operations = self.0.lock().map_err(|_| "Lock poisoned")?;
+        if let Some(ToolOperation::Install { token, .. }) = operations.get(tool).filter(
+            |operation| matches!(operation, ToolOperation::Install { request_id: active, .. } if active == request_id),
+        ) {
+            token.cancel();
+        }
+        Ok(())
+    }
+}
+
+impl Drop for ToolOperationGuard<'_> {
+    fn drop(&mut self) {
+        self.registry
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(self.tool);
+    }
+}
 
 pub struct Actions {
     pub directory: PathBuf,
@@ -65,47 +134,61 @@ pub async fn save_settings(
     launch_silently: Option<bool>,
 ) -> Result<(), String> {
     let handle = app.clone();
-    let shortcut_to_apply = global_shortcut.clone();
     let (send, receive) = tokio::sync::oneshot::channel();
     app.run_on_main_thread(move || {
-        let mut shortcut_err = None;
-        if let Some(ref sc) = shortcut_to_apply {
-            if let Err(err) = crate::register_shortcut(&handle, sc) {
-                shortcut_err = Some(err);
+        let result = (|| {
+            let store = handle.state::<Arc<SettingsStore>>();
+            let previous = store.snapshot();
+            let old = crate::parse_shortcut(&previous.global_shortcut).ok().flatten();
+            let requested = global_shortcut
+                .as_deref()
+                .map(crate::parse_shortcut)
+                .transpose()?;
+            let shortcuts = handle.global_shortcut();
+            let staged = requested.flatten().filter(|key| !shortcuts.is_registered(*key));
+            if let Some(key) = staged {
+                crate::register_shortcut(&handle, key)?;
             }
-        }
-        if let Some(err) = shortcut_err {
-            let _ = send.send(Err(err));
-            return;
-        }
-        let previous = handle.state::<Arc<SettingsStore>>().snapshot();
-        let next_launch_at_startup = launch_at_startup.unwrap_or(previous.launch_at_startup);
-        let next_launch_silently = launch_silently.unwrap_or(previous.launch_silently);
-        let result = crate::global_drag::update_settings(&handle, |settings| {
-            settings.modifier_key = modifier_key;
-            if let Some(sc) = shortcut_to_apply {
-                settings.global_shortcut = sc;
-            }
-            settings.custom_paths = custom_paths;
-            settings.tool_overrides = tool_overrides;
-            settings.launch_at_startup = next_launch_at_startup;
-            settings.launch_silently = next_launch_silently;
-        });
-        let result = match result {
-            Ok(()) if launch_at_startup.is_some() || launch_silently.is_some() => {
-                if let Err(error) =
-                    os_adapter::autostart::set_enabled(next_launch_at_startup, next_launch_silently)
+            let next_launch_at_startup = launch_at_startup.unwrap_or(previous.launch_at_startup);
+            let next_launch_silently = launch_silently.unwrap_or(previous.launch_silently);
+            let result = crate::global_drag::update_settings(&handle, |settings| {
+                settings.modifier_key = modifier_key;
+                if let Some(shortcut) = global_shortcut {
+                    settings.global_shortcut = shortcut;
+                }
+                settings.custom_paths = custom_paths;
+                settings.tool_overrides = tool_overrides;
+                settings.launch_at_startup = next_launch_at_startup;
+                settings.launch_silently = next_launch_silently;
+            })
+            .and_then(|()| {
+                if launch_at_startup.is_some() || launch_silently.is_some() {
+                    if let Err(error) = os_adapter::autostart::set_enabled(
+                        next_launch_at_startup,
+                        next_launch_silently,
+                    ) {
+                        crate::global_drag::update_settings(&handle, |settings| {
+                            *settings = previous;
+                        })
+                        .map_err(|rollback| format!(
+                            "Could not update startup configuration: {error}. Could not restore settings: {rollback}"
+                        ))?;
+                        return Err(format!("Could not update startup configuration: {error}"));
+                    }
+                }
+                Ok(())
+            });
+            let active = crate::parse_shortcut(&store.snapshot().global_shortcut).ok().flatten();
+            for key in [staged, old].into_iter().flatten() {
+                if Some(key) != active && shortcuts.is_registered(key)
                 {
-                    let _ = crate::global_drag::update_settings(&handle, |settings| {
-                        *settings = previous;
-                    });
-                    Err(format!("Could not update startup configuration: {error}"))
-                } else {
-                    Ok(())
+                    if let Err(error) = shortcuts.unregister(key) {
+                        eprintln!("Could not unregister shortcut '{key}': {error}");
+                    }
                 }
             }
-            other => other,
-        };
+            result
+        })();
         let _ = send.send(result);
     })
     .map_err(|error| error.to_string())?;
@@ -116,7 +199,17 @@ pub async fn save_settings(
 
 #[tauri::command]
 pub fn test_global_shortcut(app: AppHandle, shortcut: String) -> Result<(), String> {
-    crate::register_shortcut(&app, &shortcut)
+    let Some(key) = crate::parse_shortcut(&shortcut)? else {
+        return Ok(());
+    };
+    let shortcuts = app.global_shortcut();
+    if shortcuts.is_registered(key) {
+        return Ok(());
+    }
+    crate::register_shortcut(&app, key)?;
+    shortcuts
+        .unregister(key)
+        .map_err(|error| format!("Could not release the test shortcut '{key}': {error}"))
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -352,85 +445,50 @@ pub async fn install_managed_tool(
     settings: State<'_, Arc<SettingsStore>>,
     registry: State<'_, DownloadRegistry>,
     tool: String,
+    request_id: String,
+    progress: Channel<ToolDownloadProgress>,
 ) -> Result<ManagedToolInfo, String> {
     let manifest = ManagedToolsManifest::load_embedded()
         .map_err(|e| format!("Could not load manifest: {e}"))?;
+    let tool_def = manifest
+        .tools
+        .get(&tool)
+        .ok_or_else(|| format!("Tool '{tool}' is not defined in manifest"))?;
 
     let snapshot = settings.snapshot();
     let tools_dir = snapshot
         .managed_tools_dir()
         .ok_or_else(|| "Could not determine local tools directory".to_string())?;
 
-    let cancel = CancellationToken::new();
-    {
-        let mut map = registry.0.lock().map_err(|_| "Lock poisoned")?;
-        map.insert(tool.clone(), cancel.clone());
-    }
-
+    let operation = registry.begin(&tool, Some(&request_id))?;
+    let cancel = operation
+        .token
+        .as_ref()
+        .expect("install has a cancellation token");
     let tool_name_for_event = tool.clone();
-    let app_handle = app.clone();
     let on_progress = move |downloaded: u64, total: Option<u64>| {
-        let _ = app_handle.emit(
-            "managed-tool:progress",
-            ToolDownloadProgress {
-                tool: tool_name_for_event.clone(),
-                downloaded_bytes: downloaded,
-                total_bytes: total,
-                stage: "downloading".to_string(),
-            },
-        );
+        let _ = progress.send(ToolDownloadProgress {
+            tool: tool_name_for_event.clone(),
+            downloaded_bytes: downloaded,
+            total_bytes: total,
+            stage: "downloading".to_string(),
+        });
     };
+    // Let the owning dialog cancel even before the download receives response headers.
+    on_progress(0, None);
 
-    let install_res = bergamot_core::managed_tools::install_tool(
-        manifest,
-        &tool,
-        &tools_dir,
-        on_progress,
-        &cancel,
-    )
-    .await;
-
-    if let Ok(mut map) = registry.0.lock() {
-        map.remove(&tool);
-    }
-
-    match install_res {
-        Ok(_) => {
-            let _ = app.emit(
-                "managed-tool:progress",
-                ToolDownloadProgress {
-                    tool: tool.clone(),
-                    downloaded_bytes: 0,
-                    total_bytes: None,
-                    stage: "completed".to_string(),
-                },
-            );
-            let _ = app.emit("actions:updated", ());
-            let tool_def = manifest
-                .tools
-                .get(&tool)
-                .ok_or_else(|| "Tool status not found".to_string())?;
-            Ok(build_managed_tool_info(manifest, &snapshot, &tool, tool_def).await)
-        }
-        Err(e) => {
-            let _ = app.emit(
-                "managed-tool:progress",
-                ToolDownloadProgress {
-                    tool: tool.clone(),
-                    downloaded_bytes: 0,
-                    total_bytes: None,
-                    stage: "failed".to_string(),
-                },
-            );
-            Err(e.to_string())
-        }
-    }
+    bergamot_core::managed_tools::install_tool(manifest, &tool, &tools_dir, on_progress, cancel)
+        .await
+        .map_err(|error| error.to_string())?;
+    let _ = app.emit("actions:updated", ());
+    Ok(build_managed_tool_info(manifest, &snapshot, &tool, tool_def).await)
 }
 
 #[tauri::command]
 pub async fn uninstall_managed_tool(
     app: AppHandle,
     settings: State<'_, Arc<SettingsStore>>,
+    registry: State<'_, DownloadRegistry>,
     tool: String,
 ) -> Result<ManagedToolInfo, String> {
     let manifest = ManagedToolsManifest::load_embedded()
@@ -442,6 +500,7 @@ pub async fn uninstall_managed_tool(
         .managed_tools_dir()
         .ok_or_else(|| "Could not determine local tools directory".to_string())?;
 
+    let _operation = registry.begin(&tool, None)?;
     bergamot_core::managed_tools::uninstall_tool(&tools_dir, &tool)
         .map_err(|e| format!("Failed to uninstall tool: {e}"))?;
 
@@ -467,12 +526,9 @@ fn validate_managed_tool_id(manifest: &ManagedToolsManifest, tool: &str) -> Resu
 pub fn cancel_managed_tool_download(
     registry: State<'_, DownloadRegistry>,
     tool: String,
+    request_id: String,
 ) -> Result<(), String> {
-    let map = registry.0.lock().map_err(|_| "Lock poisoned")?;
-    if let Some(token) = map.get(&tool) {
-        token.cancel();
-    }
-    Ok(())
+    registry.cancel(&tool, &request_id)
 }
 
 pub fn context(files: Vec<String>) -> Result<DragContext, String> {
@@ -484,7 +540,28 @@ pub fn context(files: Vec<String>) -> Result<DragContext, String> {
 
 #[cfg(test)]
 mod managed_tool_uninstall_tests {
-    use super::{validate_managed_tool_id, ManagedToolsManifest};
+    use super::{validate_managed_tool_id, DownloadRegistry, ManagedToolsManifest};
+
+    #[test]
+    fn managed_tool_operation_remains_reserved_through_cancellation() {
+        let registry = DownloadRegistry::default();
+        let first = registry.begin("ffmpeg", Some("first")).unwrap();
+        let token = first.token.as_ref().unwrap();
+        assert!(registry.begin("ffmpeg", Some("second")).is_err());
+        assert!(registry.begin("ffmpeg", None).is_err());
+        assert!(registry.begin("imagemagick", Some("separate")).is_ok());
+
+        registry.cancel("ffmpeg", "second").unwrap();
+        assert!(!token.is_cancelled());
+        registry.cancel("ffmpeg", "first").unwrap();
+        assert!(token.is_cancelled());
+        assert!(registry.begin("ffmpeg", Some("second")).is_err());
+
+        drop(first);
+        let next = registry.begin("ffmpeg", Some("second")).unwrap();
+        registry.cancel("ffmpeg", "first").unwrap();
+        assert!(!next.token.as_ref().unwrap().is_cancelled());
+    }
 
     #[test]
     fn uninstall_guard_rejects_ids_missing_from_embedded_manifest() {
@@ -496,15 +573,19 @@ mod managed_tool_uninstall_tests {
 }
 
 #[tauri::command]
-pub fn list_actions(state: State<'_, Actions>) -> Vec<ActionDescriptor> {
-    state.registry.list_actions()
+pub fn list_actions(state: State<'_, Actions>) -> Result<ActionSnapshot, String> {
+    state.registry.snapshot().map_err(|error| error.to_string())
 }
 
 #[tauri::command]
-pub fn save_action(state: State<'_, Actions>, action: ActionDescriptor) -> Result<(), String> {
+pub fn save_action(
+    state: State<'_, Actions>,
+    action: ActionDescriptor,
+    expected: ActionDescriptor,
+) -> Result<(), String> {
     state
         .registry
-        .save_action(&action)
+        .save_action_if_unchanged(&action, &expected)
         .map_err(|error| error.to_string())
 }
 
@@ -552,6 +633,31 @@ pub fn match_actions(
 }
 
 #[tauri::command]
+pub fn claim_drag_action(
+    app: AppHandle,
+    state: State<'_, Actions>,
+    action_id: String,
+    files: Vec<String>,
+    drag_session: u64,
+) -> Result<(), String> {
+    let invocation = ActionInvocation {
+        action_id,
+        context: context(files)?,
+    };
+    let action = state
+        .registry
+        .get_action(&invocation.action_id)
+        .ok_or("Action was removed")?;
+    if !action.matches(&invocation.context) {
+        return Err("This action does not match the selected files".into());
+    }
+    app.state::<windows::WheelState>()
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .claim_drop(drag_session, invocation)
+}
+
+#[tauri::command]
 pub fn invoke_action(
     app: AppHandle,
     state: State<'_, Actions>,
@@ -559,13 +665,6 @@ pub fn invoke_action(
     files: Vec<String>,
     drag_session: Option<u64>,
 ) -> Result<String, String> {
-    if let Some(session) = drag_session {
-        let wheel = app.state::<windows::WheelState>();
-        let wheel = wheel.lock().unwrap_or_else(PoisonError::into_inner);
-        if wheel.presentation.drag_session != Some(session) || !wheel.received_drop {
-            return Err("This drag session has ended".into());
-        }
-    }
     let context = context(files)?;
     let action = state
         .registry
@@ -575,6 +674,14 @@ pub fn invoke_action(
         return Err("This action does not match the selected files".into());
     }
     let invocation = ActionInvocation { action_id, context };
+    let invocation = if let Some(session) = drag_session {
+        app.state::<windows::WheelState>()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take_invocation(session, invocation)?
+    } else {
+        invocation
+    };
     let total = match action.matching.cardinality {
         bergamot_core::Cardinality::Each => invocation.context.files.len(),
         _ => 1,
@@ -627,7 +734,7 @@ pub fn present_wheel(
         (None, None) => None,
         _ => return Err("Provide both wheel coordinates in physical screen pixels".into()),
     };
-    present_files(&app, &state, files, position, false)
+    present_files(&app, &state, files, position, windows::WheelMode::Select)
 }
 
 pub fn present_files(
@@ -635,11 +742,10 @@ pub fn present_files(
     state: &Actions,
     files: Vec<String>,
     position: Option<Position>,
-    native_drag: bool,
+    mode: windows::WheelMode,
 ) -> Result<(), String> {
     let actions = state.registry.available_actions(&context(files.clone())?);
-    windows::show_wheel(app, files, actions, position, native_drag)
-        .map_err(|error| error.to_string())
+    windows::show_wheel(app, files, actions, position, mode).map_err(|error| error.to_string())
 }
 
 #[tauri::command]

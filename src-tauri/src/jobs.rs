@@ -10,6 +10,8 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
+const RETAINED_OUTPUT_JOBS: usize = 8;
+
 #[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 enum Status {
@@ -36,11 +38,14 @@ struct JobProgress {
     fraction: f64,
     status: Status,
     message: String,
+    has_output: bool,
+    show_in_hud: bool,
 }
 
 struct Job {
     update: JobProgress,
     cancel: CancellationToken,
+    output: Vec<u8>,
 }
 
 #[derive(Default)]
@@ -76,10 +81,31 @@ impl JobList {
         self.revision += 1;
         let _ = app.emit_to("hud", "jobs:updated", self.snapshot());
         if resize {
-            if let Err(error) = crate::windows::update_hud(app, self.entries.len(), reposition) {
+            let visible = self
+                .entries
+                .iter()
+                .filter(|job| job.update.show_in_hud)
+                .count();
+            if let Err(error) = crate::windows::update_hud(app, visible, reposition) {
                 eprintln!("Could not update the progress HUD: {error}");
             }
         }
+    }
+
+    fn trim_output_history(&mut self, newest_id: &str) -> bool {
+        let count = self
+            .entries
+            .iter()
+            .filter(|job| job.update.has_output)
+            .count();
+        if count <= RETAINED_OUTPUT_JOBS {
+            return false;
+        }
+        let oldest = self
+            .entries
+            .iter()
+            .position(|job| job.update.has_output && job.update.job_id != newest_id);
+        oldest.is_some_and(|index| self.entries.remove(index).update.show_in_hud)
     }
 }
 
@@ -123,6 +149,8 @@ pub fn start(
         fraction: 0.0,
         status: Status::Running,
         message: "Starting…".to_owned(),
+        has_output: false,
+        show_in_hud: true,
     };
     {
         let jobs = app.state::<Jobs>();
@@ -134,6 +162,7 @@ pub fn start(
         list.entries.push(Job {
             update,
             cancel: cancel.clone(),
+            output: Vec::new(),
         });
         list.publish(&app, true, reposition);
     }
@@ -158,7 +187,8 @@ async fn run(
                 let app = app.clone();
                 let job_id = job_id.clone();
                 let _ = app.clone().run_on_main_thread(move || {
-                    change_job(&app, &job_id, |update| {
+                    change_job(&app, &job_id, |job| {
+                        let update = &mut job.update;
                         update.fraction = progress.completed as f64 / progress.total.max(1) as f64;
                         if update.status == Status::Running {
                             update.message = format!("{} of {} complete", progress.completed, progress.total);
@@ -173,8 +203,10 @@ async fn run(
 
     let finish_app = app.clone();
     let _ = app.run_on_main_thread(move || {
+        let mut output = Vec::new();
         let (status, message, completed) = match outcome {
             Ok(result) => {
+                output = result.stdout;
                 let copied = result.clipboard.filter(|text| !text.is_empty());
                 match copied
                     .map(|text| finish_app.clipboard().write_text(text))
@@ -200,7 +232,11 @@ async fn run(
             Err(ExecutionError::Cancelled) => (Status::Cancelled, "Cancelled".to_owned(), None),
             Err(error) => (Status::Failed, error.to_string(), None),
         };
-        change_job(&finish_app, &job_id, |update| {
+        let has_output = !output.is_empty();
+        change_job(&finish_app, &job_id, |job| {
+            job.output = output;
+            let update = &mut job.update;
+            update.has_output = has_output;
             update.status = status;
             update.message = message;
             if let Some(completed) = completed {
@@ -219,25 +255,34 @@ async fn run(
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(Duration::from_millis(2500)).await;
                 let app = finish_app.clone();
-                let _ = finish_app.run_on_main_thread(move || remove_job(&app, &job_id));
+                let _ = finish_app.run_on_main_thread(move || hide_completed_job(&app, &job_id));
             });
         }
     });
 }
 
-fn change_job(app: &AppHandle, id: &str, change: impl FnOnce(&mut JobProgress)) {
+fn change_job(app: &AppHandle, id: &str, change: impl FnOnce(&mut Job)) {
     let jobs = app.state::<Jobs>();
     let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(job) = list.entries.iter_mut().find(|job| job.update.job_id == id) {
-        change(&mut job.update);
-        list.publish(app, false, false);
+        let had_output = job.update.has_output;
+        change(job);
+        let resize = !had_output && job.update.has_output && list.trim_output_history(id);
+        list.publish(app, resize, false);
     }
 }
 
-fn remove_job(app: &AppHandle, id: &str) {
+fn hide_completed_job(app: &AppHandle, id: &str) {
     let jobs = app.state::<Jobs>();
     let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
-    list.entries.retain(|job| job.update.job_id != id);
+    let Some(index) = list.entries.iter().position(|job| job.update.job_id == id) else {
+        return;
+    };
+    if list.entries[index].update.has_output {
+        list.entries[index].update.show_in_hud = false;
+    } else {
+        list.entries.remove(index);
+    }
     list.publish(app, true, false);
 }
 
@@ -277,4 +322,49 @@ pub fn job_snapshot(jobs: State<'_, Jobs>) -> JobSnapshot {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .snapshot()
+}
+
+#[tauri::command]
+pub fn job_output(jobs: State<'_, Jobs>, job_id: String) -> Result<String, String> {
+    let list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
+    list.entries
+        .iter()
+        .find(|job| job.update.job_id == job_id)
+        .map(|job| String::from_utf8_lossy(&job.output).into_owned())
+        .ok_or_else(|| "This job is no longer available.".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn output_history_keeps_the_just_completed_job_and_trims_older_results() {
+        let mut list = JobList::default();
+        for index in 0..=RETAINED_OUTPUT_JOBS {
+            list.entries.push(Job {
+                update: JobProgress {
+                    job_id: index.to_string(),
+                    label: "Action".into(),
+                    progress: ActionProgress {
+                        action_id: "action".into(),
+                        completed: 1,
+                        total: 1,
+                    },
+                    fraction: 1.0,
+                    status: Status::Succeeded,
+                    message: "Completed".into(),
+                    has_output: true,
+                    show_in_hud: true,
+                },
+                cancel: CancellationToken::new(),
+                output: vec![b'x'],
+            });
+        }
+
+        assert!(list.trim_output_history("0"));
+        assert_eq!(list.entries.len(), RETAINED_OUTPUT_JOBS);
+        assert!(list.entries.iter().any(|entry| entry.update.job_id == "0"));
+        assert!(!list.entries.iter().any(|entry| entry.update.job_id == "1"));
+    }
 }

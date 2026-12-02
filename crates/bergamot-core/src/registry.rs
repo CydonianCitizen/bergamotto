@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
 use jsonschema::Validator;
 use notify::event::{AccessKind, AccessMode};
 use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::descriptor::{ActionDescriptor, DragContext};
@@ -60,6 +61,8 @@ pub enum RegistryError {
     NotFound(String),
     #[error("action `{0}` already exists")]
     AlreadyExists(String),
+    #[error("Action `{0}` changed on disk. Reload it before saving.")]
+    Conflict(String),
     #[error("multiple manifests use action id `{0}")]
     DuplicateId(String),
     #[error("file watcher failed: {0}")]
@@ -75,13 +78,26 @@ struct RegistryState {
     actions: BTreeMap<String, ActionDescriptor>,
     files: BTreeMap<String, PathBuf>,
     duplicate_ids: HashSet<String>,
+    diagnostics: Vec<String>,
+    watcher_errors: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct ActionSnapshot {
+    pub actions: Vec<ActionDescriptor>,
+    pub diagnostics: Vec<String>,
+}
+
+enum SaveMode<'a> {
+    Create,
+    Upsert,
+    Compare(&'a ActionDescriptor),
 }
 
 pub struct ActionRegistry {
     actions_dir: PathBuf,
     state: Arc<RwLock<RegistryState>>,
     operation_lock: Arc<Mutex<()>>,
-    reload_errors: Arc<Mutex<Vec<String>>>,
     _watcher: RecommendedWatcher,
 }
 
@@ -102,13 +118,10 @@ impl ActionRegistry {
 
         let state = Arc::new(RwLock::new(RegistryState::default()));
         let operation_lock = Arc::new(Mutex::new(()));
-        let reload_errors = Arc::new(Mutex::new(Vec::new()));
-
         let mut watcher = create_watcher(
             &actions_dir,
             Arc::downgrade(&state),
             Arc::downgrade(&operation_lock),
-            Arc::downgrade(&reload_errors),
             on_reload,
         )?;
         watcher
@@ -119,7 +132,6 @@ impl ActionRegistry {
             actions_dir,
             state,
             operation_lock,
-            reload_errors,
             _watcher: watcher,
         };
         {
@@ -152,6 +164,19 @@ impl ActionRegistry {
             .unwrap_or_default()
     }
 
+    pub fn snapshot(&self) -> Result<ActionSnapshot, RegistryError> {
+        let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
+        Ok(ActionSnapshot {
+            actions: state.actions.values().cloned().collect(),
+            diagnostics: state
+                .diagnostics
+                .iter()
+                .chain(&state.watcher_errors)
+                .cloned()
+                .collect(),
+        })
+    }
+
     pub fn available_actions(&self, context: &DragContext) -> Vec<ActionDescriptor> {
         crate::matcher::available_actions(&self.list_actions(), context)
     }
@@ -161,7 +186,20 @@ impl ActionRegistry {
             .operation_lock
             .lock()
             .map_err(|_| RegistryError::LockPoisoned)?;
-        self.save_action_locked(action, true)
+        self.save_action_locked(action, SaveMode::Upsert)
+    }
+
+    /// Replaces a saved action only if its current contents match the editor's snapshot.
+    pub fn save_action_if_unchanged(
+        &self,
+        action: &ActionDescriptor,
+        expected: &ActionDescriptor,
+    ) -> Result<(), RegistryError> {
+        let _guard = self
+            .operation_lock
+            .lock()
+            .map_err(|_| RegistryError::LockPoisoned)?;
+        self.save_action_locked(action, SaveMode::Compare(expected))
     }
 
     pub fn delete_action(&self, id: &str) -> Result<(), RegistryError> {
@@ -213,7 +251,7 @@ impl ActionRegistry {
             .ok_or_else(|| RegistryError::NotFound(source_id.to_owned()))?;
         drop(state);
         action.id = new_id;
-        self.save_action_locked(&action, false)?;
+        self.save_action_locked(&action, SaveMode::Create)?;
         Ok(action)
     }
 
@@ -223,7 +261,7 @@ impl ActionRegistry {
             .operation_lock
             .lock()
             .map_err(|_| RegistryError::LockPoisoned)?;
-        self.save_action_locked(&action, false)?;
+        self.save_action_locked(&action, SaveMode::Create)?;
         Ok(action)
     }
 
@@ -282,23 +320,27 @@ impl ActionRegistry {
 
         for (index, (mut action, target)) in actions_to_update.into_iter().enumerate() {
             action.sort_order = Some(index as i32);
-            self.write_action_file(&action, Some(&target))?;
+            self.write_action_file(&action, Some(&target), None)?;
         }
         self.refresh_locked()?;
         Ok(())
     }
 
     pub fn take_reload_errors(&self) -> Vec<String> {
-        self.reload_errors
-            .lock()
-            .map(|mut errors| std::mem::take(&mut *errors))
+        self.state
+            .write()
+            .map(|mut state| {
+                let mut errors = std::mem::take(&mut state.diagnostics);
+                errors.append(&mut state.watcher_errors);
+                errors
+            })
             .unwrap_or_else(|_| vec![RegistryError::LockPoisoned.to_string()])
     }
 
     fn save_action_locked(
         &self,
         action: &ActionDescriptor,
-        allow_replace: bool,
+        mode: SaveMode<'_>,
     ) -> Result<(), RegistryError> {
         let value = serde_json::to_value(action)?;
         validate_manifest_value(&value)?;
@@ -309,11 +351,20 @@ impl ActionRegistry {
             return Err(RegistryError::DuplicateId(action.id.clone()));
         }
         let existing_path = state.files.get(&action.id).cloned();
+        let expected = match mode {
+            SaveMode::Create if existing_path.is_some() => {
+                return Err(RegistryError::AlreadyExists(action.id.clone()));
+            }
+            SaveMode::Compare(expected) => {
+                if state.actions.get(&action.id) != Some(expected) {
+                    return Err(RegistryError::Conflict(action.id.clone()));
+                }
+                Some(expected)
+            }
+            _ => None,
+        };
         drop(state);
-        if existing_path.is_some() && !allow_replace {
-            return Err(RegistryError::AlreadyExists(action.id.clone()));
-        }
-        self.write_action_file(action, existing_path.as_ref())?;
+        self.write_action_file(action, existing_path.as_deref(), expected)?;
         self.refresh_locked()?;
         Ok(())
     }
@@ -321,45 +372,47 @@ impl ActionRegistry {
     fn write_action_file(
         &self,
         action: &ActionDescriptor,
-        existing_path: Option<&PathBuf>,
+        existing_path: Option<&Path>,
+        expected: Option<&ActionDescriptor>,
     ) -> Result<(), RegistryError> {
         let value = serde_json::to_value(action)?;
         validate_manifest_value(&value)?;
 
-        let target = existing_path
-            .cloned()
-            .unwrap_or_else(|| self.actions_dir.join(format!("action-{}.json", action.id)));
-
-        if existing_path.is_some() {
-            let current = fs::read_to_string(&target)?;
-            if Self::parse_manifest(&current)?.id != action.id {
+        let mut contents = serde_json::to_vec_pretty(action)?;
+        contents.push(b'\n');
+        if let Some(target) = existing_path {
+            let staged = crate::stage_temp_file(&self.actions_dir, &contents)?;
+            let current = fs::read_to_string(target)
+                .map_err(RegistryError::from)
+                .and_then(|manifest| Self::parse_manifest(&manifest));
+            if expected.is_some_and(|expected| current.as_ref().ok() != Some(expected)) {
+                self.refresh_locked()?;
+                return Err(RegistryError::Conflict(action.id.clone()));
+            }
+            if current?.id != action.id {
                 self.refresh_locked()?;
                 return Err(RegistryError::NotFound(action.id.clone()));
             }
+            staged.persist(target).map_err(|error| error.error)?;
+        } else {
+            let target = self.actions_dir.join(format!("action-{}.json", action.id));
+            crate::write_atomic(&target, &contents, false).map_err(|error| {
+                if error.kind() == io::ErrorKind::AlreadyExists {
+                    RegistryError::AlreadyExists(action.id.clone())
+                } else {
+                    RegistryError::Io(error)
+                }
+            })?;
         }
-
-        let mut contents = serde_json::to_vec_pretty(action)?;
-        contents.push(b'\n');
-        crate::write_atomic(&target, &contents, existing_path.is_some()).map_err(|error| {
-            if existing_path.is_none() && error.kind() == io::ErrorKind::AlreadyExists {
-                RegistryError::AlreadyExists(action.id.clone())
-            } else {
-                RegistryError::Io(error)
-            }
-        })?;
         Ok(())
     }
 
     fn refresh_locked(&self) -> Result<(), RegistryError> {
-        let (state, errors) = scan_directory(&self.actions_dir)?;
+        let state = scan_directory(&self.actions_dir)?;
         *self
             .state
             .write()
             .map_err(|_| RegistryError::LockPoisoned)? = state;
-        *self
-            .reload_errors
-            .lock()
-            .map_err(|_| RegistryError::LockPoisoned)? = errors;
         Ok(())
     }
 }
@@ -435,14 +488,14 @@ fn initialize_starters(actions_dir: &Path) -> Result<(), RegistryError> {
     Ok(())
 }
 
-fn scan_directory(directory: &Path) -> Result<(RegistryState, Vec<String>), RegistryError> {
-    let mut errors = Vec::new();
+fn scan_directory(directory: &Path) -> Result<RegistryState, RegistryError> {
+    let mut state = RegistryState::default();
     let mut paths = Vec::new();
     for entry in fs::read_dir(directory)? {
         let entry = match entry {
             Ok(entry) => entry,
             Err(error) => {
-                errors.push(error.to_string());
+                state.diagnostics.push(error.to_string());
                 continue;
             }
         };
@@ -455,58 +508,60 @@ fn scan_directory(directory: &Path) -> Result<(RegistryState, Vec<String>), Regi
             match entry.file_type() {
                 Ok(kind) if kind.is_file() => paths.push(path),
                 Ok(_) => {}
-                Err(error) => errors.push(format!("{}: {error}", path.display())),
+                Err(error) => state
+                    .diagnostics
+                    .push(format!("{}: {error}", path.display())),
             }
         }
     }
     paths.sort();
 
-    let mut state = RegistryState::default();
     for path in paths {
         let manifest = match fs::read_to_string(&path) {
             Ok(manifest) => manifest,
             Err(error) => {
-                errors.push(format!("{}: {error}", path.display()));
+                state
+                    .diagnostics
+                    .push(format!("{}: {error}", path.display()));
                 continue;
             }
         };
         let action = match ActionRegistry::parse_manifest(&manifest) {
             Ok(action) => action,
             Err(error) => {
-                errors.push(format!("{}: {error}", path.display()));
+                state
+                    .diagnostics
+                    .push(format!("{}: {error}", path.display()));
                 continue;
             }
         };
-        if state.duplicate_ids.contains(&action.id) {
-            errors.push(format!(
+        if let Some(original) = state.files.remove(&action.id) {
+            state.diagnostics.push(format!(
                 "{}: duplicate action id `{}`",
-                path.display(),
-                action.id
-            ));
-            continue;
-        }
-        if state.actions.contains_key(&action.id) {
-            errors.push(format!(
-                "{}: duplicate action id `{}`",
-                path.display(),
+                original.display(),
                 action.id
             ));
             state.actions.remove(&action.id);
-            state.files.remove(&action.id);
-            state.duplicate_ids.insert(action.id);
+            state.duplicate_ids.insert(action.id.clone());
+        }
+        if state.duplicate_ids.contains(&action.id) {
+            state.diagnostics.push(format!(
+                "{}: duplicate action id `{}`",
+                path.display(),
+                action.id
+            ));
             continue;
         }
         state.files.insert(action.id.clone(), path);
         state.actions.insert(action.id.clone(), action);
     }
-    Ok((state, errors))
+    Ok(state)
 }
 
 fn create_watcher(
     directory: &Path,
     state: Weak<RwLock<RegistryState>>,
     operation_lock: Weak<Mutex<()>>,
-    reload_errors: Weak<Mutex<Vec<String>>>,
     on_reload: impl Fn() + Send + 'static,
 ) -> Result<RecommendedWatcher, RegistryError> {
     let directory = directory.to_path_buf();
@@ -518,53 +573,41 @@ fn create_watcher(
             let Some(operation_lock) = operation_lock.upgrade() else {
                 return;
             };
-            let Some(reload_errors) = reload_errors.upgrade() else {
-                return;
-            };
-            let Ok(_guard) = operation_lock.lock() else {
+            let Ok(guard) = operation_lock.lock() else {
                 return;
             };
 
-            let event = match event {
-                Ok(event) => event,
-                Err(error) => {
-                    if let Ok(mut errors) = reload_errors.lock() {
-                        append_reload_error(&mut errors, error.to_string());
+            let reload = match event {
+                Ok(event) => {
+                    if let EventKind::Access(access) = event.kind {
+                        if access != AccessKind::Close(AccessMode::Write) {
+                            return;
+                        }
                     }
-                    return;
+                    if !event.paths.is_empty()
+                        && !event.paths.iter().any(|path| {
+                            path.extension()
+                                .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+                        })
+                    {
+                        return;
+                    }
+                    scan_directory(&directory)
                 }
+                Err(error) => Err(RegistryError::Watcher(error.to_string())),
             };
-            if let EventKind::Access(access) = event.kind {
-                if access != AccessKind::Close(AccessMode::Write) {
-                    return;
+            let updated = state.write().is_ok_and(|mut current_state| match reload {
+                Ok(next_state) => {
+                    *current_state = next_state;
+                    true
                 }
-            }
-            let changed_manifest = event.paths.iter().any(|path| {
-                path.extension()
-                    .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+                Err(error) => {
+                    append_reload_error(&mut current_state.watcher_errors, error.to_string())
+                }
             });
-            if !changed_manifest && !event.paths.is_empty() {
-                return;
-            }
-
-            match scan_directory(&directory) {
-                Ok((next_state, errors)) => {
-                    if let Ok(mut current_state) = state.write() {
-                        *current_state = next_state;
-                    }
-                    if let Ok(mut current_errors) = reload_errors.lock() {
-                        *current_errors = errors;
-                    }
-                    drop(_guard);
-                    if changed_manifest {
-                        on_reload();
-                    }
-                }
-                Err(error) => {
-                    if let Ok(mut errors) = reload_errors.lock() {
-                        append_reload_error(&mut errors, error.to_string());
-                    }
-                }
+            drop(guard);
+            if updated {
+                on_reload();
             }
         },
         Config::default(),
@@ -572,14 +615,16 @@ fn create_watcher(
     .map_err(|error| RegistryError::Watcher(error.to_string()))
 }
 
-fn append_reload_error(errors: &mut Vec<String>, message: String) {
-    if !errors.contains(&message) {
-        const MAX_RELOAD_ERRORS: usize = 256;
-        if errors.len() == MAX_RELOAD_ERRORS {
-            errors.remove(0);
-        }
-        errors.push(message);
+fn append_reload_error(errors: &mut Vec<String>, message: String) -> bool {
+    if errors.contains(&message) {
+        return false;
     }
+    const MAX_RELOAD_ERRORS: usize = 256;
+    if errors.len() >= MAX_RELOAD_ERRORS {
+        errors.remove(0);
+    }
+    errors.push(message);
+    true
 }
 
 fn write_starter_atomically(
