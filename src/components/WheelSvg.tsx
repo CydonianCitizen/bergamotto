@@ -1,18 +1,27 @@
-import type { PointerEvent } from 'react';
+import { useMemo, useState, type PointerEvent } from 'react';
 import type { ActionDescriptor } from '../types/actions';
 import { ActionIcon } from './ActionIcon';
 import { center, svgPoint, wedge } from './wheelGeometry';
 
-function contrastInk(hex: string): string {
-  const clean = hex.trim().replace(/^#/, '');
-  const full = clean.length === 3
-    ? clean.split('').map(c => c + c).join('')
-    : clean.length === 6 ? clean : null;
-  if (!full) return '#17281a';
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255);
-  if ([r, g, b].some(Number.isNaN)) return '#17281a';
-  // ponytail: perceptual sRGB luma threshold for dark vs light ink on custom accent fills
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.36 ? '#f4faf0' : '#17281a';
+function luminance(hex: string) {
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const channel = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastInk(color: string) {
+  const hex = color.trim().replace(/^#/, '');
+  const dark = '#17281a';
+  const light = '#f4faf0';
+  if (!/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(hex)) return dark;
+
+  const full = hex.length === 3 ? hex.replace(/./g, c => c + c) : hex;
+  const background = luminance(full) + 0.05;
+  if (background / (luminance(dark.slice(1)) + 0.05) >= 4.5) return dark;
+  if ((luminance(light.slice(1)) + 0.05) / background >= 4.5) return light;
+  return background / 0.05 >= 1.05 / background ? '#000000' : '#ffffff';
 }
 
 export function WheelSvg({
@@ -21,7 +30,6 @@ export function WheelSvg({
   activeIndex,
   selectedId,
   disabled,
-  maxLabelLength = 18,
   strokeWidth = 1.5,
   onHover,
   onSelect,
@@ -31,11 +39,16 @@ export function WheelSvg({
   activeIndex: number | null;
   selectedId?: string;
   disabled?: boolean;
-  maxLabelLength?: number;
   strokeWidth?: number;
   onHover: (point: { x: number; y: number } | null) => void;
   onSelect: (action: ActionDescriptor) => void;
 }) {
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const count = actions.length;
+  const shapes = useMemo(() => Array.from({ length: count }, (_, index) => wedge(index, count)), [count]);
+  const focused = disabled ? undefined : actions.find(action => action.id === focusedId);
+  const inspected = actions[activeIndex ?? -1] ?? focused;
+
   function move(event: PointerEvent<SVGSVGElement>) {
     onHover(svgPoint(event.clientX, event.clientY, event.currentTarget));
   }
@@ -60,29 +73,30 @@ export function WheelSvg({
       </defs>
       <circle cx={center} cy={center} r={174} className="wheel-outline" />
       {actions.map((action, index) => {
-        const { path, label: [x, y] } = wedge(index, actions.length);
+        const { path, icon: [x, y], labelBox } = shapes[index];
         const isSelected = selectedId !== undefined && action.id === selectedId;
-        const active = index === activeIndex || isSelected;
-        const shortLabel = action.label.length > maxLabelLength
-          ? `${action.label.slice(0, maxLabelLength - 2)}…`
-          : action.label || 'Action';
+        const active = index === activeIndex || isSelected || action === focused;
+        const ink = active && action.accentColor ? contrastInk(action.accentColor) : undefined;
         const pathStyle = active && action.accentColor
           ? { fill: action.accentColor }
           : action.accentColor
           ? { stroke: action.accentColor, strokeWidth }
           : undefined;
-        const groupStyle = active && action.accentColor
-          ? { color: contrastInk(action.accentColor), fill: contrastInk(action.accentColor) }
-          : undefined;
+        const label = action.label || 'Action';
         return (
           <g
             key={action.id}
             className={`wheel-wedge ${active ? 'active' : ''} ${isSelected ? 'selected-slice' : ''}`}
-            style={groupStyle}
+            style={ink ? { color: ink } : undefined}
             role="button"
             tabIndex={disabled ? -1 : 0}
-            aria-label={action.label}
+            aria-label={label}
             aria-disabled={disabled}
+            onFocus={() => {
+              setFocusedId(action.id);
+              onHover(null);
+            }}
+            onBlur={() => setFocusedId(null)}
             onClick={() => { if (!disabled) onSelect(action); }}
             onKeyDown={event => {
               if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
@@ -91,15 +105,21 @@ export function WheelSvg({
               }
             }}
           >
-            <title>{action.label}</title>
             <path d={path} style={pathStyle} />
             <foreignObject x={x - 11} y={y - 19} width={22} height={22} pointerEvents="none">
               <ActionIcon icon={action.icon} type={action.executor.type} size={22} />
             </foreignObject>
-            <text x={x} y={y + 21} textAnchor="middle" pointerEvents="none">{shortLabel}</text>
+            <foreignObject {...labelBox} pointerEvents="none" aria-hidden="true">
+              <div className="wheel-label" dir="auto">{label}</div>
+            </foreignObject>
           </g>
         );
       })}
+      {inspected && (
+        <foreignObject x={22} y={7} width={376} height={406} pointerEvents="none" aria-hidden="true">
+          <div className="wheel-action-name" dir="auto">{inspected.label || 'Action'}</div>
+        </foreignObject>
+      )}
     </svg>
   );
 }

@@ -169,6 +169,80 @@ fn registry_watches_external_create_replace_and_delete() {
 }
 
 #[test]
+fn stale_actions_do_not_replace_external_edits() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("external.json");
+    fs::write(&path, VALID).unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let expected = registry.get_action("test.text-files").unwrap();
+    let mut external = expected.clone();
+    external.description = Some("Edited outside Studio".into());
+    let contents = serde_json::to_string(&external).unwrap();
+    fs::write(&path, &contents).unwrap();
+
+    let mut draft = expected.clone();
+    draft.label = "Edited in Studio".into();
+    assert!(matches!(
+        registry.save_action_if_unchanged(&draft, &expected),
+        Err(RegistryError::Conflict(id)) if id == expected.id
+    ));
+    assert_eq!(fs::read_to_string(&path).unwrap(), contents);
+
+    draft.description = external.description.clone();
+    registry
+        .save_action_if_unchanged(&draft, &external)
+        .unwrap();
+    assert_eq!(registry.get_action(&draft.id), Some(draft));
+}
+
+#[test]
+fn saves_do_not_recreate_a_deleted_action() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("external.json");
+    fs::write(&path, VALID).unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let expected = registry.get_action("test.text-files").unwrap();
+    fs::remove_file(path).unwrap();
+
+    assert!(matches!(
+        registry.save_action_if_unchanged(&expected, &expected),
+        Err(RegistryError::Conflict(id)) if id == expected.id
+    ));
+    assert!(registry.list_actions().is_empty());
+}
+
+#[test]
+fn diagnostics_identify_every_unloaded_manifest() {
+    let temp = tempdir().unwrap();
+    for filename in ["first.json", "second.json"] {
+        fs::write(temp.path().join(filename), VALID).unwrap();
+    }
+    fs::write(temp.path().join("malformed.json"), "not JSON").unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let snapshot = registry.snapshot().unwrap();
+    assert!(snapshot.actions.is_empty());
+
+    for filename in ["first.json", "second.json", "malformed.json"] {
+        assert!(snapshot
+            .diagnostics
+            .iter()
+            .any(|message| message.contains(filename)));
+    }
+    assert_eq!(
+        registry.snapshot().unwrap().diagnostics,
+        snapshot.diagnostics
+    );
+
+    for filename in ["second.json", "malformed.json"] {
+        fs::remove_file(temp.path().join(filename)).unwrap();
+    }
+    wait_until(|| {
+        let snapshot = registry.snapshot().unwrap();
+        snapshot.diagnostics.is_empty() && snapshot.actions.len() == 1
+    });
+}
+
+#[test]
 fn duplicate_manifest_ids_cannot_be_overwritten_by_registry_operations() {
     let temp = tempdir().unwrap();
     for filename in ["first.json", "second.json"] {

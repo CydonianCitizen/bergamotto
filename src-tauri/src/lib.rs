@@ -10,8 +10,12 @@ use std::sync::Arc;
 use bergamot_core::{ActionRegistry, Dispatcher, SettingsStore};
 use directories::BaseDirs;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use commands::Actions;
+
+const INVALID_CLI_PATH: &str =
+    "Bergamotto cannot open command-line paths that are not valid UTF-8.";
 
 fn clean_file_path(arg: &str, cwd: &Path) -> PathBuf {
     #[allow(unused_mut)]
@@ -52,23 +56,40 @@ fn clipboard_files(app: &AppHandle) -> Option<Vec<PathBuf>> {
     (!paths.is_empty()).then_some(paths)
 }
 
-pub(crate) fn register_shortcut(app: &AppHandle, shortcut_str: &str) -> Result<(), String> {
-    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
-
-    let global_shortcut = app.global_shortcut();
-    let _ = global_shortcut.unregister_all();
-
-    let trimmed = shortcut_str.trim();
-    if trimmed.is_empty() {
-        return Ok(());
+fn parse_shortcut(input: &str) -> Result<Option<Shortcut>, String> {
+    let input = input.trim();
+    if input.is_empty() {
+        return Ok(None);
     }
+    input
+        .parse::<Shortcut>()
+        .map(Some)
+        .map_err(|error| format!("Invalid shortcut '{input}': {error}"))
+}
 
-    let handle = app.clone();
-    global_shortcut
-        .on_shortcut(trimmed, move |_app, _shortcut, event| {
+fn shortcut_error(shortcut: Shortcut, error: impl std::fmt::Display) -> String {
+    let msg = error.to_string();
+    let lower = msg.to_lowercase();
+    if lower.contains("already") || lower.contains("conflict") || lower.contains("in use") {
+        format!(
+            "Conflict detected: '{shortcut}' is already in use by the OS or another application."
+        )
+    } else {
+        format!("Failed to register shortcut '{shortcut}': {msg}")
+    }
+}
+
+fn register_shortcut(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> {
+    app.global_shortcut()
+        .on_shortcut(shortcut, |app, shortcut, event| {
             if event.state == ShortcutState::Pressed {
-                let app_main = handle.clone();
-                let _ = handle.run_on_main_thread(move || {
+                let app_main = app.clone();
+                let shortcut = *shortcut;
+                let _ = app.run_on_main_thread(move || {
+                    let settings = app_main.state::<Arc<SettingsStore>>().snapshot();
+                    if parse_shortcut(&settings.global_shortcut) != Ok(Some(shortcut)) {
+                        return;
+                    }
                     let files = clipboard_files(&app_main).unwrap_or_default();
                     let file_strings: Vec<String> = files
                         .iter()
@@ -79,22 +100,12 @@ pub(crate) fn register_shortcut(app: &AppHandle, shortcut_str: &str) -> Result<(
                         &app_main.state(),
                         file_strings,
                         windows::cursor_position(&app_main),
-                        false,
+                        windows::WheelMode::Select,
                     );
                 });
             }
         })
-        .map_err(|error| {
-            let msg = error.to_string();
-            if msg.to_lowercase().contains("already")
-                || msg.to_lowercase().contains("conflict")
-                || msg.to_lowercase().contains("in use")
-            {
-                format!("Conflict detected: '{trimmed}' is already in use by the OS or another application.")
-            } else {
-                format!("Failed to register shortcut '{trimmed}': {msg}")
-            }
-        })
+        .map_err(|error| shortcut_error(shortcut, error))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -122,12 +133,8 @@ fn activation_mode(args: impl IntoIterator<Item = String>, cwd: &Path) -> Activa
     ActivationMode::Studio
 }
 
-fn activate(
-    app: &AppHandle,
-    args: impl IntoIterator<Item = String>,
-    cwd: &Path,
-) -> Result<(), String> {
-    let paths = match activation_mode(args, cwd) {
+fn activate(app: &AppHandle, mode: ActivationMode) -> Result<(), String> {
+    let paths = match mode {
         ActivationMode::Clipboard => clipboard_files(app).unwrap_or_default(),
         ActivationMode::RadialHere(explicit) => {
             if explicit.is_empty() {
@@ -142,21 +149,29 @@ fn activate(
         }
     };
 
-    let files: Vec<_> = paths
-        .iter()
-        .map(|path| path.to_string_lossy().into_owned())
-        .collect();
+    let files = paths
+        .into_iter()
+        .map(|path| path.into_os_string().into_string())
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| INVALID_CLI_PATH.to_owned())?;
     commands::present_files(
         app,
         &app.state(),
         files,
         windows::cursor_position(app),
-        false,
+        windows::WheelMode::Select,
     )
 }
 
 pub fn run() {
-    let args: Vec<String> = std::env::args().collect();
+    // The single-instance plugin and wheel IPC both use UTF-8 strings.
+    let Ok(args) = std::env::args_os()
+        .map(std::ffi::OsString::into_string)
+        .collect::<Result<Vec<_>, _>>()
+    else {
+        eprintln!("{INVALID_CLI_PATH}");
+        std::process::exit(2);
+    };
     if args.iter().any(|arg| arg == "--version" || arg == "-V") {
         println!("Bergamotto {}", env!("CARGO_PKG_VERSION"));
         return;
@@ -176,12 +191,26 @@ pub fn run() {
         return;
     }
 
+    let cwd = match std::env::current_dir() {
+        Ok(cwd) => cwd,
+        Err(error) => {
+            eprintln!("Bergamotto could not read the current directory: {error}");
+            std::process::exit(2);
+        }
+    };
+    let mode = activation_mode(args, &cwd);
+    if matches!(&mode, ActivationMode::RadialHere(paths) if paths.iter().any(|path| path.to_str().is_none()))
+    {
+        eprintln!("{INVALID_CLI_PATH}");
+        std::process::exit(2);
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             let app = app.clone();
             let handle = app.clone();
             let _ = handle.run_on_main_thread(move || {
-                if let Err(error) = activate(&app, args, Path::new(&cwd)) {
+                if let Err(error) = activate(&app, activation_mode(args, Path::new(&cwd))) {
                     eprintln!("Could not activate Bergamotto: {error}");
                 }
             });
@@ -198,7 +227,7 @@ pub fn run() {
         .manage(os_adapter::MonitorControl::default())
         .manage(jobs::Jobs::default())
         .manage(commands::DownloadRegistry::default())
-        .setup(|app| {
+        .setup(move |app| {
             let dirs =
                 BaseDirs::new().ok_or_else(|| std::io::Error::other("No user config directory"))?;
             let name = if cfg!(target_os = "linux") {
@@ -231,17 +260,12 @@ pub fn run() {
 
             windows::create_tray(app.handle())?;
             global_drag::start(app.handle())?;
-            let initial_shortcut = initial.global_shortcut.clone();
-            if !initial_shortcut.is_empty() {
-                if let Err(error) = register_shortcut(app.handle(), &initial_shortcut) {
-                    eprintln!(
-                        "Notice: Could not bind global shortcut '{initial_shortcut}': {error}"
-                    );
-                }
+            if let Err(error) = parse_shortcut(&initial.global_shortcut).and_then(|shortcut| {
+                shortcut.map_or(Ok(()), |key| register_shortcut(app.handle(), key))
+            }) {
+                eprintln!("Notice: Could not bind the global shortcut: {error}");
             }
-            let args = std::env::args_os().map(|arg| arg.to_string_lossy().into_owned());
-            activate(app.handle(), args, &std::env::current_dir()?)
-                .map_err(std::io::Error::other)?;
+            activate(app.handle(), mode).map_err(std::io::Error::other)?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -278,6 +302,7 @@ pub fn run() {
             packs::import_action_pack,
             packs::export_action_pack,
             commands::match_actions,
+            commands::claim_drag_action,
             commands::invoke_action,
             commands::open_actions_folder,
             commands::open_third_party_licenses,
@@ -285,9 +310,11 @@ pub fn run() {
             commands::wheel_state,
             global_drag::toggle_global_drag,
             global_drag::close_drag_wheel,
+            global_drag::prepare_wheel_consent,
             jobs::cancel_job,
             jobs::dismiss_job,
-            jobs::job_snapshot
+            jobs::job_snapshot,
+            jobs::job_output
         ])
         .run(tauri::generate_context!())
         .expect("Bergamotto could not start");

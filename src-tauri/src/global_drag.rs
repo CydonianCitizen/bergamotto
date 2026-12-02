@@ -61,11 +61,17 @@ fn handle_event(app: &AppHandle, event: DragSessionEvent) -> Result<(), String> 
             let position = tauri::LogicalPosition::new(cursor_x, cursor_y).into();
             #[cfg(not(target_os = "macos"))]
             let position = tauri::PhysicalPosition::new(cursor_x, cursor_y).into();
-            commands::present_files(app, &app.state(), files, Some(position), true)?;
+            commands::present_files(
+                app,
+                &app.state(),
+                files,
+                Some(position),
+                windows::WheelMode::NativeDrag,
+            )?;
         }
         DragSessionEvent::DragModifierReleased => {
             if let Some(session) = active_session(app) {
-                windows::hide_drag_wheel(app, session, false).map_err(|error| error.to_string())?;
+                windows::hide_drag_wheel(app, session, true).map_err(|error| error.to_string())?;
             }
         }
         DragSessionEvent::DragEnded => {
@@ -79,14 +85,24 @@ fn handle_event(app: &AppHandle, event: DragSessionEvent) -> Result<(), String> 
 }
 
 pub fn on_wheel_event(app: &AppHandle, event: &WindowEvent) {
-    if let WindowEvent::DragDrop(DragDropEvent::Drop { .. }) = event {
-        let state = app.state::<windows::WheelState>();
-        let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(session) = state.presentation.drag_session {
-            state.received_drop = true;
-            // The frontend normally closes it after hit testing. Also handle an unready webview.
-            hide_after(app, session, Duration::from_secs(2), false);
+    match event {
+        WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+            let session = app
+                .state::<windows::WheelState>()
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .record_drop(paths.clone());
+            if let Some(session) = session {
+                // Close unclaimed drops when hit-testing never reaches the backend.
+                hide_after(app, session, Duration::from_secs(2), false);
+            }
         }
+        WindowEvent::CloseRequested { .. } => app
+            .state::<windows::WheelState>()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear(),
+        _ => {}
     }
 }
 
@@ -124,14 +140,21 @@ pub fn update_settings(
     );
     if changed {
         if let Some(session) = active_session(app) {
-            windows::hide_drag_wheel(app, session, false).map_err(|error| error.to_string())?;
+            if let Err(error) = windows::hide_drag_wheel(app, session, false) {
+                eprintln!("Could not hide the drag wheel after saving settings: {error}");
+            }
         }
     }
-    app.state::<MenuItem<tauri::Wry>>()
+    if let Err(error) = app
+        .state::<MenuItem<tauri::Wry>>()
         .set_text(menu_label(&settings))
-        .map_err(|error| error.to_string())?;
-    app.emit("settings:changed", settings)
-        .map_err(|error| error.to_string())
+    {
+        eprintln!("Could not refresh the global drag menu item: {error}");
+    }
+    if let Err(error) = app.emit("settings:changed", settings) {
+        eprintln!("Could not notify windows of the new settings: {error}");
+    }
+    Ok(())
 }
 
 pub fn toggle(app: &AppHandle) -> Result<(), String> {
@@ -154,10 +177,23 @@ pub async fn toggle_global_drag(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn prepare_wheel_consent(app: AppHandle, session: Option<u64>) -> Result<(), String> {
+    let handle = app.clone();
+    let (send, receive) = tokio::sync::oneshot::channel();
+    app.run_on_main_thread(move || {
+        let _ = send.send(windows::prepare_wheel_consent(&handle, session));
+    })
+    .map_err(|error| error.to_string())?;
+    receive
+        .await
+        .map_err(|_| "Could not focus tool consent".to_owned())?
+}
+
+#[tauri::command]
 pub fn close_drag_wheel(app: AppHandle, session: u64) -> Result<(), String> {
     let handle = app.clone();
     app.run_on_main_thread(move || {
-        if let Err(error) = windows::hide_drag_wheel(&handle, session, false) {
+        if let Err(error) = windows::close_drag_wheel(&handle, session) {
             eprintln!("Could not hide the drag wheel: {error}");
         }
     })

@@ -320,6 +320,7 @@ dependencies = [
  "bergamot-core",
  "core-graphics",
  "directories",
+ "gtk",
  "objc2-app-kit",
  "objc2-foundation",
  "os-adapter",

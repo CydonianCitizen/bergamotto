@@ -98,7 +98,7 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
     try {
       await ipc.testGlobalShortcut(candidate);
       setShortcutStatus('valid');
-      setShortcutMessage(`✓ Shortcut active and registered with OS`);
+      setShortcutMessage('Shortcut available. Save settings to activate it.');
     } catch (reason) {
       setShortcutStatus('conflict');
       setShortcutMessage(errorText(reason));

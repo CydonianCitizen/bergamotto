@@ -1,4 +1,5 @@
 export const center = 210;
+export const wheelPageSize = 8;
 const size = 420;
 const innerRadius = 68;
 const outerRadius = 165;
@@ -24,6 +25,28 @@ export function wedge(index: number, count: number) {
   const start = middle - (sweep - gap) / 2;
   const end = middle + (sweep - gap) / 2;
   const largeArc = sweep - gap > 180 ? 1 : 0;
+  const [x, y] = point(118, middle);
+  const labelY = y + 3;
+  const labelHeight = 28;
+  const bottom = labelY + labelHeight;
+  const nearestY = Math.max(labelY, Math.min(bottom, center));
+
+  function clearance(direction: -1 | 1) {
+    let width = 0;
+    for (let edge = x + direction * 4;
+      hitWedge(edge, labelY, count) === index &&
+      hitWedge(edge, bottom, count) === index &&
+      hitWedge(Math.abs(edge - center) < Math.abs(x - center) ? edge : x, nearestY, count) === index;
+      edge += direction) {
+      width++;
+    }
+    return width;
+  }
+
+  const left = clearance(-1);
+  const right = clearance(1);
+  const offset = Math.max(-10, Math.min(10, (right - left) / 2));
+  const halfWidth = Math.min(left + offset, right - offset);
   return {
     path: [
       'M', ...point(innerRadius, start), 'L', ...point(outerRadius, start),
@@ -31,7 +54,8 @@ export function wedge(index: number, count: number) {
       'L', ...point(innerRadius, end),
       'A', innerRadius, innerRadius, 0, largeArc, 0, ...point(innerRadius, start), 'Z',
     ].join(' '),
-    label: point(118, middle),
+    icon: [x + offset, y],
+    labelBox: { x: x + offset - halfWidth, y: labelY, width: 2 * halfWidth, height: labelHeight },
   };
 }
 

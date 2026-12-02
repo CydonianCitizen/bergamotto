@@ -132,6 +132,8 @@ export interface JobProgress extends ActionProgress {
   fraction: number;
   status: 'running' | 'cancelling' | 'succeeded' | 'cancelled' | 'failed';
   message: string;
+  hasOutput: boolean;
+  showInHud: boolean;
 }
 
 export interface JobSnapshot {

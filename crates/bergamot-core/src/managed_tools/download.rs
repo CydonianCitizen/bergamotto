@@ -78,6 +78,25 @@ where
     let response =
         request_with_redirects(&client, initial_url, cancel, validate_download_url).await?;
 
+    write_response(
+        response,
+        expected_sha256,
+        destination,
+        max_bytes,
+        on_progress,
+        cancel,
+    )
+    .await
+}
+
+async fn write_response(
+    response: reqwest::Response,
+    expected_sha256: &str,
+    destination: &Path,
+    max_bytes: u64,
+    on_progress: impl Fn(u64, Option<u64>),
+    cancel: &CancellationToken,
+) -> Result<(), DownloadError> {
     let total_bytes = response.content_length();
     let mut stream = response;
     let mut file = tokio::fs::File::create(destination).await?;
@@ -86,12 +105,15 @@ where
 
     on_progress(0, total_bytes);
 
-    while let Some(chunk) = stream.chunk().await? {
-        if cancel.is_cancelled() {
+    loop {
+        let Some(chunk) = cancel.run_until_cancelled(stream.chunk()).await else {
             drop(file);
             let _ = tokio::fs::remove_file(destination).await;
             return Err(DownloadError::Cancelled);
-        }
+        };
+        let Some(chunk) = chunk? else {
+            break;
+        };
 
         downloaded += chunk.len() as u64;
         if downloaded > max_bytes {
@@ -177,6 +199,46 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn cancellation_releases_a_download_with_a_stalled_body() {
+        use tokio::io::AsyncReadExt;
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0; 1024];
+            let _ = socket.read(&mut request).await.unwrap();
+            socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n")
+                .await
+                .unwrap();
+            std::future::pending::<()>().await;
+        });
+        let response = reqwest::get(format!("http://{address}")).await.unwrap();
+        let destination_dir = tempfile::tempdir().unwrap();
+        let destination = destination_dir.path().join("download");
+        let cancel = CancellationToken::new();
+
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            write_response(
+                response,
+                "",
+                &destination,
+                1024,
+                |_, _| cancel.cancel(),
+                &cancel,
+            ),
+        )
+        .await;
+        server.abort();
+
+        assert!(matches!(result, Ok(Err(DownloadError::Cancelled))));
+        assert!(!destination.exists());
+    }
 
     #[test]
     fn redirect_target_url_is_checked_for_scheme_and_exact_host() {

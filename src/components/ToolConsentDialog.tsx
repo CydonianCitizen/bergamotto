@@ -1,4 +1,4 @@
-import { listen } from '@tauri-apps/api/event';
+import { Channel } from '@tauri-apps/api/core';
 import { AlertCircle, Check, Copy, Download, ExternalLink, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
@@ -16,11 +16,11 @@ export default function ToolConsentDialog({
   onClose,
 }: ToolConsentDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const onInstalledRef = useRef(onInstalled);
-  onInstalledRef.current = onInstalled;
+  const installation = useRef<{ id: string; cancelled: boolean } | null>(null);
   const [toolInfo, setToolInfo] = useState<ManagedToolInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [progress, setProgress] = useState<ToolDownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiedManual, setCopiedManual] = useState(false);
@@ -43,51 +43,53 @@ export default function ToolConsentDialog({
         setLoading(false);
       });
 
-    const unlisten = listen<ToolDownloadProgress>('managed-tool:progress', event => {
-      if (!alive) return;
-      if (event.payload.tool === toolId) {
-        setProgress(event.payload);
-        if (event.payload.stage === 'completed') {
-          setDownloading(false);
-          onInstalledRef.current?.();
-        } else if (event.payload.stage === 'failed') {
-          setDownloading(false);
-        }
-      }
-    });
-
     return () => {
       alive = false;
-      void unlisten.then(fn => fn());
+      installation.current = null;
     };
   }, [toolId]);
 
   async function handleInstall() {
+    if (installation.current) return;
+    const request = { id: crypto.randomUUID(), cancelled: false };
+    installation.current = request;
     setDownloading(true);
     setError(null);
-    setProgress({
-      tool: toolId,
-      downloadedBytes: 0,
-      totalBytes: toolInfo?.estimatedSizeBytes ?? null,
-      stage: 'downloading',
+    const channel = new Channel<ToolDownloadProgress>(update => {
+      if (installation.current === request && !request.cancelled) setProgress(update);
     });
 
     try {
-      await ipc.installManagedTool(toolId);
+      const installed = await ipc.installManagedTool(toolId, request.id, channel);
+      if (installation.current === request) {
+        setToolInfo(installed);
+        if (!request.cancelled) onInstalled?.();
+      }
     } catch (err) {
-      setError(errorText(err));
-      setDownloading(false);
+      if (installation.current === request && !request.cancelled) setError(errorText(err));
+    } finally {
+      if (installation.current === request) {
+        installation.current = null;
+        setDownloading(false);
+        setCancelling(false);
+        setProgress(null);
+      }
     }
   }
 
   async function handleCancelDownload() {
+    const request = installation.current;
+    if (!request || !progress || cancelling) return;
+    request.cancelled = true;
+    setCancelling(true);
     try {
-      await ipc.cancelManagedToolDownload(toolId);
-    } catch {
-      // ignore
+      await ipc.cancelManagedToolDownload(toolId, request.id);
+    } catch (err) {
+      if (installation.current === request) {
+        setError(errorText(err));
+        setCancelling(false);
+      }
     }
-    setDownloading(false);
-    setProgress(null);
   }
 
   async function copyManualInstruction() {
@@ -230,7 +232,7 @@ export default function ToolConsentDialog({
               <div className="consent-progress-section">
                 <div className="progress-status-row">
                   <span className="stage-label">
-                    {progress?.stage === 'extracting'
+                    {cancelling ? 'Cancelling…' : progress?.stage === 'extracting'
                       ? 'Extracting archive…'
                       : progress?.stage === 'verifying'
                       ? 'Verifying installation…'
@@ -245,7 +247,7 @@ export default function ToolConsentDialog({
                 <div className="progress-bar-track">
                   <div
                     className="progress-bar-fill"
-                    style={{ width: `${percent ?? (progress?.stage === 'downloading' ? 30 : 80)}%` }}
+                    style={{ width: `${percent ?? (!progress || progress.stage === 'downloading' ? 30 : 80)}%` }}
                   />
                 </div>
               </div>
@@ -264,6 +266,7 @@ export default function ToolConsentDialog({
                   type="button"
                   className="button secondary"
                   onClick={handleCancelDownload}
+                  disabled={!progress || cancelling}
                 >
                   Cancel Download
                 </button>
