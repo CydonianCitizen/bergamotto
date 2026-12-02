@@ -13,7 +13,8 @@ fn invalid_utf8_path_exits_with_an_explanation() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("not valid UTF-8"));
 }
 
-#[cfg(unix)]
+// Linux filesystems can store this directory name. APFS rejects it before CLI startup.
+#[cfg(target_os = "linux")]
 #[test]
 fn relative_path_in_non_utf8_directory_exits_with_an_explanation() {
     use std::{ffi::OsStr, os::unix::ffi::OsStrExt, process::Command};
