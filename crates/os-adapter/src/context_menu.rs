@@ -1,5 +1,9 @@
 use std::io;
-use std::path::{Path, PathBuf};
+
+#[cfg(any(target_os = "linux", test))]
+use std::path::Path;
+#[cfg(target_os = "linux")]
+use std::path::PathBuf;
 
 #[cfg(any(target_os = "linux", test))]
 use crate::autostart::{escape_desktop_exec_arg, APP_IDENTIFIER};

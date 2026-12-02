@@ -1,6 +1,6 @@
 # Frontend and font license audit
 
-Generated from a fresh programmatic Vite production build in a temporary directory. The configured Vite plugins were retained, and every emitted output file was compared byte-for-byte with `dist`: passed (11 files).
+Generated from a fresh programmatic Vite production build in a temporary directory. The configured Vite plugins were retained, and every emitted output file was compared byte-for-byte with `dist`: passed (10 files).
 
 The package-lock production graph contains 13 installed packages. The emitted npm module graph contains 10 package versions, plus 3 bundler/runtime helpers and 1 CSS asset(s) with Tailwind-generated content.
 
@@ -48,19 +48,18 @@ Production-but-not-bundled packages were audited for a supported license express
 | --- | --- | --- | --- | --- |
 | assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2 | asset | 18228 | a5d38fe99f930275684999b462c7123faa063d9e44e73b4b241723d884aa0f49 | byte-for-byte match |
 | assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2 | asset | 36932 | 9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543 | byte-for-byte match |
-| assets/index-DuMoVqcN.css | asset | 41015 | f03a87247bb1e5258518673f3e8e36d39fdf2635892430efb5a3e9b660625c23 | byte-for-byte match |
-| assets/index-DIZysm_H.js | chunk | 224347 | 93b796819da8e2aa2cdb6b58dccdbe884e28b97ff4f2093f266b5b9abdc09d8f | byte-for-byte match |
-| assets/RadialWheel-B-OOrM5N.js | chunk | 6742 | e1521beecb595aee150c0ea05d82193764e5a1afe076312cb6efc2497b11941a | byte-for-byte match |
-| assets/ProgressHud-D4tF1Rz1.js | chunk | 1529 | 00c91383baa3a6bd8d16cc1707c3bd6f314562f7d4f7b3598cbf849c3d7446d7 | byte-for-byte match |
-| assets/ActionStudio-B-Binxcf.js | chunk | 103803 | 70ada94fa2e65a1457ddbc8a5d844d1f6c580535b3c151d0a68a4fcc07de5c80 | byte-for-byte match |
-| assets/wheelGeometry-DAxlNIC1.js | chunk | 27435 | baf6b9e2c234f39d76c4a0905a93c2b32c5c6922450c499b8cc3e63cefb1cdcf | byte-for-byte match |
-| assets/loader-circle-DhYY9EIY.js | chunk | 138 | b3fafa00a581138610100a38751ce1e4d9fef196969181ba3162f28f334c16a0 | byte-for-byte match |
-| assets/ipc-DiAFy2nM.js | chunk | 5511 | 0c08602c15be130b4d2ad24f3c8bd51ea17746eb92c28ca1fcd43c63b3bf1ca4 | byte-for-byte match |
-| index.html | html | 395 | adb5d3465bd1066593faa0a57c39d99e0c9c808123ee73f2ce7b0b1d07ceb511 | byte-for-byte match |
+| assets/index-BnTbhBEW.css | asset | 46703 | 1d0f48b96a2b93eb526b7bbd838a1e0b17e8e847b6bd8ece29c3156b0f480ab9 | byte-for-byte match |
+| assets/index-geQLVnJB.js | chunk | 224318 | cbb6d7c9e5d5968ad2624ad120493de4b5e7dd9b49b8359775ea34f0b19e5027 | byte-for-byte match |
+| assets/RadialWheel-BJp_5C9u.js | chunk | 6565 | f1748339e1a253a467f07c7473fa262aec5ed72aa7ff197a1009a67b66ba29e1 | byte-for-byte match |
+| assets/ActionStudio-Chle0kog.js | chunk | 120606 | 8502000b491e0e3f007c9e4afc8309ff3f5632021a4896590f592a41ae91c764 | byte-for-byte match |
+| assets/WheelSvg-CCx2FakE.js | chunk | 29700 | c273bca2d690daab4bdef9b854b21157d49eb7f6808cdeaf84ca9adf1ddb1a4e | byte-for-byte match |
+| assets/ProgressHud-CUgOcjnD.js | chunk | 3514 | f1bdf3413523ada8dc0a96bddcff79e2b88c04796c96a244b1638b305a75bdf4 | byte-for-byte match |
+| assets/ipc-BmNZ5jbY.js | chunk | 7181 | 72936790f99b806bae7e0ce68a4082cc4900cf3c4f21be3e31b1657f5e6cf90f | byte-for-byte match |
+| index.html | html | 395 | 5970a9d2a1dbd8d7de27096fccdd2db6ee667c5a56d7ecd76dbc37c5a88c2f4a | byte-for-byte match |
 
 No output differences; all dist files matched the temporary build byte-for-byte.
 
-- `assets/index-DuMoVqcN.css`: generated Tailwind @layer properties block; generated Tailwind --tw-* theme or utility properties
+- `assets/index-BnTbhBEW.css`: generated Tailwind @layer properties block; generated Tailwind --tw-* theme or utility properties
 
 Runtime helpers observed in emitted module IDs: `Vite/Rollup CommonJS helper` (`\u0000commonjsHelpers.js`), `Vite modulepreload polyfill` (`\u0000vite/modulepreload-polyfill.js`), `Vite dynamic-import preload helper` (`\u0000vite/preload-helper.js`).
 

@@ -64,7 +64,7 @@ Every emitted license body is read byte-for-byte from a package license file or 
 - `command-group@5.0.1` declares `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `concurrent-queue@2.5.0` declares `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `constant_time_eq@0.6.1` declares `CC0-1.0 OR MIT-0 OR Apache-2.0`; selected `Apache-2.0` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
-- `cookie@0.18.2` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
+- `cookie@0.18.3` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `core-foundation@0.10.1` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin; cargo-about branch matched a complete package or checksum-verified license file.
 - `core-foundation-sys@0.8.7` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin; cargo-about branch matched a complete package or checksum-verified license file.
 - `core-graphics@0.25.0` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin; cargo-about branch matched a complete package or checksum-verified license file.
@@ -101,7 +101,7 @@ Every emitted license body is read byte-for-byte from a package license file or 
 - `find-msvc-tools@0.1.15` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `fixedbitset@0.5.9` declares `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `flate2@1.1.11` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
-- `form_urlencoded@1.2.2` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
+- `form_urlencoded@1.2.3` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `fraction@0.15.4` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `futures-channel@0.3.34` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `futures-core@0.3.34` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
@@ -287,7 +287,7 @@ Every emitted license body is read byte-for-byte from a package license file or 
 - `unicase@2.10.0` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `unicode-ident@1.0.27` declares `(MIT OR Apache-2.0) AND Unicode-3.0`; selected `MIT, Unicode-3.0` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `unicode-segmentation@1.13.3` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
-- `url@2.5.8` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
+- `url@2.5.9` declares `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `utf8_iter@1.1.0` declares `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `utf_types@1.0.0` declares `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
 - `uuid@1.29.2` declares `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu; cargo-about branch matched a complete package or checksum-verified license file.
@@ -392,7 +392,7 @@ Every emitted license body is read byte-for-byte from a package license file or 
 | `command-group@5.0.1` | `Apache-2.0 OR MIT` | `MIT` | `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3` | https://github.com/watchexec/command-group |
 | `concurrent-queue@2.5.0` | `Apache-2.0 OR MIT` | `MIT` | `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3` | https://github.com/smol-rs/concurrent-queue |
 | `constant_time_eq@0.6.1` | `CC0-1.0 OR MIT-0 OR Apache-2.0` | `Apache-2.0` | `62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a` | https://codeberg.org/cesarb/constant_time_eq |
-| `cookie@0.18.2` | `MIT OR Apache-2.0` | `MIT` | `f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea` | https://github.com/SergioBenitez/cookie-rs |
+| `cookie@0.18.3` | `MIT OR Apache-2.0` | `MIT` | `f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea` | https://github.com/SergioBenitez/cookie-rs |
 | `core-foundation@0.10.1` | `MIT OR Apache-2.0` | `MIT` | `62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3` | https://github.com/servo/core-foundation-rs |
 | `core-foundation-sys@0.8.7` | `MIT OR Apache-2.0` | `MIT` | `62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3` | https://github.com/servo/core-foundation-rs |
 | `core-graphics@0.25.0` | `MIT OR Apache-2.0` | `MIT` | `62065228e42caebca7e7d7db1204cbb867033de5982ca4009928915e4095f3a3` | https://github.com/servo/core-foundation-rs |
@@ -457,7 +457,7 @@ Every emitted license body is read byte-for-byte from a package license file or 
 | `foreign-types@0.5.0` | `MIT/Apache-2.0` | `MIT` | `333ea3aaa3cadb819f4acd9f9153f9feee060a995ca8710f32bc5bd9a4b91734` | https://github.com/sfackler/foreign-types |
 | `foreign-types-macros@0.2.4` | `MIT/Apache-2.0` | `MIT` | `333ea3aaa3cadb819f4acd9f9153f9feee060a995ca8710f32bc5bd9a4b91734` | https://github.com/sfackler/foreign-types |
 | `foreign-types-shared@0.3.1` | `MIT/Apache-2.0` | `MIT` | `333ea3aaa3cadb819f4acd9f9153f9feee060a995ca8710f32bc5bd9a4b91734` | https://github.com/sfackler/foreign-types |
-| `form_urlencoded@1.2.2` | `MIT OR Apache-2.0` | `MIT` | `20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e` | https://github.com/servo/rust-url |
+| `form_urlencoded@1.2.3` | `MIT OR Apache-2.0` | `MIT` | `20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e` | https://github.com/servo/rust-url |
 | `fraction@0.15.4` | `MIT OR Apache-2.0` | `MIT` | `6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb` | https://github.com/dnsl48/fraction.git |
 | `futures-channel@0.3.34` | `MIT OR Apache-2.0` | `MIT` | `6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd` | https://github.com/rust-lang/futures-rs |
 | `futures-core@0.3.34` | `MIT OR Apache-2.0` | `MIT` | `6652c868f35dfe5e8ef636810a4e576b9d663f3a17fb0f5613ad73583e1b88fd` | https://github.com/rust-lang/futures-rs |
@@ -754,7 +754,7 @@ Every emitted license body is read byte-for-byte from a package license file or 
 | `unicode-ident@1.0.27` | `(MIT OR Apache-2.0) AND Unicode-3.0` | `MIT, Unicode-3.0` | `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3`, `f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1` | https://github.com/dtolnay/unicode-ident |
 | `unicode-segmentation@1.13.3` | `MIT OR Apache-2.0` | `MIT` | `7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0` | https://github.com/unicode-rs/unicode-segmentation |
 | `untrusted@0.9.0` | `ISC` | `ISC` | `7abd9b6960dcf7d4d0a48606a5b71bfe37d472db68d70637f3a58a56785f1621` | https://github.com/briansmith/untrusted |
-| `url@2.5.8` | `MIT OR Apache-2.0` | `MIT` | `b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5` | https://github.com/servo/rust-url |
+| `url@2.5.9` | `MIT OR Apache-2.0` | `MIT` | `b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5` | https://github.com/servo/rust-url |
 | `urlpattern@0.6.0` | `MIT` | `MIT` | `5cf1c9dc617e4cad7fa03181ff893601ad5243aa3be527ef39034e1cd6377676` | https://github.com/denoland/rust-urlpattern |
 | `utf8_iter@1.1.0` | `Apache-2.0 OR MIT` | `MIT` | `3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c` | https://github.com/hsivonen/utf8_iter |
 | `utf_types@1.0.0` | `Apache-2.0 OR MIT` | `MIT` | `3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c` | https://github.com/hsivonen/utf_types |
@@ -899,7 +899,7 @@ The output contains 240 distinct (SPDX ID, exact-text hash) entries. The generat
 - `MIT` — SHA-256 `200791e43dd83f50c535582da6efa3357f47e61a46b026308b13dd0f7f492b81`; applies to libdbus-sys@0.2.7.
 - `MIT` — SHA-256 `209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b`; applies to rand@0.8.8, rand_chacha@0.3.1, rand_core@0.6.4.
 - `MIT` — SHA-256 `20c097d0de27e2adc179140a3d542091951a030699c7e1c78655f2a2d08d4e3e`; applies to tiff@0.11.3.
-- `MIT` — SHA-256 `20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e`; applies to form_urlencoded@1.2.2.
+- `MIT` — SHA-256 `20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e`; applies to form_urlencoded@1.2.3.
 - `MIT` — SHA-256 `219920e865eee70b7dcfc948a86b099e7f4fe2de01bcca2ca9a20c0a033f2b59`; applies to synstructure@0.14.0.
 - `MIT` — SHA-256 `231c837c45eb53f108fb48929e488965bc4fcc14e9ea21d35f50e6b99d98685b`; applies to deranged@0.5.9.
 - `MIT` — SHA-256 `23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3`; applies to adler2@2.0.1, anyhow@1.0.104, async-channel@2.5.0, async-executor@1.14.1, async-fs@2.2.0, async-io@2.6.0, async-lock@3.5.0, async-process@2.5.0, async-signal@0.2.14, async-task@4.7.1, async-trait@0.1.92, atomic-waker@1.1.2, blocking@1.7.0, camino@1.2.6, cargo-platform@0.1.9, cargo_metadata@0.19.2, command-group@5.0.1, concurrent-queue@2.5.0, displaydoc@0.2.7, dtoa@1.0.11, dyn-clone@1.0.20, endi@1.1.1, erased-serde@0.4.11, event-listener@5.4.2, event-listener-strategy@0.5.4, fastrand@2.5.0, futures-lite@2.6.1, itoa@1.0.19, lazy_static@1.5.1, linux-raw-sys@0.12.1, once_cell@1.21.4, ordered-stream@0.2.0, parking@2.2.1, pin-project-lite@0.2.17, piper@0.2.5, polling@3.11.0, proc-macro-crate@1.3.1, proc-macro-crate@2.0.2, proc-macro-crate@3.5.0, proc-macro2@1.0.107, quote@1.0.47, ref-cast@1.0.27, ref-cast-impl@1.0.27, rustix@1.1.6, rustversion@1.0.23, semver@1.0.28, serde@1.0.229, serde-untagged@0.1.9, serde_core@1.0.229, serde_derive@1.0.229, serde_derive_internals@0.29.1, serde_json@1.0.154, serde_repr@0.1.21, servo_arc@0.4.3, syn@1.0.109, syn@2.0.119, syn@3.0.10, system-deps@6.2.2, thiserror@1.0.69, thiserror@2.0.21, thiserror-impl@1.0.69, thiserror-impl@2.0.21, typed-path@0.13.0, typeid@1.0.3, unicode-ident@1.0.27, x11@2.21.0, x11-dl@2.21.0, xdg-home@1.3.0, zbus_names@3.0.0, zmij@1.0.23, zvariant_utils@2.1.0, zvariant_utils@4.2.0.
@@ -1025,7 +1025,7 @@ The output contains 240 distinct (SPDX ID, exact-text hash) entries. The generat
 - `MIT` — SHA-256 `ae26bc7b1bc91fb8648f6a298decbb1a77090a56c9d04e2c23b8365e5f54acb5`; applies to rfd@0.17.2.
 - `MIT` — SHA-256 `ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985`; applies to cpufeatures@0.2.17.
 - `MIT` — SHA-256 `b16db96b93b1d7cf7bea533f572091ec6bca3234fbe0a83038be772ff391a44c`; applies to crossbeam-channel@0.5.17.
-- `MIT` — SHA-256 `b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5`; applies to idna@1.1.0, percent-encoding@2.3.2, url@2.5.8.
+- `MIT` — SHA-256 `b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5`; applies to idna@1.1.0, percent-encoding@2.3.2, url@2.5.9.
 - `MIT` — SHA-256 `b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1`; applies to sha1@0.10.7, sha2@0.10.9.
 - `MIT` — SHA-256 `b63e167d61ced1d872a588c5ac764b0dda477d62209dc4f6b6bfea5517d0a24c`; applies to notify-types@2.3.0.
 - `MIT` — SHA-256 `b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e`; applies to version_check@0.9.5.
@@ -1071,7 +1071,7 @@ The output contains 240 distinct (SPDX ID, exact-text hash) entries. The generat
 - `MIT` — SHA-256 `ef88893533af22ffbb68ceef0724ba1389518df26165a34f3c99ad30b884df4f`; applies to wry@0.57.2.
 - `MIT` — SHA-256 `f0cf9b1c62bbe3bd3a69f5f79c7158f513f612b4940a0a812d1db39d605318bc`; applies to quick-xml@0.42.0.
 - `MIT` — SHA-256 `f1a2b233e8a9a71c40f4aa885be08a0842ac85bb8588703c1dd7e6e6502e3124`; applies to wayland-protocols@0.32.13.
-- `MIT` — SHA-256 `f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea`; applies to cookie@0.18.2.
+- `MIT` — SHA-256 `f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea`; applies to cookie@0.18.3.
 - `MIT` — SHA-256 `f35468024534e0f4f16bb94cd0e88c87fbd1314f919c2645a07d350fb77b40c0`; applies to arboard@3.7.0.
 - `MIT` — SHA-256 `f3c3e9f4febe81ff14ccc233c344e6e60051290d1c1e5a2c670d63cc3608a5bb`; applies to swift-rs@1.0.9.
 - `MIT` — SHA-256 `f428305bbf2e70fbd807af0f3c7ac1b7acfb95311640f451e9d2e48db6d7e96b`; applies to web-time@1.1.0.
@@ -1146,7 +1146,7 @@ These package files preserve notices and copyright attribution that are separate
 - `concurrent-queue@2.5.0` `concurrent-queue@2.5.0/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
 - `constant_time_eq@0.6.1` `constant_time_eq@0.6.1/LICENSE-CC0` (license text; SHA-256 `a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499`).
 - `constant_time_eq@0.6.1` `constant_time_eq@0.6.1/LICENSE-MIT0` (license text; SHA-256 `9a3aeb3f63659c4c6302d315e1d98784d1e8559858a47ff9562e091bb922d28d`).
-- `cookie@0.18.2` `cookie@0.18.2/LICENSE-APACHE` (license text; SHA-256 `2773e20df8f4c52a026b5b578c7f2457341f5aa3fb6612fd87e1d2e1bd8f48ad`).
+- `cookie@0.18.3` `cookie@0.18.3/LICENSE-APACHE` (license text; SHA-256 `2773e20df8f4c52a026b5b578c7f2457341f5aa3fb6612fd87e1d2e1bd8f48ad`).
 - `core-foundation@0.10.1` `core-foundation@0.10.1/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
 - `core-foundation-sys@0.8.7` `core-foundation-sys@0.8.7/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
 - `core-graphics@0.25.0` `core-graphics@0.25.0/COPYRIGHT` (notice; SHA-256 `ec82b96487e9e778ee610c7ab245162464782cfa1f555c2299333f8dbe5c036a`).
@@ -1189,7 +1189,7 @@ These package files preserve notices and copyright attribution that are separate
 - `foreign-types@0.5.0` `foreign-types@0.5.0/LICENSE-APACHE` (license text; SHA-256 `c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08`).
 - `foreign-types-macros@0.2.4` `foreign-types-macros@0.2.4/LICENSE-APACHE` (license text; SHA-256 `c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08`).
 - `foreign-types-shared@0.3.1` `foreign-types-shared@0.3.1/LICENSE-APACHE` (license text; SHA-256 `c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08`).
-- `form_urlencoded@1.2.2` `form_urlencoded@1.2.2/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
+- `form_urlencoded@1.2.3` `form_urlencoded@1.2.3/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
 - `fraction@0.15.4` `fraction@0.15.4/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
 - `futures-channel@0.3.34` `futures-channel@0.3.34/LICENSE-APACHE` (license text; SHA-256 `275c491d6d1160553c32fd6127061d7f9606c3ea25abfad6ca3f6ed088785427`).
 - `futures-core@0.3.34` `futures-core@0.3.34/LICENSE-APACHE` (license text; SHA-256 `275c491d6d1160553c32fd6127061d7f9606c3ea25abfad6ca3f6ed088785427`).
@@ -1426,7 +1426,7 @@ These package files preserve notices and copyright attribution that are separate
 - `unicode-ident@1.0.27` `unicode-ident@1.0.27/LICENSE-APACHE` (license text; SHA-256 `62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a`).
 - `unicode-segmentation@1.13.3` `unicode-segmentation@1.13.3/COPYRIGHT` (notice; SHA-256 `23860c2a7b5d96b21569afedf033469bab9fe14a1b24a35068b8641c578ce24d`).
 - `unicode-segmentation@1.13.3` `unicode-segmentation@1.13.3/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
-- `url@2.5.8` `url@2.5.8/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
+- `url@2.5.9` `url@2.5.9/LICENSE-APACHE` (license text; SHA-256 `a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2`).
 - `utf8_iter@1.1.0` `utf8_iter@1.1.0/COPYRIGHT` (notice; SHA-256 `c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c`).
 - `utf8_iter@1.1.0` `utf8_iter@1.1.0/LICENSE-APACHE` (license text; SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`).
 - `utf_types@1.0.0` `utf_types@1.0.0/COPYRIGHT` (notice; SHA-256 `3210be7332b5bdf48eb24a945258b9f38616a2cceb0dfc06e3c3c7e9740475a0`).
