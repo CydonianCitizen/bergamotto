@@ -3,12 +3,12 @@
 **The open-source, cross-platform radial action launcher for your files.**  
 *Inspired by Tangerine. Built with Rust & Tauri v2. 100% customizable.*
 
-[![Release](https://img.shields.io/badge/version-0.0.2--alpha-blue)](https://github.com/cydoniancitizen/bergamotto/releases)
+[![Release](https://img.shields.io/badge/version-0.0.3--alpha-blue)](https://github.com/cydoniancitizen/bergamotto/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)]()
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust%20%26%20Tauri%20v2-orange)]()
 
-**Bergamotto** (`v0.0.2-alpha`) opens a radial wheel of customizable actions for your selected files.
+**Bergamotto** (`v0.0.3-alpha`) opens a radial wheel of customizable actions for your selected files.
 
 Third-party license notices: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
@@ -147,7 +147,7 @@ Bergamotto adheres to a zero-bundled-binary philosophy: installers remain tiny, 
 
 In **Action Packs**, export one saved action or all enabled actions to a `.bergamot-pack.json` file or the clipboard. Import accepts either a pack array or a single action JSON. Studio previews matching IDs and lets you overwrite them or keep both. Inspect imported commands and webhook URLs before running them.
 
-New config directories get six editable starters. Existing action files remain as saved.
+New config directories get seven editable starters. Existing action files remain as saved.
 
 | Starter | Requirement and result |
 | --- | --- |
@@ -156,6 +156,7 @@ New config directories get six editable starters. Existing action files remain a
 | Convert image to WebP | ImageMagick 7 with WebP support. Writes one WebP per input. |
 | Copy SHA-256 checksums | Python 3. Copies one digest and filename per input. |
 | Archive files to ZIP | Python 3. Writes one archive beside the first input. |
+| Extract ZIP | Python 3. Extracts each archive into a new folder without overwriting. |
 | Upload to webhook | An HTTP endpoint accepting multipart POST. Configure the URL before enabling. |
 
 On Windows, `python3` automatically maps to your system `python.exe` or to the managed Python fallback, so manual overrides are optional.
@@ -249,7 +250,7 @@ With a development build running, this command forwards files to the wheel. It a
 ### CLI Usage
 ```bash
 # Print version
-bergamot --version    # Outputs: Bergamotto 0.0.2-alpha
+bergamot --version    # Outputs: Bergamotto 0.0.3-alpha
 bergamot -V
 
 # Open radial wheel with selected files
