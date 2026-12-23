@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.0.2-alpha';
+export const APP_VERSION = '0.0.3-alpha';
 
 export type Platform = 'macos' | 'windows' | 'linux';
 export type ModifierKey = 'Shift' | 'Ctrl' | 'Alt' | 'Alt+Shift' | 'Ctrl+Shift' | 'Ctrl+Alt';
