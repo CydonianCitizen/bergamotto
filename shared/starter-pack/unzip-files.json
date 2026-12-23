@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "starter.unzip-files",
+  "label": "Extract ZIP",
+  "description": "Requires Python 3. Extracts each ZIP archive into a new folder beside it without overwriting existing files or folders. Set a python3 override if your installation uses python.exe.",
+  "icon": "folder",
+  "enabled": true,
+  "platforms": ["macos", "windows", "linux"],
+  "matching": { "extensions": ["zip"], "cardinality": "each" },
+  "executor": {
+    "type": "script",
+    "interpreter": "python3",
+    "scriptBody": "import shutil\nimport sys\nimport tempfile\nfrom pathlib import Path\nfrom zipfile import ZipFile\n\nfor source in map(Path, sys.argv[1:]):\n    with ZipFile(source) as archive, tempfile.TemporaryDirectory(prefix='.bergamot-unzip-', dir=source.parent) as temp:\n        if any(entry.flag_bits & 0x1 for entry in archive.infolist()):\n            raise ValueError(f'Password-protected ZIP files are not supported: {source.name}')\n        size = sum(entry.file_size for entry in archive.infolist())\n        if size > shutil.disk_usage(source.parent).free:\n            raise ValueError(f'Not enough free disk space to extract: {source.name}')\n        content = Path(temp) / 'content'\n        content.mkdir()\n        archive.extractall(content)\n        target = source.with_name(source.stem)\n        number = 1\n        while target.exists() or target.is_symlink():\n            target = source.with_name(f'{source.stem} ({number})')\n            number += 1\n        content.rename(target)\n",
+    "timeoutSeconds": 600
+  },
+  "output": { "mode": "none" }
+}

@@ -38,6 +38,10 @@ const STARTER_PACK: &[(&str, &[u8])] = &[
         include_bytes!("../../../shared/starter-pack/zip-files.json"),
     ),
     (
+        "unzip-files.json",
+        include_bytes!("../../../shared/starter-pack/unzip-files.json"),
+    ),
+    (
         "webhook-upload.json",
         include_bytes!("../../../shared/starter-pack/webhook-upload.json"),
     ),
