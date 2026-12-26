@@ -104,16 +104,15 @@ jobs:
           codesign --verify --deep --strict "$bundle/macos/Bergamotto.app"
           mkdir -p dist-release
           cp "$bundle"/dmg/*.dmg dist-release/
-          tar -czf dist-release/Bergamotto_universal.app.tar.gz -C "$bundle/macos" Bergamotto.app
           ls -la dist-release/
 
-      - name: Build Windows Installers (NSIS & MSI)
+      - name: Build Windows Installer (NSIS)
         if: matrix.platform == 'windows'
         shell: bash
         run: |
-          npx tauri build --bundles nsis,msi
+          npx tauri build --bundles nsis
           mkdir -p dist-release
-          cp target/release/bundle/nsis/*.exe target/release/bundle/msi/*.msi dist-release/
+          cp target/release/bundle/nsis/*.exe dist-release/
           ls -la dist-release/
 
       - name: Build Linux Bundles (.deb & .AppImage)
