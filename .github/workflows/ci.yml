@@ -83,8 +83,14 @@ jobs:
         with:
           components: rustfmt
 
+      - name: Check app versions agree
+        run: node scripts/check-release-version.mjs
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Run script tests
+        run: node --test scripts/*.test.mjs
 
       - name: Run TypeScript typecheck
         run: npm run typecheck

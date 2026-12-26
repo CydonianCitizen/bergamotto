@@ -27,7 +27,7 @@ export function TestSandbox({
   const [samplePath, setSamplePath] = useState('');
   const [running, setRunning] = useState(false);
   const [duration, setDuration] = useState<number | null>(null);
-  const [showConsent, setShowConsent] = useState(false);
+  const [consentTool, setConsentTool] = useState<string | null>(null);
   const [result, setResult] = useState<{
     status: 'succeeded' | 'failed' | 'cancelled';
     message: string;
@@ -35,8 +35,7 @@ export function TestSandbox({
   const activeJobId = useRef<string | null>(null);
   const startTime = useRef<number>(0);
 
-  const toolFound = Boolean(toolStatus?.path);
-  const toolName = toolStatus?.tool ?? (action.executor.type === 'process' ? action.executor.program : undefined);
+  const toolFound = toolStatus?.source !== 'missing';
 
   async function chooseFile() {
     try {
@@ -55,20 +54,38 @@ export function TestSandbox({
 
   const needsSave = isNew || isDirty;
 
+  function settle(snapshot: JobSnapshot) {
+    const job = snapshot.jobs.find(j => j.jobId === activeJobId.current);
+    if (job && (job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled')) {
+      setRunning(false);
+      setDuration(Math.round(performance.now() - startTime.current));
+      setResult({
+        status: job.status,
+        message: job.message || `Action ${job.status}`,
+      });
+      activeJobId.current = null;
+    }
+  }
+
   async function runTest(skipDirtyCheck = false) {
     if (running || !action.id || (!skipDirtyCheck && needsSave)) return;
-    if (!toolFound) {
-      setShowConsent(true);
-      return;
-    }
     setRunning(true);
     setResult(null);
     setDuration(null);
     startTime.current = performance.now();
 
     try {
-      const jobId = await ipc.invokeAction(action.id, [samplePath], null);
-      activeJobId.current = jobId;
+      // Ask again: the status passed in can predate the save. Webhooks and pipelines have none.
+      const status = (await ipc.checkActionDependencies())[action.id];
+      if (status?.source === 'missing') {
+        setRunning(false);
+        setConsentTool(status.tool);
+        return;
+      }
+      startTime.current = performance.now();
+      activeJobId.current = await ipc.invokeAction(action.id, [samplePath], null);
+      // A quick job can finish before its id reaches us.
+      settle(await ipc.jobSnapshot());
     } catch (error) {
       setRunning(false);
       setDuration(Math.round(performance.now() - startTime.current));
@@ -88,17 +105,7 @@ export function TestSandbox({
   useEffect(() => {
     let alive = true;
     const subscription = listen<JobSnapshot>('jobs:updated', ({ payload }) => {
-      if (!alive || !activeJobId.current) return;
-      const job = payload.jobs.find(j => j.jobId === activeJobId.current);
-      if (job && (job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled')) {
-        setRunning(false);
-        setDuration(Math.round(performance.now() - startTime.current));
-        setResult({
-          status: job.status,
-          message: job.message || `Action ${job.status}`,
-        });
-        activeJobId.current = null;
-      }
+      if (alive && activeJobId.current) settle(payload);
     });
 
     return () => {
@@ -117,13 +124,13 @@ export function TestSandbox({
         </p>
       </div>
 
-      {toolName && (
+      {toolStatus && (
         <div className={`tool-resolution-banner ${toolFound ? 'found' : 'missing'}`}>
           {toolFound ? (
             <>
               <CheckCircle2 size={16} />
               <span>
-                <strong>Tool available ({toolStatus?.source}):</strong> <code>{toolStatus?.path}</code>
+                <strong>Tool available ({toolStatus.source}):</strong> <code>{toolStatus.path}</code>
               </span>
             </>
           ) : (
@@ -131,12 +138,12 @@ export function TestSandbox({
               <XCircle size={16} />
               <div className="tool-missing-row">
                 <span>
-                  <strong>Tool missing:</strong> <code>{toolName}</code> could not be found.
+                  <strong>Tool missing:</strong> <code>{toolStatus.tool}</code> could not be found.
                 </span>
                 <button
                   type="button"
                   className="button accent sm icon-text"
-                  onClick={() => setShowConsent(true)}
+                  onClick={() => setConsentTool(toolStatus.tool)}
                 >
                   <Download size={13} /> Install Tool
                 </button>
@@ -219,12 +226,12 @@ export function TestSandbox({
         </div>
       )}
 
-      {showConsent && toolName && (
+      {consentTool && (
         <ToolConsentDialog
-          toolId={toolName}
-          onClose={() => setShowConsent(false)}
+          toolId={consentTool}
+          onClose={() => setConsentTool(null)}
           onInstalled={() => {
-            setShowConsent(false);
+            setConsentTool(null);
             onDependenciesRefresh?.();
           }}
         />

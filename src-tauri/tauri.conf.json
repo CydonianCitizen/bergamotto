@@ -42,9 +42,13 @@
     "longDescription": "Bergamotto is a cross-platform radial action launcher inspired by Tangerine for rapid, zero-friction file workflows.",
     "copyright": "Copyright © 2026 Thomas and contributors",
     "category": "Utility",
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    },
     "windows": {
       "wix": {
-        "version": "0.0.2",
+        "version": "0.0.3",
         "upgradeCode": "1068fcc8-4900-5e1e-b6cf-74a49b559aa7"
       }
     }

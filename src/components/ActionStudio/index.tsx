@@ -150,6 +150,24 @@ export default function ActionStudio() {
     }
   }, [actions]);
 
+  // Keep the editor in step with changes made elsewhere, such as reordering slices or editing the file.
+  useEffect(() => {
+    if (!conflict || busy || !saved || !current) return;
+    const withoutOrder = (action: ActionDescriptor) => formatManifest({ ...action, sortOrder: undefined });
+    if (!dirty && !fieldError) {
+      setSaved(current);
+      setDraft(current);
+      setRaw(formatManifest(current));
+      if (withoutOrder(current) !== withoutOrder(saved)) setEditorVersion(version => version + 1);
+    } else if (candidate && withoutOrder(current) === withoutOrder(saved)) {
+      // Only the slice order moved, so unsaved edits still apply.
+      const next = candidate.sortOrder === saved.sortOrder ? { ...candidate, sortOrder: current.sortOrder } : candidate;
+      setSaved(current);
+      setDraft(next);
+      setRaw(formatManifest(next));
+    }
+  });
+
   useEffect(() => {
     if (confirmDelete) deleteDialog.current?.showModal();
     else if (deleteDialog.current?.open) deleteDialog.current.close();

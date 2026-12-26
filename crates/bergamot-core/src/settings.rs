@@ -92,6 +92,22 @@ fn absolute_path(path: &str) -> bool {
     !path.contains('\0') && Path::new(path).is_absolute()
 }
 
+fn parse(json: &[u8]) -> Result<AppSettings, SettingsError> {
+    let settings: AppSettings = serde_json::from_slice(json)?;
+    settings.validate()?;
+    Ok(settings)
+}
+
+fn unused_backup_path(path: &Path) -> PathBuf {
+    let mut backup = path.with_extension("invalid.json");
+    let mut number = 2;
+    while backup.exists() {
+        backup = path.with_extension(format!("invalid-{number}.json"));
+        number += 1;
+    }
+    backup
+}
+
 #[derive(Debug, Error)]
 pub enum SettingsError {
     #[error("Could not access settings.json: {0}")]
@@ -105,21 +121,39 @@ pub enum SettingsError {
 pub struct SettingsStore {
     path: PathBuf,
     current: Mutex<AppSettings>,
+    rejected_file: Option<PathBuf>,
 }
 
 impl SettingsStore {
+    /// Opens the settings. An unusable file is renamed and replaced by the defaults,
+    /// so a bad edit cannot stop the app from starting.
     pub fn open(path: impl Into<PathBuf>) -> Result<Self, SettingsError> {
         let path = path.into();
+        let mut rejected_file = None;
         let settings = match fs::read(&path) {
-            Ok(json) => serde_json::from_slice(&json)?,
+            Ok(json) => match parse(&json) {
+                Ok(settings) => settings,
+                Err(error) => {
+                    let backup = unused_backup_path(&path);
+                    fs::rename(&path, &backup)?;
+                    eprintln!("{error}. The file was kept as {}", backup.display());
+                    rejected_file = Some(backup);
+                    AppSettings::default()
+                }
+            },
             Err(error) if error.kind() == io::ErrorKind::NotFound => AppSettings::default(),
             Err(error) => return Err(error.into()),
         };
-        settings.validate()?;
         Ok(Self {
             path,
             current: Mutex::new(settings),
+            rejected_file,
         })
+    }
+
+    /// Where the previous settings were moved, if `open` could not use them.
+    pub fn rejected_file(&self) -> Option<&Path> {
+        self.rejected_file.as_deref()
     }
 
     pub fn snapshot(&self) -> AppSettings {
