@@ -8,7 +8,7 @@ export const VARIABLE_PILLS = [
   { token: '${input_dir}', label: 'File Folder', desc: 'Directory containing input file' },
   { token: '${input_stem}', label: 'File Name (No Ext)', desc: 'Filename without extension' },
   { token: '${input_ext}', label: 'File Extension', desc: 'File extension (e.g. mp4)' },
-  { token: '${work_dir}', label: 'Temp Work Dir', desc: 'Isolated scratch folder' },
+  { token: '${work_dir}', label: 'Working Folder', desc: "Folder the command runs in: the input file's own folder unless you set another. Not a temporary folder" },
 ] as const;
 
 export function VariablePills({
@@ -61,7 +61,7 @@ export function CommandPreview({
       ? `${inputDir}/${inputStem}${suffix}.${outputExt}`
       : undefined;
 
-  function interpolate(arg: string): string {
+  function interpolate(arg: string, workDir = inputDir): string {
     if (arg === '${inputs}') return resolvedSample;
     return arg
       .replaceAll('${input}', resolvedSample)
@@ -69,14 +69,16 @@ export function CommandPreview({
       .replaceAll('${input_stem}', inputStem)
       .replaceAll('${input_ext}', inputExt)
       .replaceAll('${output}', outputPath ?? `${inputDir}/${inputStem}-out.${outputExt}`)
-      .replaceAll('${work_dir}', '/tmp/.bergamot-scratch');
+      .replaceAll('${work_dir}', workDir);
   }
 
   let previewText = '';
 
   if (action.executor.type === 'process') {
     const program = action.executor.program || 'program';
-    const args = (action.executor.args ?? []).map(interpolate);
+    const configured = interpolate(action.executor.workingDirectory ?? '');
+    const workDir = /^([/\\~]|[a-z]:)/i.test(configured) ? configured : [inputDir, configured].filter(Boolean).join('/');
+    const args = (action.executor.args ?? []).map(arg => interpolate(arg, workDir));
     const escaped = args.map(a => (a.includes(' ') || a.includes('"') ? `"${a}"` : a));
     previewText = `${program} ${escaped.join(' ')}`.trim();
   } else if (action.executor.type === 'script') {

@@ -179,8 +179,37 @@ pub fn show_wheel(
     if native_drag {
         return show_without_activation(&wheel);
     }
+    #[cfg(target_os = "linux")]
+    if show_with_x11_focus(&wheel)? {
+        return Ok(());
+    }
     wheel.show()?;
     wheel.set_focus()
+}
+
+/// Shows and focuses the wheel on X11. Returns false on Wayland.
+///
+/// `show` is queued on Linux, so `set_focus` right after it finds a hidden window and does
+/// nothing. Window managers also refuse focus to a window whose last input is older than the
+/// active window's, and the global shortcut is input GTK never sees. Hence the server time.
+#[cfg(target_os = "linux")]
+fn show_with_x11_focus(wheel: &WebviewWindow) -> tauri::Result<bool> {
+    use gtk::{gdk, prelude::*};
+
+    let window = wheel.gtk_window()?;
+    let Some(base) = window.window() else {
+        return Ok(false);
+    };
+    let Some(surface) = base.downcast_ref::<gdkx11::X11Window>() else {
+        return Ok(false);
+    };
+    // GDK waits for a property event to read the time, so the window must receive them.
+    base.set_events(base.events() | gdk::EventMask::PROPERTY_CHANGE_MASK);
+    let time = gdkx11::functions::x11_get_server_time(surface);
+    surface.set_user_time(time);
+    window.show_all();
+    window.present_with_time(time);
+    Ok(true)
 }
 
 #[cfg(target_os = "linux")]
