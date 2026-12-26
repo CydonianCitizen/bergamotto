@@ -117,10 +117,18 @@ fn shortcut_error(shortcut: Shortcut, error: impl std::fmt::Display) -> String {
     }
 }
 
+/// On Linux the wheel opens when the key is released. If it took the focus while the key was
+/// down, XWayland would lose the release and the next shortcut would be ignored.
+const SHORTCUT_TRIGGER: ShortcutState = if cfg!(target_os = "linux") {
+    ShortcutState::Released
+} else {
+    ShortcutState::Pressed
+};
+
 fn register_shortcut(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> {
     app.global_shortcut()
         .on_shortcut(shortcut, |app, shortcut, event| {
-            if event.state == ShortcutState::Pressed {
+            if event.state == SHORTCUT_TRIGGER {
                 let app_main = app.clone();
                 let shortcut = *shortcut;
                 let _ = app.run_on_main_thread(move || {
