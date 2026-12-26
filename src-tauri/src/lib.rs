@@ -32,28 +32,66 @@ fn radial_files(args: impl IntoIterator<Item = String>, cwd: &Path) -> Option<Ve
     Some(arguments.map(|arg| cwd.join(file_path(&arg))).collect())
 }
 
-fn text_files(text: &str) -> Vec<PathBuf> {
-    text.lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(file_path)
+/// Drops deleted files and remote URIs, which are read as relative paths.
+fn existing_files(paths: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    paths
+        .into_iter()
         .filter(|path| path.is_absolute() && path.exists())
         .collect()
 }
 
-fn clipboard_files(app: &AppHandle) -> Vec<PathBuf> {
-    use tauri_plugin_clipboard_manager::ClipboardExt;
+fn text_files(text: &str) -> Vec<PathBuf> {
+    existing_files(
+        text.lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(file_path),
+    )
+}
+
+/// Do not call this on the main thread. If one of our own windows owns the clipboard,
+/// the main thread has to answer the request, so waiting there would freeze the app.
+fn clipboard_files() -> Vec<PathBuf> {
+    let Ok(mut clipboard) = arboard::Clipboard::new() else {
+        return Vec::new();
+    };
     // File managers copy a file list; its text form is missing or holds only file names.
-    let files = arboard::Clipboard::new()
-        .and_then(|mut clipboard| clipboard.get().file_list())
-        .unwrap_or_default();
+    let files = existing_files(clipboard.get().file_list().unwrap_or_default());
     if !files.is_empty() {
         return files;
     }
-    app.clipboard()
-        .read_text()
+    clipboard
+        .get_text()
         .map(|text| text_files(&text))
         .unwrap_or_default()
+}
+
+fn present_paths(app: &AppHandle, paths: Vec<PathBuf>) -> Result<(), String> {
+    let files = paths
+        .into_iter()
+        .map(|path| path.into_os_string().into_string())
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| INVALID_CLI_PATH.to_owned())?;
+    commands::present_files(
+        app,
+        &app.state(),
+        files,
+        windows::cursor_position(app),
+        windows::WheelMode::Select,
+    )
+}
+
+fn present_clipboard(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let files = clipboard_files();
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Err(error) = present_paths(&handle, files) {
+                eprintln!("Could not open the wheel with the copied files: {error}");
+            }
+        });
+    });
 }
 
 fn parse_shortcut(input: &str) -> Result<Option<Shortcut>, String> {
@@ -90,18 +128,7 @@ fn register_shortcut(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> 
                     if parse_shortcut(&settings.global_shortcut) != Ok(Some(shortcut)) {
                         return;
                     }
-                    let files = clipboard_files(&app_main);
-                    let file_strings: Vec<String> = files
-                        .iter()
-                        .map(|path| path.to_string_lossy().into_owned())
-                        .collect();
-                    let _ = commands::present_files(
-                        &app_main,
-                        &app_main.state(),
-                        file_strings,
-                        windows::cursor_position(&app_main),
-                        windows::WheelMode::Select,
-                    );
+                    present_clipboard(&app_main);
                 });
             }
         })
@@ -134,33 +161,15 @@ fn activation_mode(args: impl IntoIterator<Item = String>, cwd: &Path) -> Activa
 }
 
 fn activate(app: &AppHandle, mode: ActivationMode) -> Result<(), String> {
-    let paths = match mode {
-        ActivationMode::Clipboard => clipboard_files(app),
-        ActivationMode::RadialHere(explicit) => {
-            if explicit.is_empty() {
-                clipboard_files(app)
-            } else {
-                explicit
-            }
+    match mode {
+        ActivationMode::RadialHere(paths) if !paths.is_empty() => present_paths(app, paths),
+        ActivationMode::Clipboard | ActivationMode::RadialHere(_) => {
+            present_clipboard(app);
+            Ok(())
         }
-        ActivationMode::Silent => return Ok(()),
-        ActivationMode::Studio => {
-            return windows::open_studio(app).map_err(|error| error.to_string())
-        }
-    };
-
-    let files = paths
-        .into_iter()
-        .map(|path| path.into_os_string().into_string())
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| INVALID_CLI_PATH.to_owned())?;
-    commands::present_files(
-        app,
-        &app.state(),
-        files,
-        windows::cursor_position(app),
-        windows::WheelMode::Select,
-    )
+        ActivationMode::Silent => Ok(()),
+        ActivationMode::Studio => windows::open_studio(app).map_err(|error| error.to_string()),
+    }
 }
 
 pub fn run() {
