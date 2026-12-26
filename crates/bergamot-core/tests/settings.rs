@@ -60,3 +60,27 @@ fn older_settings_use_defaults_for_missing_fields() {
         }
     );
 }
+
+#[test]
+fn unusable_settings_are_kept_aside_and_replaced_by_defaults() {
+    let temp = tempfile::tempdir().unwrap();
+    let file = temp.path().join("settings.json");
+    let first = temp.path().join("settings.invalid.json");
+    let second = temp.path().join("settings.invalid-2.json");
+    for (contents, backup) in [
+        ("{ not json", &first),
+        (r#"{"customPaths":["relative/path"]}"#, &second),
+    ] {
+        std::fs::write(&file, contents).unwrap();
+        let settings = SettingsStore::open(&file).unwrap();
+        assert_eq!(settings.snapshot(), AppSettings::default());
+        assert_eq!(settings.rejected_file(), Some(backup.as_path()));
+        assert_eq!(std::fs::read_to_string(backup).unwrap(), contents);
+        assert!(!file.exists());
+        settings.update(|_| {}).unwrap();
+        assert!(SettingsStore::open(&file)
+            .unwrap()
+            .rejected_file()
+            .is_none());
+    }
+}

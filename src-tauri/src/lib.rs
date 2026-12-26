@@ -10,6 +10,7 @@ use std::sync::Arc;
 use bergamot_core::{ActionRegistry, Dispatcher, SettingsStore};
 use directories::BaseDirs;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use commands::Actions;
@@ -17,43 +18,42 @@ use commands::Actions;
 const INVALID_CLI_PATH: &str =
     "Bergamotto cannot open command-line paths that are not valid UTF-8.";
 
-fn clean_file_path(arg: &str, cwd: &Path) -> PathBuf {
-    #[allow(unused_mut)]
-    let mut clean = arg.strip_prefix("file://").unwrap_or(arg);
-    #[cfg(windows)]
-    {
-        if clean.starts_with('/') && clean.len() >= 3 && clean.as_bytes()[2] == b':' {
-            clean = &clean[1..];
-        }
-    }
-    let path = Path::new(clean);
-    if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        cwd.join(path)
-    }
+/// Reads a path or `file:` URI. URIs carry percent escapes and, on Windows, a leading slash.
+fn file_path(text: &str) -> PathBuf {
+    text.starts_with("file:/")
+        .then(|| tauri::Url::parse(text).ok()?.to_file_path().ok())
+        .flatten()
+        .unwrap_or_else(|| PathBuf::from(text))
 }
 
 fn radial_files(args: impl IntoIterator<Item = String>, cwd: &Path) -> Option<Vec<PathBuf>> {
     let mut arguments = args.into_iter().skip(1);
     arguments.find(|arg| arg == "--radial-here")?;
-    Some(arguments.map(|arg| clean_file_path(&arg, cwd)).collect())
+    Some(arguments.map(|arg| cwd.join(file_path(&arg))).collect())
 }
 
-fn clipboard_files(app: &AppHandle) -> Option<Vec<PathBuf>> {
-    use tauri_plugin_clipboard_manager::ClipboardExt;
-    let text = app.clipboard().read_text().ok()?;
-    let paths: Vec<PathBuf> = text
-        .lines()
+fn text_files(text: &str) -> Vec<PathBuf> {
+    text.lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
-        .map(|line| {
-            let clean = line.strip_prefix("file://").unwrap_or(line);
-            PathBuf::from(clean)
-        })
-        .filter(|path| path.exists())
-        .collect();
-    (!paths.is_empty()).then_some(paths)
+        .map(file_path)
+        .filter(|path| path.is_absolute() && path.exists())
+        .collect()
+}
+
+fn clipboard_files(app: &AppHandle) -> Vec<PathBuf> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    // File managers copy a file list; its text form is missing or holds only file names.
+    let files = arboard::Clipboard::new()
+        .and_then(|mut clipboard| clipboard.get().file_list())
+        .unwrap_or_default();
+    if !files.is_empty() {
+        return files;
+    }
+    app.clipboard()
+        .read_text()
+        .map(|text| text_files(&text))
+        .unwrap_or_default()
 }
 
 fn parse_shortcut(input: &str) -> Result<Option<Shortcut>, String> {
@@ -90,7 +90,7 @@ fn register_shortcut(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> 
                     if parse_shortcut(&settings.global_shortcut) != Ok(Some(shortcut)) {
                         return;
                     }
-                    let files = clipboard_files(&app_main).unwrap_or_default();
+                    let files = clipboard_files(&app_main);
                     let file_strings: Vec<String> = files
                         .iter()
                         .map(|path| path.to_string_lossy().into_owned())
@@ -135,10 +135,10 @@ fn activation_mode(args: impl IntoIterator<Item = String>, cwd: &Path) -> Activa
 
 fn activate(app: &AppHandle, mode: ActivationMode) -> Result<(), String> {
     let paths = match mode {
-        ActivationMode::Clipboard => clipboard_files(app).unwrap_or_default(),
+        ActivationMode::Clipboard => clipboard_files(app),
         ActivationMode::RadialHere(explicit) => {
             if explicit.is_empty() {
-                clipboard_files(app).unwrap_or_default()
+                clipboard_files(app)
             } else {
                 explicit
             }
@@ -237,6 +237,16 @@ pub fn run() {
             };
             let config = dirs.config_dir().join(name);
             let settings = Arc::new(SettingsStore::open(config.join("settings.json"))?);
+            if let Some(backup) = settings.rejected_file() {
+                app.dialog()
+                    .message(format!(
+                        "Bergamotto could not read its settings, so it started with the defaults.\n\nYour previous file was kept as {}.",
+                        backup.display()
+                    ))
+                    .title("Settings were reset")
+                    .kind(MessageDialogKind::Warning)
+                    .show(|_| {});
+            }
             let initial = settings.snapshot();
             app.manage(settings.clone());
             app.state::<os_adapter::MonitorControl>().configure(
@@ -353,6 +363,21 @@ mod tests {
             ])
         );
         assert_eq!(radial_files(["bergamot".to_owned()], &cwd), None);
+    }
+
+    #[test]
+    fn copied_text_accepts_paths_and_encoded_file_uris() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("caffè 100% #1.txt");
+        std::fs::write(&file, "").unwrap();
+        let uri = tauri::Url::from_file_path(&file).unwrap();
+        assert!(uri.as_str().contains("%20"));
+        let text = format!(
+            "copy\n{uri}\r\n\n{}\n{}\nCargo.toml\n",
+            file.display(),
+            temp.path().join("missing.txt").display()
+        );
+        assert_eq!(text_files(&text), vec![file.clone(), file]);
     }
 
     #[test]

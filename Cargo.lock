@@ -317,6 +317,7 @@ dependencies = [
 name = "bergamot-tauri"
 version = "0.0.3-alpha"
 dependencies = [
+ "arboard",
  "bergamot-core",
  "core-graphics",
  "directories",
