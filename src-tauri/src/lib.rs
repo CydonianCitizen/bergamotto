@@ -10,6 +10,7 @@ use std::sync::Arc;
 use bergamot_core::{ActionRegistry, Dispatcher, SettingsStore};
 use directories::BaseDirs;
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use commands::Actions;
@@ -17,43 +18,80 @@ use commands::Actions;
 const INVALID_CLI_PATH: &str =
     "Bergamotto cannot open command-line paths that are not valid UTF-8.";
 
-fn clean_file_path(arg: &str, cwd: &Path) -> PathBuf {
-    #[allow(unused_mut)]
-    let mut clean = arg.strip_prefix("file://").unwrap_or(arg);
-    #[cfg(windows)]
-    {
-        if clean.starts_with('/') && clean.len() >= 3 && clean.as_bytes()[2] == b':' {
-            clean = &clean[1..];
-        }
-    }
-    let path = Path::new(clean);
-    if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        cwd.join(path)
-    }
+/// Reads a path or `file:` URI. URIs carry percent escapes and, on Windows, a leading slash.
+fn file_path(text: &str) -> PathBuf {
+    text.starts_with("file:/")
+        .then(|| tauri::Url::parse(text).ok()?.to_file_path().ok())
+        .flatten()
+        .unwrap_or_else(|| PathBuf::from(text))
 }
 
 fn radial_files(args: impl IntoIterator<Item = String>, cwd: &Path) -> Option<Vec<PathBuf>> {
     let mut arguments = args.into_iter().skip(1);
     arguments.find(|arg| arg == "--radial-here")?;
-    Some(arguments.map(|arg| clean_file_path(&arg, cwd)).collect())
+    Some(arguments.map(|arg| cwd.join(file_path(&arg))).collect())
 }
 
-fn clipboard_files(app: &AppHandle) -> Option<Vec<PathBuf>> {
-    use tauri_plugin_clipboard_manager::ClipboardExt;
-    let text = app.clipboard().read_text().ok()?;
-    let paths: Vec<PathBuf> = text
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty())
-        .map(|line| {
-            let clean = line.strip_prefix("file://").unwrap_or(line);
-            PathBuf::from(clean)
-        })
-        .filter(|path| path.exists())
-        .collect();
-    (!paths.is_empty()).then_some(paths)
+/// Drops deleted files and remote URIs, which are read as relative paths.
+fn existing_files(paths: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    paths
+        .into_iter()
+        .filter(|path| path.is_absolute() && path.exists())
+        .collect()
+}
+
+fn text_files(text: &str) -> Vec<PathBuf> {
+    existing_files(
+        text.lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(file_path),
+    )
+}
+
+/// Do not call this on the main thread. If one of our own windows owns the clipboard,
+/// the main thread has to answer the request, so waiting there would freeze the app.
+fn clipboard_files() -> Vec<PathBuf> {
+    let Ok(mut clipboard) = arboard::Clipboard::new() else {
+        return Vec::new();
+    };
+    // File managers copy a file list; its text form is missing or holds only file names.
+    let files = existing_files(clipboard.get().file_list().unwrap_or_default());
+    if !files.is_empty() {
+        return files;
+    }
+    clipboard
+        .get_text()
+        .map(|text| text_files(&text))
+        .unwrap_or_default()
+}
+
+fn present_paths(app: &AppHandle, paths: Vec<PathBuf>) -> Result<(), String> {
+    let files = paths
+        .into_iter()
+        .map(|path| path.into_os_string().into_string())
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| INVALID_CLI_PATH.to_owned())?;
+    commands::present_files(
+        app,
+        &app.state(),
+        files,
+        windows::cursor_position(app),
+        windows::WheelMode::Select,
+    )
+}
+
+fn present_clipboard(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let files = clipboard_files();
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Err(error) = present_paths(&handle, files) {
+                eprintln!("Could not open the wheel with the copied files: {error}");
+            }
+        });
+    });
 }
 
 fn parse_shortcut(input: &str) -> Result<Option<Shortcut>, String> {
@@ -79,10 +117,18 @@ fn shortcut_error(shortcut: Shortcut, error: impl std::fmt::Display) -> String {
     }
 }
 
+/// On Linux the wheel opens when the key is released. If it took the focus while the key was
+/// down, XWayland would lose the release and the next shortcut would be ignored.
+const SHORTCUT_TRIGGER: ShortcutState = if cfg!(target_os = "linux") {
+    ShortcutState::Released
+} else {
+    ShortcutState::Pressed
+};
+
 fn register_shortcut(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> {
     app.global_shortcut()
         .on_shortcut(shortcut, |app, shortcut, event| {
-            if event.state == ShortcutState::Pressed {
+            if event.state == SHORTCUT_TRIGGER {
                 let app_main = app.clone();
                 let shortcut = *shortcut;
                 let _ = app.run_on_main_thread(move || {
@@ -90,18 +136,7 @@ fn register_shortcut(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> 
                     if parse_shortcut(&settings.global_shortcut) != Ok(Some(shortcut)) {
                         return;
                     }
-                    let files = clipboard_files(&app_main).unwrap_or_default();
-                    let file_strings: Vec<String> = files
-                        .iter()
-                        .map(|path| path.to_string_lossy().into_owned())
-                        .collect();
-                    let _ = commands::present_files(
-                        &app_main,
-                        &app_main.state(),
-                        file_strings,
-                        windows::cursor_position(&app_main),
-                        windows::WheelMode::Select,
-                    );
+                    present_clipboard(&app_main);
                 });
             }
         })
@@ -134,33 +169,15 @@ fn activation_mode(args: impl IntoIterator<Item = String>, cwd: &Path) -> Activa
 }
 
 fn activate(app: &AppHandle, mode: ActivationMode) -> Result<(), String> {
-    let paths = match mode {
-        ActivationMode::Clipboard => clipboard_files(app).unwrap_or_default(),
-        ActivationMode::RadialHere(explicit) => {
-            if explicit.is_empty() {
-                clipboard_files(app).unwrap_or_default()
-            } else {
-                explicit
-            }
+    match mode {
+        ActivationMode::RadialHere(paths) if !paths.is_empty() => present_paths(app, paths),
+        ActivationMode::Clipboard | ActivationMode::RadialHere(_) => {
+            present_clipboard(app);
+            Ok(())
         }
-        ActivationMode::Silent => return Ok(()),
-        ActivationMode::Studio => {
-            return windows::open_studio(app).map_err(|error| error.to_string())
-        }
-    };
-
-    let files = paths
-        .into_iter()
-        .map(|path| path.into_os_string().into_string())
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| INVALID_CLI_PATH.to_owned())?;
-    commands::present_files(
-        app,
-        &app.state(),
-        files,
-        windows::cursor_position(app),
-        windows::WheelMode::Select,
-    )
+        ActivationMode::Silent => Ok(()),
+        ActivationMode::Studio => windows::open_studio(app).map_err(|error| error.to_string()),
+    }
 }
 
 pub fn run() {
@@ -237,6 +254,16 @@ pub fn run() {
             };
             let config = dirs.config_dir().join(name);
             let settings = Arc::new(SettingsStore::open(config.join("settings.json"))?);
+            if let Some(backup) = settings.rejected_file() {
+                app.dialog()
+                    .message(format!(
+                        "Bergamotto could not read its settings, so it started with the defaults.\n\nYour previous file was kept as {}.",
+                        backup.display()
+                    ))
+                    .title("Settings were reset")
+                    .kind(MessageDialogKind::Warning)
+                    .show(|_| {});
+            }
             let initial = settings.snapshot();
             app.manage(settings.clone());
             app.state::<os_adapter::MonitorControl>().configure(
@@ -353,6 +380,21 @@ mod tests {
             ])
         );
         assert_eq!(radial_files(["bergamot".to_owned()], &cwd), None);
+    }
+
+    #[test]
+    fn copied_text_accepts_paths_and_encoded_file_uris() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("caffè 100% #1.txt");
+        std::fs::write(&file, "").unwrap();
+        let uri = tauri::Url::from_file_path(&file).unwrap();
+        assert!(uri.as_str().contains("%20"));
+        let text = format!(
+            "copy\n{uri}\r\n\n{}\n{}\nCargo.toml\n",
+            file.display(),
+            temp.path().join("missing.txt").display()
+        );
+        assert_eq!(text_files(&text), vec![file.clone(), file]);
     }
 
     #[test]

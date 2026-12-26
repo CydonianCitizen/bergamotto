@@ -243,7 +243,7 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
                   <Keyboard size={18} /> Global Activation Shortcut (Wayland &amp; Desktop)
                 </h3>
                 <p className="field-hint">
-                  Press this keyboard combination from anywhere to open the radial wheel with your current selection or clipboard files.
+                  Press this keyboard combination from anywhere to open the radial wheel with the files you copied.
                 </p>
 
                 <div
