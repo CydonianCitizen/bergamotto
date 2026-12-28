@@ -55,11 +55,12 @@ pub async fn import_action_pack(
     state: State<'_, Actions>,
     document: String,
     collision: PackCollision,
+    revision: String,
 ) -> Result<Vec<String>, String> {
     let registry = state.registry.clone();
     tauri::async_runtime::spawn_blocking(move || {
         registry
-            .import_pack(&document, collision)
+            .import_previewed_pack(&document, collision, &revision)
             .map(|actions| actions.into_iter().map(|action| action.id).collect())
             .map_err(|error| error.to_string())
     })

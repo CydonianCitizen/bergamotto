@@ -1,9 +1,10 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use bergamot_core::descriptor::Platform;
 use bergamot_core::executors::process::ToolSource;
+use bergamot_core::managed_tools::installer::{install_tool_with_stages, InstallStage};
 use bergamot_core::managed_tools::manifest::{ManagedToolsManifest, ToolDefinition};
 use bergamot_core::registry::ActionSnapshot;
 use bergamot_core::{
@@ -268,13 +269,44 @@ pub struct ToolDownloadProgress {
     pub tool: String,
     pub downloaded_bytes: u64,
     pub total_bytes: Option<u64>,
-    pub stage: String,
+    pub stage: InstallStage,
 }
 
 type DependencyResult = (Option<PathBuf>, ToolSource, Option<String>);
 
+fn dependency_actions<'a>(
+    actions: &'a [ActionDescriptor],
+    root: Option<&str>,
+) -> Vec<&'a ActionDescriptor> {
+    let Some(root) = root else {
+        return actions.iter().collect();
+    };
+    let by_id: HashMap<_, _> = actions
+        .iter()
+        .map(|action| (action.id.as_str(), action))
+        .collect();
+    let mut pending = vec![root];
+    let mut visited = HashSet::new();
+    let mut result = Vec::new();
+    while let Some(id) = pending.pop() {
+        if !visited.insert(id) {
+            continue;
+        }
+        let Some(action) = by_id.get(id).copied().filter(|action| action.enabled) else {
+            continue;
+        };
+        if let ExecutorConfig::Pipeline { steps, .. } = &action.executor {
+            pending.extend(steps.iter().rev().map(String::as_str));
+        } else {
+            result.push(action);
+        }
+    }
+    result
+}
+
 #[tauri::command]
 pub async fn check_action_dependencies(
+    action_id: Option<String>,
     actions: State<'_, Actions>,
     settings: State<'_, Arc<SettingsStore>>,
 ) -> Result<BTreeMap<String, ToolStatus>, String> {
@@ -284,7 +316,7 @@ pub async fn check_action_dependencies(
     let mut cache: HashMap<(String, Option<String>), DependencyResult> = HashMap::new();
     let cancel = CancellationToken::new();
 
-    for action in actions {
+    for action in dependency_actions(&actions, action_id.as_deref()) {
         let (tool, manifest_path) = match &action.executor {
             ExecutorConfig::Process { program, env, .. } => {
                 let path = env.iter().find_map(|(name, value)| {
@@ -314,8 +346,13 @@ pub async fn check_action_dependencies(
             cache.insert(key, resolved.clone());
             resolved
         };
+        let tool = if source == ToolSource::Missing {
+            bergamot_core::managed_tools::canonical_tool_id(&tool).to_owned()
+        } else {
+            tool
+        };
         statuses.insert(
-            action.id,
+            action.id.clone(),
             ToolStatus {
                 tool,
                 path,
@@ -357,7 +394,7 @@ async fn build_managed_tool_info(
 
     let mut status = ToolSource::Missing;
     let mut installed_path: Option<String> = None;
-    let mut version: Option<String> = None;
+    let version = asset.map(|asset| asset.version.clone());
     let mut installed_size_bytes: Option<u64> = None;
 
     if let (Some(tools_dir), Some(asset)) = (tools_dir, asset) {
@@ -377,7 +414,6 @@ async fn build_managed_tool_info(
         {
             status = ToolSource::Managed;
             installed_path = Some(bin_path);
-            version = Some(asset.version.clone());
             installed_size_bytes = Some(size);
         }
     }
@@ -425,6 +461,7 @@ async fn build_managed_tool_info(
 
 #[tauri::command]
 pub async fn get_managed_tools_status(
+    tool: Option<String>,
     settings: State<'_, Arc<SettingsStore>>,
 ) -> Result<Vec<ManagedToolInfo>, String> {
     let settings = settings.snapshot();
@@ -433,6 +470,9 @@ pub async fn get_managed_tools_status(
 
     let mut result = Vec::with_capacity(manifest.tools.len());
     for (tool_id, tool_def) in &manifest.tools {
+        if tool.as_ref().is_some_and(|id| id != tool_id) {
+            continue;
+        }
         result.push(build_managed_tool_info(manifest, &settings, tool_id, tool_def).await);
     }
 
@@ -465,19 +505,26 @@ pub async fn install_managed_tool(
         .token
         .as_ref()
         .expect("install has a cancellation token");
+    let on_stage = |stage| {
+        let _ = progress.send(ToolDownloadProgress {
+            tool: tool.clone(),
+            downloaded_bytes: 0,
+            total_bytes: None,
+            stage,
+        });
+    };
+    let download_progress = progress.clone();
     let tool_name_for_event = tool.clone();
     let on_progress = move |downloaded: u64, total: Option<u64>| {
-        let _ = progress.send(ToolDownloadProgress {
+        let _ = download_progress.send(ToolDownloadProgress {
             tool: tool_name_for_event.clone(),
             downloaded_bytes: downloaded,
             total_bytes: total,
-            stage: "downloading".to_string(),
+            stage: InstallStage::Downloading,
         });
     };
     // Let the owning dialog cancel even before the download receives response headers.
-    on_progress(0, None);
-
-    bergamot_core::managed_tools::install_tool(manifest, &tool, &tools_dir, on_progress, cancel)
+    install_tool_with_stages(manifest, &tool, &tools_dir, on_progress, on_stage, cancel)
         .await
         .map_err(|error| error.to_string())?;
     let _ = app.emit("actions:updated", ());
@@ -536,6 +583,37 @@ pub fn context(files: Vec<String>) -> Result<DragContext, String> {
         platform: Platform::current().ok_or("Unsupported platform")?,
         files: files.into_iter().map(PathBuf::from).collect(),
     })
+}
+
+#[test]
+fn targeted_dependencies_follow_only_enabled_reachable_steps_once() {
+    let action =
+        ActionRegistry::parse_manifest(include_str!("../../shared/fixtures/valid-process.json"))
+            .unwrap();
+    let mut root = action.clone();
+    root.id = "root".into();
+    root.executor = ExecutorConfig::Pipeline {
+        steps: vec!["nested".into(), "disabled".into(), "missing".into()],
+        timeout_seconds: 30,
+    };
+    let mut nested = root.clone();
+    nested.id = "nested".into();
+    nested.executor = ExecutorConfig::Pipeline {
+        steps: vec!["root".into(), action.id.clone(), action.id.clone()],
+        timeout_seconds: 30,
+    };
+    let mut disabled = action.clone();
+    disabled.id = "disabled".into();
+    disabled.enabled = false;
+    let mut unrelated = action.clone();
+    unrelated.id = "unrelated".into();
+    let actions = [action, root, nested, disabled, unrelated];
+    assert_eq!(
+        dependency_actions(&actions, Some("root")),
+        vec![&actions[0]]
+    );
+    assert_eq!(dependency_actions(&actions, None).len(), actions.len());
+    assert!(dependency_actions(&actions, Some("missing")).is_empty());
 }
 
 #[cfg(test)]

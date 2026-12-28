@@ -1,3 +1,4 @@
+import { fileDestination } from './output';
 import { Terminal } from 'lucide-react';
 import type { ActionDescriptor } from '../../types/actions';
 
@@ -38,28 +39,18 @@ export function VariablePills({
   );
 }
 
-export function CommandPreview({
-  action,
-  samplePath,
-}: {
-  action: ActionDescriptor;
-  samplePath?: string;
-}) {
-  const firstExt = action.matching.extensions.find(ext => ext && ext !== '*');
-  const resolvedSample = samplePath ?? `~/sample/file.${firstExt ?? 'txt'}`;
-  const parts = resolvedSample.split(/[/\\]/);
-  const fileName = parts.at(-1) ?? 'file.txt';
-  const dotIndex = fileName.lastIndexOf('.');
-  const inputStem = dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName;
-  const inputExt = dotIndex > 0 ? fileName.slice(dotIndex + 1) : '';
-  const inputDir = parts.slice(0, -1).join('/') || '~/sample';
-
-  const outputExt = action.output.extension || inputExt || 'out';
+export function CommandPreview({ action }: { action: ActionDescriptor }) {
+  const inputExt = action.matching.extensions.find(ext => ext && ext !== '*') ?? 'txt';
+  const inputDir = '~/sample';
+  const inputStem = 'file';
+  const fileName = `${inputStem}.${inputExt}`;
+  const resolvedSample = `${inputDir}/${fileName}`;
+  const outputExt = action.output.extension?.replace(/^\.+/, '') || inputExt;
   const suffix = action.output.suffix ?? '';
-  const outputPath =
-    action.output.mode === 'file'
-      ? `${inputDir}/${inputStem}${suffix}.${outputExt}`
-      : undefined;
+  const destination = fileDestination(action);
+  const collision = !suffix && outputExt === inputExt;
+  const outputPath = destination?.overwrite ? resolvedSample
+    : `${inputDir}/${inputStem}${suffix}${collision ? ' (1)' : ''}.${outputExt}`;
 
   function interpolate(arg: string, workDir = inputDir): string {
     if (arg === '${inputs}') return resolvedSample;
@@ -68,7 +59,7 @@ export function CommandPreview({
       .replaceAll('${input_dir}', inputDir)
       .replaceAll('${input_stem}', inputStem)
       .replaceAll('${input_ext}', inputExt)
-      .replaceAll('${output}', outputPath ?? `${inputDir}/${inputStem}-out.${outputExt}`)
+      .replaceAll('${output}', destination ? `<staged-output>.${outputExt}` : '<no file output>')
       .replaceAll('${work_dir}', workDir);
   }
 
@@ -91,7 +82,7 @@ export function CommandPreview({
     }
   } else if (action.executor.type === 'webhook') {
     const method = action.executor.method || 'POST';
-    const url = action.executor.url || 'https://api.example.com/upload';
+    const url = action.executor.url || '<enter webhook URL>';
     const field = action.executor.fileFieldName ?? 'file';
     previewText = `curl -X ${method} "${url}" -F "${field}=@${resolvedSample}"`;
   } else if (action.executor.type === 'pipeline') {
@@ -111,9 +102,9 @@ export function CommandPreview({
         </span>
       </div>
       <pre className="preview-code mono">{previewText || '(Incomplete configuration)'}</pre>
-      {outputPath && action.output.mode === 'file' && (
+      {destination && (
         <div className="preview-output-target">
-          <span>Target output:</span> <code>{outputPath}</code>
+          <span>{destination.overwrite ? `Replaces ${destination.original}` : 'Target output'}</span> <code>{outputPath}</code>
         </div>
       )}
     </div>

@@ -67,13 +67,17 @@ pub enum RegistryError {
     AlreadyExists(String),
     #[error("Action `{0}` changed on disk. Reload it before saving.")]
     Conflict(String),
+    #[error(
+        "Actions changed since preview. Review the refreshed conflicts before importing again."
+    )]
+    StalePreview,
     #[error("multiple manifests use action id `{0}")]
     DuplicateId(String),
     #[error("file watcher failed: {0}")]
     Watcher(String),
     #[error("registry lock was poisoned")]
     LockPoisoned,
-    #[error("action pack could not be rolled back after {original}: {rollback}")]
+    #[error("manifest changes could not be rolled back after {original}: {rollback}")]
     PackRollback { original: String, rollback: String },
 }
 
@@ -301,33 +305,27 @@ impl ActionRegistry {
             .map_err(|_| RegistryError::LockPoisoned)?;
         self.refresh_locked()?;
 
-        let mut actions_to_update = Vec::new();
-        {
-            let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
-            for id in ordered_ids {
-                if state.duplicate_ids.contains(id) {
-                    return Err(RegistryError::DuplicateId(id.clone()));
-                }
-                let action = state
-                    .actions
-                    .get(id)
-                    .cloned()
-                    .ok_or_else(|| RegistryError::NotFound(id.clone()))?;
-                let target = state
-                    .files
-                    .get(id)
-                    .cloned()
-                    .ok_or_else(|| RegistryError::NotFound(id.clone()))?;
-                actions_to_update.push((action, target));
+        let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
+        let mut changed = Vec::new();
+        let mut seen = HashSet::new();
+        for (index, id) in ordered_ids.iter().enumerate() {
+            if state.duplicate_ids.contains(id) || !seen.insert(id) {
+                return Err(RegistryError::DuplicateId(id.clone()));
+            }
+            let action = state
+                .actions
+                .get(id)
+                .ok_or_else(|| RegistryError::NotFound(id.clone()))?;
+            if action.sort_order != Some(index as i32) {
+                let mut next = action.clone();
+                next.sort_order = Some(index as i32);
+                changed.push(next);
             }
         }
-
-        for (index, (mut action, target)) in actions_to_update.into_iter().enumerate() {
-            action.sort_order = Some(index as i32);
-            self.write_action_file(&action, Some(&target), None)?;
+        if changed.is_empty() {
+            return Ok(());
         }
-        self.refresh_locked()?;
-        Ok(())
+        self.publish_manifests_locked(&changed, state)
     }
 
     pub fn take_reload_errors(&self) -> Vec<String> {
@@ -569,49 +567,68 @@ fn create_watcher(
     on_reload: impl Fn() + Send + 'static,
 ) -> Result<RecommendedWatcher, RegistryError> {
     let directory = directory.to_path_buf();
+    // A rename can generate several events. Keep one wake-up for each burst,
+    // including events received while a scan is already in progress.
+    let (wake, events) = std::sync::mpsc::sync_channel::<Result<(), String>>(1);
+    std::thread::Builder::new()
+        .name("action-reload".into())
+        .spawn(move || {
+            while let Ok(event) = events.recv() {
+                std::thread::sleep(std::time::Duration::from_millis(40));
+                let (Some(state), Some(operation_lock)) =
+                    (state.upgrade(), operation_lock.upgrade())
+                else {
+                    break;
+                };
+                let Ok(guard) = operation_lock.lock() else {
+                    break;
+                };
+                let error = event
+                    .err()
+                    .or_else(|| events.try_recv().ok().and_then(Result::err));
+                let reload = scan_directory(&directory);
+                let updated = state.write().is_ok_and(|mut current_state| match reload {
+                    Ok(next_state) => {
+                        *current_state = next_state;
+                        if let Some(error) = error {
+                            append_reload_error(&mut current_state.watcher_errors, error);
+                        }
+                        true
+                    }
+                    Err(error) => {
+                        append_reload_error(&mut current_state.watcher_errors, error.to_string())
+                    }
+                });
+                drop(guard);
+                if updated {
+                    on_reload();
+                }
+            }
+        })?;
     RecommendedWatcher::new(
         move |event: notify::Result<notify::Event>| {
-            let Some(state) = state.upgrade() else {
-                return;
-            };
-            let Some(operation_lock) = operation_lock.upgrade() else {
-                return;
-            };
-            let Ok(guard) = operation_lock.lock() else {
-                return;
-            };
-
-            let reload = match event {
-                Ok(event) => {
-                    if let EventKind::Access(access) = event.kind {
-                        if access != AccessKind::Close(AccessMode::Write) {
-                            return;
-                        }
-                    }
-                    if !event.paths.is_empty()
-                        && !event.paths.iter().any(|path| {
-                            path.extension()
-                                .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
-                        })
-                    {
+            if let Ok(event) = &event {
+                if let EventKind::Access(access) = event.kind {
+                    if access != AccessKind::Close(AccessMode::Write) {
                         return;
                     }
-                    scan_directory(&directory)
                 }
-                Err(error) => Err(RegistryError::Watcher(error.to_string())),
-            };
-            let updated = state.write().is_ok_and(|mut current_state| match reload {
-                Ok(next_state) => {
-                    *current_state = next_state;
-                    true
+                if !event.paths.is_empty()
+                    && !event.paths.iter().any(|path| {
+                        path.extension()
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+                    })
+                {
+                    return;
+                }
+            }
+            match event {
+                Ok(_) => {
+                    let _ = wake.try_send(Ok(()));
                 }
                 Err(error) => {
-                    append_reload_error(&mut current_state.watcher_errors, error.to_string())
+                    let _ = wake.send(Err(error.to_string()));
                 }
-            });
-            drop(guard);
-            if updated {
-                on_reload();
             }
         },
         Config::default(),

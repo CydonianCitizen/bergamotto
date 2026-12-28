@@ -75,3 +75,10 @@ test('label boxes fit each wedge from one slice through a full page', () => {
 test('the active slice displays its full name above the wheel', () => {
   assert.match(renderWheel(undefined, 2), /class="wheel-action-name" dir="auto">Copy SHA-256 checksums<\/div>/);
 });
+
+test('custom colors use the same normalized hex for paint and contrast', () => {
+  assert.equal(renderWheel('navy'), renderWheel(undefined));
+  assert.equal(renderWheel('navy', null), renderWheel(undefined, null));
+  assert.match(renderWheel('008'), /fill:#000088/);
+  assert.match(renderWheel('#008'), /color:#f4faf0/);
+});

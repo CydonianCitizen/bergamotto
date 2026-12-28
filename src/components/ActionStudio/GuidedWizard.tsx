@@ -10,8 +10,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { ActionDescriptor, Cardinality, OutputMode } from '../../types/actions';
-import { Arguments, Extensions, Field, PipelineSteps } from './Fields';
+import type { ActionDescriptor, Cardinality } from '../../types/actions';
+import { Arguments, Extensions, Field, OutputFields, ScriptFields, PipelineSteps } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
 import { CommandPreview, VariablePills } from './CommandPills';
 
@@ -100,13 +100,14 @@ export const RECIPE_TEMPLATES: {
     accentColor: '#ec4899',
     create: () => ({
       label: 'Upload to Webhook',
+      enabled: false,
       icon: 'cloud-upload',
       accentColor: '#ec4899',
       matching: { extensions: ['*'], cardinality: 'batch' },
       executor: {
         type: 'webhook',
         method: 'POST',
-        url: 'https://httpbin.org/post',
+        url: '',
         fileFieldName: 'file',
         timeoutSeconds: 60,
       },
@@ -156,6 +157,7 @@ export const RECIPE_TEMPLATES: {
 
 export function GuidedWizard({
   action,
+  hasCustomWork,
   actions = [],
   update,
   canSave = false,
@@ -165,6 +167,7 @@ export function GuidedWizard({
   onEditStep,
 }: {
   action: ActionDescriptor;
+  hasCustomWork: boolean;
   actions?: ActionDescriptor[];
   update: (next: ActionDescriptor) => void;
   canSave?: boolean;
@@ -179,11 +182,6 @@ export function GuidedWizard({
   function applyRecipe(recipeId: string, confirmed = false) {
     const recipe = RECIPE_TEMPLATES.find(r => r.id === recipeId);
     if (!recipe) return;
-    const hasCustomWork = Boolean(
-      action.label.trim()
-      && action.label !== 'New action'
-      && !RECIPE_TEMPLATES.some(t => t.create().label === action.label),
-    );
     if (!confirmed && hasCustomWork) {
       setPendingRecipe(recipeId);
       return;
@@ -298,7 +296,7 @@ export function GuidedWizard({
 
             {pendingRecipe && (
               <div className="editor-alert" role="alert">
-                <span>Applying this recipe will replace the current label, matching rules, and command.</span>
+                <span>Applying this recipe will replace the label, appearance, matching rules, command and output settings.</span>
                 <button type="button" className="button secondary sm" onClick={() => setPendingRecipe(null)}>
                   Keep mine
                 </button>
@@ -443,33 +441,7 @@ export function GuidedWizard({
 
             {action.executor.type === 'script' && (
               <div className="wizard-form-box">
-                <Field label="Interpreter">
-                  <input
-                    type="text"
-                    className="mono"
-                    value={action.executor.interpreter}
-                    onChange={e =>
-                      update({
-                        ...action,
-                        executor: { ...action.executor, interpreter: e.target.value } as typeof action.executor,
-                      })
-                    }
-                  />
-                </Field>
-                <Field label="Script Body">
-                  <textarea
-                    rows={6}
-                    className="mono"
-                    spellCheck={false}
-                    value={action.executor.scriptBody ?? ''}
-                    onChange={e =>
-                      update({
-                        ...action,
-                        executor: { ...action.executor, scriptBody: e.target.value } as typeof action.executor,
-                      })
-                    }
-                  />
-                </Field>
+                <ScriptFields executor={action.executor} changeExecutor={executor => update({ ...action, executor })} />
               </div>
             )}
 
@@ -489,9 +461,10 @@ export function GuidedWizard({
                       }
                     />
                   </Field>
-                  <Field label="Webhook URL">
+                  <Field label="Webhook URL" hint="Selected files will be sent to this URL when enabled.">
                     <input
                       type="url"
+                      placeholder="https://your-server.example/upload"
                       value={action.executor.url}
                       onChange={e =>
                         update({
@@ -521,53 +494,7 @@ export function GuidedWizard({
             })()}
 
             <div className="wizard-form-box">
-              <Field label="Output Destination">
-                <select
-                  value={action.output.mode}
-                  onChange={e =>
-                    update({
-                      ...action,
-                      output: { ...action.output, mode: e.target.value as OutputMode },
-                    })
-                  }
-                >
-                  <option value="none">None (just execute)</option>
-                  <option value="file">File (save output beside input)</option>
-                  <option value="clipboard">Clipboard (copy result text)</option>
-                  <option value="stdout">Standard Output (logs only)</option>
-                </select>
-              </Field>
-
-              {action.output.mode === 'file' && (
-                <div className="field-grid">
-                  <Field label="Output Extension">
-                    <input
-                      type="text"
-                      placeholder="e.g. mp4"
-                      value={action.output.extension ?? ''}
-                      onChange={e =>
-                        update({
-                          ...action,
-                          output: { ...action.output, extension: e.target.value.trim() || undefined },
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Filename Suffix">
-                    <input
-                      type="text"
-                      placeholder="e.g. -converted"
-                      value={action.output.suffix ?? ''}
-                      onChange={e =>
-                        update({
-                          ...action,
-                          output: { ...action.output, suffix: e.target.value || undefined },
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-              )}
+              <OutputFields action={action} update={update} />
             </div>
 
             <CommandPreview action={action} />

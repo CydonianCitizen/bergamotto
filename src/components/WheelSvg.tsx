@@ -1,3 +1,4 @@
+import { accentHex } from './accent';
 import { useMemo, useState, type PointerEvent } from 'react';
 import type { ActionDescriptor } from '../types/actions';
 import { ActionIcon } from './ActionIcon';
@@ -12,13 +13,9 @@ function luminance(hex: string) {
 }
 
 function contrastInk(color: string) {
-  const hex = color.trim().replace(/^#/, '');
   const dark = '#17281a';
   const light = '#f4faf0';
-  if (!/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(hex)) return dark;
-
-  const full = hex.length === 3 ? hex.replace(/./g, c => c + c) : hex;
-  const background = luminance(full) + 0.05;
+  const background = luminance(color.slice(1)) + 0.05;
   if (background / (luminance(dark.slice(1)) + 0.05) >= 4.5) return dark;
   if ((luminance(light.slice(1)) + 0.05) / background >= 4.5) return light;
   return background / 0.05 >= 1.05 / background ? '#000000' : '#ffffff';
@@ -76,11 +73,12 @@ export function WheelSvg({
         const { path, icon: [x, y], labelBox } = shapes[index];
         const isSelected = selectedId !== undefined && action.id === selectedId;
         const active = index === activeIndex || isSelected || action === focused;
-        const ink = active && action.accentColor ? contrastInk(action.accentColor) : undefined;
-        const pathStyle = active && action.accentColor
-          ? { fill: action.accentColor }
-          : action.accentColor
-          ? { stroke: action.accentColor, strokeWidth }
+        const accent = accentHex(action.accentColor);
+        const ink = active && accent ? contrastInk(accent) : undefined;
+        const pathStyle = active && accent
+          ? { fill: accent }
+          : accent
+          ? { stroke: accent, strokeWidth }
           : undefined;
         const label = action.label || 'Action';
         return (

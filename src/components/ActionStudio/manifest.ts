@@ -3,14 +3,13 @@ import type { ActionDescriptor, ExecutorConfig, Platform } from '../../types/act
 
 export function validateManifest(value: unknown) {
   if (checkManifest(value)) return [];
-  const type = (value as Partial<ActionDescriptor> | null)?.executor?.type;
-  const errors = checkManifest.errors ?? [];
-  const relevant = errors.filter(error => {
-    if (error.schemaPath === '#/properties/executor/oneOf' && type && type in executors) return false;
-    const definition = error.schemaPath.match(/^#\/definitions\/(process|script|webhook|pipeline)\//)?.[1];
-    return !definition || !type || definition === type;
-  });
-  return [...new Set((relevant.length ? relevant : errors).map(error => {
+  return [...new Set((checkManifest.errors ?? []).map(error => {
+    if (error.instancePath === '/executor/url') {
+      return 'executor.url: Enter a valid HTTP or HTTPS webhook URL.';
+    }
+    if (error.instancePath === '/executor' && error.keyword === 'oneOf') {
+      return 'Choose either a script body or a script path.';
+    }
     const field = error.instancePath.replaceAll('/', '.').slice(1) || 'Manifest';
     const detail = error.keyword === 'additionalProperties'
       ? `Unexpected field "${String(error.params.additionalProperty)}"`

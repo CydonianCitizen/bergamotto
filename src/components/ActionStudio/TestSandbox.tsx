@@ -75,9 +75,10 @@ export function TestSandbox({
     startTime.current = performance.now();
 
     try {
-      // Ask again: the status passed in can predate the save. Webhooks and pipelines have none.
-      const status = (await ipc.checkActionDependencies())[action.id];
-      if (status?.source === 'missing') {
+      // Ask again after saving, including tools required by pipeline steps.
+      const deps = await ipc.checkActionDependencies(action.id);
+      const status = Object.values(deps).find(dep => dep.source === 'missing');
+      if (status) {
         setRunning(false);
         setConsentTool(status.tool);
         return;

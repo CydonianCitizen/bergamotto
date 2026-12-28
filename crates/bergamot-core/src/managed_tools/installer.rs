@@ -64,6 +64,36 @@ pub async fn install_tool<F>(
 where
     F: Fn(u64, Option<u64>) + Send + Sync + 'static,
 {
+    install_tool_with_stages(
+        manifest,
+        tool_name,
+        tools_base_dir,
+        on_progress,
+        |_| {},
+        cancel,
+    )
+    .await
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum InstallStage {
+    Downloading,
+    Extracting,
+    Verifying,
+}
+
+pub async fn install_tool_with_stages<F>(
+    manifest: &ManagedToolsManifest,
+    tool_name: &str,
+    tools_base_dir: &Path,
+    on_progress: F,
+    on_stage: impl Fn(InstallStage) + Send + Sync,
+    cancel: &CancellationToken,
+) -> Result<InstallOutcome, InstallError>
+where
+    F: Fn(u64, Option<u64>) + Send + Sync + 'static,
+{
     let tool_def: &ToolDefinition = manifest
         .tools
         .get(tool_name)
@@ -83,6 +113,7 @@ where
     let target_binary = target_dir.join(&asset.binary_path);
 
     if target_binary.exists() {
+        on_stage(InstallStage::Verifying);
         match verifier::verify_tool(tool_name, &target_binary, &tool_def.verification, cancel).await
         {
             Ok(metadata) => {
@@ -103,6 +134,7 @@ where
     let tmp_extract = staging.path().join("extract");
 
     // 1. Download
+    on_stage(InstallStage::Downloading);
     download::download_file(
         &asset.url,
         &asset.sha256,
@@ -118,6 +150,7 @@ where
     }
 
     // 2. Extract
+    on_stage(InstallStage::Extracting);
     extractor::extract_archive(
         &tmp_archive,
         asset.archive_format,
@@ -135,6 +168,7 @@ where
     }
 
     // 3. Verify
+    on_stage(InstallStage::Verifying);
     let candidate_binary = tmp_extract.join(&asset.binary_path);
     if !candidate_binary.exists() {
         return Err(InstallError::BinaryNotFound(candidate_binary));

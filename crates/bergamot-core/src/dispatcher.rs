@@ -141,11 +141,9 @@ impl Dispatcher {
                             return Err(ExecutionError::Cancelled);
                         }
                         let mut current_files = job.to_vec();
-                        let mut last_stdout = Vec::new();
-                        let mut last_clipboard = None;
                         let mut last_output_files = Vec::new();
 
-                        for step_id in steps {
+                        for (index, step_id) in steps.iter().enumerate() {
                             let (step_tx, _) = mpsc::channel(1);
                             let step_invocation = ActionInvocation {
                                 action_id: step_id.clone(),
@@ -157,38 +155,32 @@ impl Dispatcher {
                             let step_res = self
                                 .dispatch_inner(&step_invocation, step_tx, cancel, visited)
                                 .await?;
-                            let retained_bytes = result
-                                .stderr
-                                .len()
-                                .saturating_add(step_res.stderr.len())
-                                .saturating_add(if retain_stdout {
-                                    text_output.len().saturating_add(step_res.stdout.len())
-                                } else {
-                                    0
-                                });
-                            if retained_bytes > MAX_AGGREGATE_OUTPUT_BYTES as usize {
-                                return Err(ExecutionError::OutputLimit {
-                                    stream: "action output",
-                                    limit: MAX_AGGREGATE_OUTPUT_BYTES,
-                                });
-                            }
+                            let text = if retain_stdout && index + 1 == steps.len() {
+                                step_res
+                                    .clipboard
+                                    .map(String::into_bytes)
+                                    .unwrap_or(step_res.stdout)
+                            } else {
+                                Vec::new()
+                            };
+                            check_output_size(
+                                result.stderr.len() + step_res.stderr.len(),
+                                text_output.len() + text.len(),
+                            )?;
                             result.stderr.extend(step_res.stderr);
-                            last_stdout = step_res.stdout;
-                            last_clipboard = step_res.clipboard;
+                            text_output.extend(text);
                             if !step_res.output_files.is_empty() {
                                 current_files = step_res.output_files.clone();
                                 last_output_files = step_res.output_files;
                             }
                         }
 
-                        result.output_files.extend(last_output_files);
-                        if retain_stdout {
-                            if !last_stdout.is_empty() {
-                                text_output.extend(last_stdout);
-                            } else if let Some(clip) = last_clipboard {
-                                text_output.extend(clip.into_bytes());
-                            }
+                        if action.output.mode == OutputMode::File && last_output_files.is_empty() {
+                            return Err(ExecutionError::InvalidConfig(
+                                "Pipeline expected a file, but no step produced one".into(),
+                            ));
                         }
+                        result.output_files.extend(last_output_files);
                         result.completed += 1;
                         report_progress(&progress, &result, total, cancel).await;
                     }
@@ -252,21 +244,15 @@ impl Dispatcher {
                     if cancel.is_cancelled() {
                         return Err(ExecutionError::Cancelled);
                     }
-                    let retained_output_bytes = result
-                        .stderr
-                        .len()
-                        .saturating_add(output.stderr.len())
-                        .saturating_add(if retain_stdout {
-                            text_output.len().saturating_add(output.stdout.len())
-                        } else {
-                            0
-                        });
-                    if retained_output_bytes > MAX_AGGREGATE_OUTPUT_BYTES as usize {
-                        return Err(ExecutionError::OutputLimit {
-                            stream: "action output",
-                            limit: MAX_AGGREGATE_OUTPUT_BYTES,
-                        });
-                    }
+                    check_output_size(
+                        result.stderr.len() + output.stderr.len(),
+                        text_output.len()
+                            + if retain_stdout {
+                                output.stdout.len()
+                            } else {
+                                0
+                            },
+                    )?;
 
                     if let Some(staged) = staged {
                         if cancel.is_cancelled() {
@@ -286,13 +272,25 @@ impl Dispatcher {
             match action.output.mode {
                 OutputMode::Stdout => result.stdout = text_output,
                 OutputMode::Clipboard => {
-                    result.clipboard = Some(String::from_utf8_lossy(&text_output).into_owned());
+                    let text = String::from_utf8_lossy(&text_output);
+                    check_output_size(result.stderr.len(), text.len())?;
+                    result.clipboard = Some(text.into_owned());
                 }
                 _ => {}
             }
             Ok(result)
         })
     }
+}
+
+fn check_output_size(stderr: usize, text: usize) -> Result<(), ExecutionError> {
+    if stderr.saturating_add(text) > MAX_AGGREGATE_OUTPUT_BYTES as usize {
+        return Err(ExecutionError::OutputLimit {
+            stream: "action output",
+            limit: MAX_AGGREGATE_OUTPUT_BYTES,
+        });
+    }
+    Ok(())
 }
 
 async fn report_progress(

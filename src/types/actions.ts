@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.0.4-alpha';
+export const APP_VERSION = '0.0.5-alpha';
 
 export type Platform = 'macos' | 'windows' | 'linux';
 export type ModifierKey = 'Shift' | 'Ctrl' | 'Alt' | 'Alt+Shift' | 'Ctrl+Shift' | 'Ctrl+Alt';
@@ -48,13 +48,14 @@ export interface ToolDownloadProgress {
   tool: string;
   downloadedBytes: number;
   totalBytes: number | null;
-  stage: 'downloading' | 'extracting' | 'verifying' | 'completed' | 'failed';
+  stage: 'downloading' | 'extracting' | 'verifying';
 }
 
 export type PackCollision = 'reject' | 'overwrite' | 'duplicate';
 export interface PackPreview {
   count: number;
   collisions: string[];
+  revision: string;
 }
 export type Cardinality = 'single' | 'each' | 'batch';
 export type OutputMode = 'none' | 'file' | 'clipboard' | 'stdout';

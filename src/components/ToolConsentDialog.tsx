@@ -30,7 +30,7 @@ export default function ToolConsentDialog({
     let alive = true;
 
     void ipc
-      .getManagedToolsStatus()
+      .getManagedToolsStatus(toolId)
       .then(tools => {
         if (!alive) return;
         const found = tools.find(t => t.id === toolId);
@@ -154,14 +154,14 @@ export default function ToolConsentDialog({
         ) : !toolInfo ? (
           <div className="consent-error">
             <AlertCircle size={18} />
-            <span>Unknown tool "{toolId}".</span>
+            <span>{error || `Install "${toolId}" manually or configure its path in Settings.`}</span>
           </div>
         ) : (
           <>
             <div className="consent-meta-grid">
               <div className="meta-card">
-                <span className="meta-label">Version</span>
-                <span className="meta-value">{toolInfo.version ?? 'Latest stable'}</span>
+                <span className="meta-label">Download version</span>
+                <span className="meta-value">{toolInfo.version ?? 'Unavailable'}</span>
               </div>
               <div className="meta-card">
                 <span className="meta-label">Download Size</span>
@@ -236,20 +236,20 @@ export default function ToolConsentDialog({
                       ? 'Extracting archive…'
                       : progress?.stage === 'verifying'
                       ? 'Verifying installation…'
-                      : 'Downloading…'}
+                      : progress ? 'Downloading…' : 'Preparing…'}
                   </span>
-                  <span className="size-label">
-                    {progress ? formatBytes(progress.downloadedBytes) : '0 B'}
-                    {progress?.totalBytes ? ` / ${formatBytes(progress.totalBytes)}` : ''}
+                  {progress?.stage === 'downloading' && <span className="size-label">
+                    {formatBytes(progress.downloadedBytes)}
+                    {progress.totalBytes ? ` / ${formatBytes(progress.totalBytes)}` : ''}
                     {percent !== null ? ` (${percent}%)` : ''}
-                  </span>
+                  </span>}
                 </div>
-                <div className="progress-bar-track">
+                {progress?.stage === 'downloading' && percent !== null && <div className="progress-bar-track">
                   <div
                     className="progress-bar-fill"
-                    style={{ width: `${percent ?? (!progress || progress.stage === 'downloading' ? 30 : 80)}%` }}
+                    style={{ width: `${percent}%` }}
                   />
-                </div>
+                </div>}
               </div>
             )}
 

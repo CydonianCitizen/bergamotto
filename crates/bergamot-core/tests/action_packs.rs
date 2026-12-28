@@ -88,3 +88,57 @@ fn filesystem_conflict_prevents_partial_import() {
         .join(format!("action-{}.json", action.id))
         .exists());
 }
+
+#[test]
+fn keep_both_remaps_internal_steps_even_if_pipeline_comes_first() {
+    use bergamot_core::ExecutorConfig;
+    let temp = tempdir().unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let step = registry.import_action(ACTION).unwrap();
+    let mut pipe = step.clone();
+    pipe.id = "test.chain".into();
+    pipe.executor = ExecutorConfig::Pipeline {
+        steps: vec![step.id.clone(), "external".into(), step.id.clone()],
+        timeout_seconds: 10,
+    };
+    let document = serde_json::to_string(&[&pipe, &step]).unwrap();
+    let preview = registry.preview_pack(&document).unwrap();
+    let result = registry
+        .import_previewed_pack(&document, PackCollision::Duplicate, &preview.revision)
+        .unwrap();
+    assert_ne!(result[1].id, step.id);
+    let ExecutorConfig::Pipeline { steps, .. } = registry.get_action(&pipe.id).unwrap().executor
+    else {
+        panic!()
+    };
+    assert_eq!(
+        steps,
+        [result[1].id.as_str(), "external", result[1].id.as_str()]
+    );
+}
+
+#[test]
+fn overwrite_rejects_new_and_changed_conflicts_since_preview() {
+    let temp = tempdir().unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let mut first = registry.import_action(ACTION).unwrap();
+    let mut second = first.clone();
+    second.id = "second".into();
+    let doc = serde_json::to_string(&[&first, &second]).unwrap();
+    let preview = registry.preview_pack(&doc).unwrap();
+    second.label = "new local action".into();
+    registry.save_action(&second).unwrap();
+    assert!(matches!(
+        registry.import_previewed_pack(&doc, PackCollision::Overwrite, &preview.revision),
+        Err(RegistryError::StalePreview)
+    ));
+    let preview = registry.preview_pack(&doc).unwrap();
+    first.label = "edited".into();
+    registry.save_action(&first).unwrap();
+    assert!(matches!(
+        registry.import_previewed_pack(&doc, PackCollision::Overwrite, &preview.revision),
+        Err(RegistryError::StalePreview)
+    ));
+    assert_eq!(registry.get_action(&first.id), Some(first));
+    assert_eq!(registry.get_action(&second.id), Some(second));
+}

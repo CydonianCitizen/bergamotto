@@ -408,7 +408,7 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
             &app.state::<std::sync::Arc<bergamot_core::SettingsStore>>()
                 .snapshot(),
         ),
-        true,
+        crate::global_drag::global_drag_supported(),
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, "quit", "Quit Bergamotto", true, None::<&str>)?;

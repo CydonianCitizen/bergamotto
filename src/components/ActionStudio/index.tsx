@@ -1,3 +1,4 @@
+import { accentHex } from '../accent';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
@@ -26,6 +27,7 @@ import { APP_VERSION, type ActionDescriptor, type AppSettings, type ToolStatus }
 import { ActionIcon } from '../ActionIcon';
 import { JobDialog } from '../ProgressHud';
 import ActionPacks from './ActionPacks';
+import { fileDestination } from './output';
 import { GuidedWizard } from './GuidedWizard';
 import { formatManifest, inspectManifest, newAction, validateManifest } from './manifest';
 import SettingsPanel from './SettingsPanel';
@@ -61,6 +63,8 @@ export default function ActionStudio() {
   const unsavedDialog = useRef<HTMLDialogElement>(null);
   const moreMenuRef = useRef<HTMLDetailsElement>(null);
   const listRevision = useRef(0);
+  const blankDraft = useRef('');
+  const [dragSupported, setDragSupported] = useState<boolean>();
   const initialized = useRef(false);
   const scrollArea = useRef<HTMLDivElement>(null);
   const savedId = saved?.id;
@@ -69,7 +73,7 @@ export default function ActionStudio() {
   const candidate = json ? json.action : draft;
   const issues = json ? json.issues : draft ? validateManifest(draft) : [];
   const idChanged = Boolean(candidate && savedId && candidate.id !== savedId);
-  const dirty = !!draft && (!saved || (tab === 'json' ? raw !== formatManifest(saved) : formatManifest(draft) !== formatManifest(saved)));
+  const dirty = !!draft && (!!fieldError || !saved || (tab === 'json' ? raw !== formatManifest(saved) : formatManifest(draft) !== formatManifest(saved)));
   const conflict = Boolean(saved && (!current || formatManifest(current) !== formatManifest(saved)));
   const canShowVisual = !!json?.action || (!!draft && raw === formatManifest(draft));
 
@@ -89,6 +93,7 @@ export default function ActionStudio() {
 
   function selectNow(action: ActionDescriptor, existing = true) {
     initialized.current = true;
+    blankDraft.current = existing ? '' : formatManifest(action);
     setSaved(existing ? action : null);
     setDraft(action);
     setRaw(formatManifest(action));
@@ -112,6 +117,9 @@ export default function ActionStudio() {
   useEffect(() => {
     let alive = true;
     let changed = false;
+    void ipc.globalDragSupported().then(supported => {
+      if (alive) setDragSupported(supported);
+    }).catch(report);
     const hook = listen<AppSettings>('settings:changed', ({ payload }) => {
       changed = true;
       if (alive) setSettings(payload);
@@ -178,7 +186,13 @@ export default function ActionStudio() {
     else if (unsavedDialog.current?.open) unsavedDialog.current.close();
   }, [pendingSelect]);
 
+  function editDraft(action: ActionDescriptor) {
+    setNotice(null);
+    setDraft(action);
+  }
+
   function changeTab(next: Tab) {
+    if (next === tab || fieldError) return;
     if (next === 'json' && draft) {
       setRaw(formatManifest(draft));
     } else if ((next === 'visual' || next === 'guided') && tab === 'json' && json?.action) {
@@ -222,9 +236,9 @@ export default function ActionStudio() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (showJobs) return;
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
-        if (!dirty || busy || issues.length || idChanged || conflict || fieldError || !candidate) return;
+        if (viewMode !== 'editor' || !dirty || busy || issues.length || idChanged || conflict || fieldError || !candidate) return;
         event.preventDefault();
         void task(save);
       } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'n') {
@@ -276,6 +290,7 @@ export default function ActionStudio() {
     const remaining = await refresh();
     if (remaining[0]) selectNow(remaining[0]);
     else {
+      setFieldError('');
       setDraft(null);
       setSaved(null);
     }
@@ -296,12 +311,14 @@ export default function ActionStudio() {
   const enabled = actions.filter(action => action.enabled).length;
   const blocked = issues.length > 0 || Boolean(fieldError) || idChanged || conflict;
   const visibleAction = candidate ?? draft;
+  const destination = visibleAction && fileDestination(visibleAction);
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const extensionQuery = normalizedQuery.replace(/^\./, '');
   const filteredActions = normalizedQuery
     ? actions.filter(action =>
         action.label.toLowerCase().includes(normalizedQuery)
         || action.id.toLowerCase().includes(normalizedQuery)
-        || action.matching.extensions.some(ext => ext.toLowerCase().includes(normalizedQuery)),
+        || (extensionQuery && action.matching.extensions.some(ext => ext.toLowerCase().includes(extensionQuery))),
       )
     : actions;
 
@@ -318,6 +335,8 @@ export default function ActionStudio() {
             className={`button ${viewMode === 'wheel' ? 'accent' : 'secondary'}`}
             type="button"
             aria-label={viewMode === 'wheel' ? 'Action Editor' : 'Wheel Customizer'}
+            disabled={!!fieldError}
+            title={fieldError || undefined}
             onClick={() => setViewMode(v => v === 'wheel' ? 'editor' : 'wheel')}
           >
             <Aperture size={16} />
@@ -328,11 +347,13 @@ export default function ActionStudio() {
             type="button"
             role="switch"
             aria-label={`${settings?.modifierKey ?? 'Shift'}+Drag Trigger`}
-            aria-checked={settings?.globalHookEnabled ?? false}
-            disabled={!settings}
+            aria-checked={!!dragSupported && !!settings?.globalHookEnabled}
+            title={dragSupported === false ? 'Global drag is unavailable on Wayland. Drop files into Studio instead.' : undefined}
+            disabled={!settings || !dragSupported}
             onClick={() => void ipc.toggleGlobalDrag().catch(report)}
           >
-            {settings?.modifierKey ?? 'Shift'}+Drag: {settings ? (settings.globalHookEnabled ? 'On' : 'Off') : '…'}
+            {dragSupported === false ? 'Drag unavailable on Wayland'
+              : `${settings?.modifierKey ?? 'Shift'}+Drag: ${settings && dragSupported ? (settings.globalHookEnabled ? 'On' : 'Off') : '…'}`}
           </button>
           <button
             className="button secondary"
@@ -455,7 +476,7 @@ export default function ActionStudio() {
                 >
                   <span
                     className="list-icon"
-                    style={action.accentColor ? { borderLeft: `3px solid ${action.accentColor}` } : undefined}
+                    style={accentHex(action.accentColor) ? { borderLeft: `3px solid ${accentHex(action.accentColor)}` } : undefined}
                   >
                     <ActionIcon icon={action.icon} type={action.executor.type} />
                   </span>
@@ -476,7 +497,7 @@ export default function ActionStudio() {
                   <span className={`enabled-dot ${action.enabled ? 'on' : ''}`} aria-label={action.enabled ? 'Enabled' : 'Disabled'} />
                 </button>
               ))}
-              {!filteredActions.length && !draft && (
+              {!filteredActions.length && (!draft || normalizedQuery) && (
                 <p className="sidebar-empty">
                   {loading ? 'Loading actions…' : normalizedQuery ? 'No matching actions' : 'No saved actions'}
                 </p>
@@ -493,11 +514,15 @@ export default function ActionStudio() {
               <div className="editor-heading">
                 <div>
                   <h1>{visibleAction?.label?.trim() || (draft ? 'New action' : 'Action Studio')}</h1>
-                  <p>
-                    {visibleAction
-                      ? `Action Studio · ${visibleAction.executor.type}${visibleAction.description ? ` — ${visibleAction.description}` : ''}`
-                      : 'Configure the actions on your radial wheel.'}
-                  </p>
+                  {destination?.overwrite ? (
+                    <p className="overwrite-warning">This action replaces {destination.original}.</p>
+                  ) : (
+                    <p>
+                      {visibleAction
+                        ? `Action Studio · ${visibleAction.executor.type}${visibleAction.description ? ` — ${visibleAction.description}` : ''}`
+                        : 'Configure the actions on your radial wheel.'}
+                    </p>
+                  )}
                 </div>
                 {visibleAction && (
                   <button
@@ -522,8 +547,8 @@ export default function ActionStudio() {
                       type="button"
                       className={tab === 'guided' ? 'selected' : ''}
                       aria-pressed={tab === 'guided'}
-                      disabled={busy || (tab === 'json' && !canShowVisual)}
-                      title={tab === 'json' && !canShowVisual ? 'Fix JSON syntax or validation issues before switching' : undefined}
+                      disabled={busy || !!fieldError || (tab === 'json' && !canShowVisual)}
+                      title={fieldError || (tab === 'json' && !canShowVisual ? 'Fix JSON syntax or validation issues before switching' : undefined)}
                       onClick={() => changeTab('guided')}
                     >
                       <Sparkles size={15} /> Guided Mode
@@ -532,8 +557,8 @@ export default function ActionStudio() {
                       type="button"
                       className={tab === 'visual' ? 'selected' : ''}
                       aria-pressed={tab === 'visual'}
-                      disabled={busy || (tab === 'json' && !canShowVisual)}
-                      title={tab === 'json' && !canShowVisual ? 'Fix JSON syntax or validation issues before switching' : undefined}
+                      disabled={busy || !!fieldError || (tab === 'json' && !canShowVisual)}
+                      title={fieldError || (tab === 'json' && !canShowVisual ? 'Fix JSON syntax or validation issues before switching' : undefined)}
                       onClick={() => changeTab('visual')}
                     >
                       <SlidersHorizontal size={15} /> Advanced Form
@@ -590,9 +615,11 @@ export default function ActionStudio() {
                 tab === 'guided' ? (
                   <fieldset className="editor-form" disabled={busy}>
                     <GuidedWizard
+                      key={editorVersion}
+                      hasCustomWork={!!saved || formatManifest(draft) !== blankDraft.current}
                       action={draft}
                       actions={actions}
-                      update={setDraft}
+                      update={editDraft}
                       canSave={dirty && !blocked}
                       issues={issues}
                       busy={busy}
@@ -609,8 +636,9 @@ export default function ActionStudio() {
                       isNew={!saved}
                       isDirty={dirty}
                       canSave={dirty && !blocked}
+                      fieldError={fieldError}
                       onFieldError={setFieldError}
-                      update={setDraft}
+                      update={editDraft}
                       onSave={async () => Boolean(await task(save))}
                       onEditStep={action => select(action)}
                       onDependenciesRefresh={refreshDependencies}
@@ -626,7 +654,7 @@ export default function ActionStudio() {
                         spellCheck={false}
                         disabled={busy}
                         value={raw}
-                        onChange={event => setRaw(event.target.value)}
+                        onChange={event => { setNotice(null); setRaw(event.target.value); }}
                       />
                     </label>
                     <div aria-live="polite" className={`schema-status ${blocked ? 'invalid' : ''}`}>
@@ -655,9 +683,9 @@ export default function ActionStudio() {
               <div className="footer-left">
                 <span className="version-badge">v{APP_VERSION}</span>
                 <div className={`save-status ${notice?.error || (dirty && blocked) ? 'invalid' : ''}`} aria-live="polite">
-                  {notice
-                    ? notice.message
-                    : fieldError || (dirty && (tab === 'visual' || tab === 'guided') && issues.length ? issues[0] : dirty ? 'Unsaved changes' : draft ? 'All changes saved' : '')}
+                  {notice?.error ? notice.message : fieldError || (dirty
+                    ? issues[0] || 'Unsaved changes'
+                    : notice?.message ?? (draft ? 'All changes saved' : ''))}
                 </div>
               </div>
               {draft && (
@@ -667,7 +695,14 @@ export default function ActionStudio() {
                       type="button"
                       className="button secondary"
                       disabled={busy}
-                      onClick={() => (saved ? select(current ?? saved) : setDraft(null))}
+                      onClick={() => {
+                        if (saved) select(current ?? saved);
+                        else {
+                          setFieldError('');
+                          setDraft(null);
+                          setNotice(null);
+                        }
+                      }}
                     >
                       Discard changes
                     </button>

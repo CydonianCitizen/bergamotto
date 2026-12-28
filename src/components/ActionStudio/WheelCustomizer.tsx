@@ -1,3 +1,4 @@
+import { accentHex } from '../accent';
 import {
   ChevronLeft,
   ChevronRight,
@@ -293,7 +294,7 @@ export function WheelCustomizer({
                     <span className="slice-index-badge">#{index + 1}</span>
                     <span
                       className="slice-color-indicator"
-                      style={{ backgroundColor: action.accentColor ?? '#84cc16' }}
+                      style={{ backgroundColor: accentHex(action.accentColor) ?? '#84cc16' }}
                     />
                     <span className="slice-icon-wrap">
                       <ActionIcon icon={action.icon} type={action.executor.type} size={16} />

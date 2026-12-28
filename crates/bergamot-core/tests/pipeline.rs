@@ -185,3 +185,68 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
         .unwrap_err();
     assert!(matches!(cycle_err, ExecutionError::InvalidConfig(_)));
 }
+
+#[tokio::test]
+async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
+    let temp = tempdir().unwrap();
+    let registry = std::sync::Arc::new(ActionRegistry::open(temp.path()).unwrap());
+    let mut step =
+        ActionRegistry::parse_manifest(include_str!("../../../shared/fixtures/valid-process.json"))
+            .unwrap();
+    step.platforms = vec![test_platform()];
+    step.matching.cardinality = Cardinality::Each;
+    step.output.mode = OutputMode::Clipboard;
+    step.executor = ExecutorConfig::Script {
+        interpreter: "python3".into(),
+        script_body: Some("import sys\nsys.stdout.buffer.write(b'x'*6000000)".into()),
+        script_path: None,
+        timeout_seconds: 30,
+    };
+    registry.save_action(&step).unwrap();
+    let mut pipe = step.clone();
+    pipe.id = "test.pipeline".into();
+    pipe.executor = ExecutorConfig::Pipeline {
+        steps: vec![step.id.clone()],
+        timeout_seconds: 30,
+    };
+    let dispatcher = Dispatcher::new(registry.clone()).unwrap();
+    let input = temp.path().join("input.txt");
+    fs::write(&input, "hello").unwrap();
+    let mut invocation = ActionInvocation {
+        action_id: pipe.id.clone(),
+        context: DragContext {
+            platform: test_platform(),
+            files: vec![input.clone(); 3],
+        },
+    };
+    let cancel = CancellationToken::new();
+    pipe.output.mode = OutputMode::Stdout;
+    registry.save_action(&pipe).unwrap();
+    let output = dispatcher
+        .dispatch(&invocation, mpsc::channel(8).0, &cancel)
+        .await;
+    assert!(
+        matches!(output, Err(ExecutionError::OutputLimit { .. })),
+        "expected aggregate limit"
+    );
+    pipe.output.mode = OutputMode::File;
+    registry.save_action(&pipe).unwrap();
+    invocation.context.files = vec![input];
+    let output = dispatcher
+        .dispatch(&invocation, mpsc::channel(8).0, &cancel)
+        .await;
+    assert!(
+        matches!(output, Err(ExecutionError::InvalidConfig(msg)) if msg.contains("no step produced"))
+    );
+
+    // Replacement characters take three bytes for every invalid byte.
+    if let ExecutorConfig::Script { script_body, .. } = &mut step.executor {
+        *script_body = Some("import sys\nsys.stdout.buffer.write(bytes([255])*6000000)".into());
+    }
+    registry.save_action(&step).unwrap();
+    invocation.action_id = step.id;
+    let output = dispatcher
+        .dispatch(&invocation, mpsc::channel(8).0, &cancel)
+        .await;
+    assert!(matches!(output, Err(ExecutionError::OutputLimit { .. })));
+}

@@ -335,6 +335,7 @@ pub fn run() {
             commands::open_third_party_licenses,
             commands::present_wheel,
             commands::wheel_state,
+            global_drag::global_drag_supported,
             global_drag::toggle_global_drag,
             global_drag::close_drag_wheel,
             global_drag::prepare_wheel_consent,

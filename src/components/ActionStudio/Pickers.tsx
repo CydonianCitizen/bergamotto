@@ -1,3 +1,4 @@
+import { accentHex } from '../accent';
 import { Check, Palette } from 'lucide-react';
 import { useState } from 'react';
 import { AVAILABLE_ICONS, ActionIcon } from '../ActionIcon';
@@ -135,12 +136,13 @@ export function ColorPicker({
           type="color"
           aria-label="Pick custom accent color"
           className="color-native-input"
-          value={value ?? '#84cc16'}
+          value={accentHex(value) ?? '#84cc16'}
           onChange={e => onChange(e.target.value)}
         />
         <input
           type="text"
           aria-label="Accent hex color"
+          aria-invalid={!!value && !accentHex(value)}
           className="color-hex-text mono"
           placeholder="Hex e.g. #84cc16"
           value={value ?? ''}
@@ -150,6 +152,7 @@ export function ColorPicker({
           }}
         />
       </div>
+      {value && !accentHex(value) && <small role="alert">Use #RGB or #RRGGBB. The wheel uses its default color otherwise.</small>}
     </div>
   );
 }

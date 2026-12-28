@@ -117,7 +117,22 @@ pub fn native_modifier(key: ModifierKey) -> os_adapter::ModifierKey {
     }
 }
 
+#[tauri::command]
+pub fn global_drag_supported() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        !os_adapter::is_wayland()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
+}
+
 pub fn menu_label(settings: &AppSettings) -> String {
+    if !global_drag_supported() {
+        return "Global drag unavailable on Wayland".into();
+    }
     let state = if settings.global_hook_enabled {
         "Enabled"
     } else {

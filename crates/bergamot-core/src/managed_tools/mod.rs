@@ -18,14 +18,27 @@ pub use manifest::{
 };
 pub use verifier::{verify_tool, VerificationError, VerifiedToolMetadata};
 
+pub fn canonical_tool_id(program: &str) -> &str {
+    match program {
+        "python" => "python3",
+        "convert" => "magick",
+        other => other,
+    }
+}
+
+#[test]
+fn dependency_aliases_match_managed_tool_ids() {
+    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    for (alias, id) in [("python", "python3"), ("convert", "magick")] {
+        assert_eq!(canonical_tool_id(alias), id);
+        assert!(manifest.tools.contains_key(id));
+    }
+    assert_eq!(canonical_tool_id("custom"), "custom");
+}
+
 pub fn resolve_managed_binary(tools_base_dir: &Path, program: &str) -> Option<PathBuf> {
     let manifest = ManagedToolsManifest::load_embedded().ok()?;
-    let canonical_tool = match program {
-        "ffmpeg" => "ffmpeg",
-        "python" | "python3" => "python3",
-        "magick" | "convert" => "magick",
-        other => other,
-    };
+    let canonical_tool = canonical_tool_id(program);
     let tool_def = manifest.tools.get(canonical_tool)?;
     let platform_key = ManagedToolsManifest::current_platform_key()?;
     let asset = tool_def.platforms.get(platform_key)?;

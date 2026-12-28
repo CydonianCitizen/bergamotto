@@ -1,7 +1,8 @@
+import { fileDestination } from './output';
 import { ArrowDown, ArrowUp, Edit3, Plus, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ActionDescriptor } from '../../types/actions';
+import type { ActionDescriptor, ExecutorConfig, OutputMode } from '../../types/actions';
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
@@ -204,13 +205,13 @@ export function PipelineSteps({
         return (
           <div className="pipeline-step-row" key={`${index}-${stepId}`}>
             <span className="slice-index-badge">#{index + 1}</span>
-            <span className="pipeline-step-label">{label}</span>
+            <span className="pipeline-step-label" title={label}>{label}</span>
             {!target ? (
               <span className="step-badge missing" title="Action manifest not found">Missing</span>
             ) : !target.enabled ? (
               <span className="step-badge disabled" title="Disabled steps cannot execute in pipelines">Disabled</span>
             ) : (
-              <code className="pill-code">{stepId}</code>
+              <code className="pill-code" title={stepId}>{stepId}</code>
             )}
             {target && onEditStep && (
               <button
@@ -246,4 +247,119 @@ export function PipelineSteps({
       <small>Each step runs in order; output files produced by a step feed directly into the next step.</small>
     </fieldset>
   );
+}
+
+type ScriptExecutor = Extract<ExecutorConfig, { type: 'script' }>;
+
+export function ScriptFields({ executor, changeExecutor }: {
+  executor: ScriptExecutor;
+  changeExecutor: (executor: ScriptExecutor) => void;
+}) {
+  return (
+    <>
+      <div className="field-grid">
+        <Field label="Interpreter">
+          <input
+            className="mono"
+            value={executor.interpreter}
+            placeholder="e.g. python3, bash, node"
+            onChange={event => changeExecutor({ ...executor, interpreter: event.target.value })}
+          />
+        </Field>
+        <Field label="Script source">
+          <select
+            value={executor.scriptPath === undefined ? 'inline' : 'path'}
+            onChange={event =>
+              changeExecutor({
+                ...executor,
+                scriptBody: event.target.value === 'inline' ? '' : undefined,
+                scriptPath: event.target.value === 'path' ? '' : undefined,
+              })
+            }
+          >
+            <option value="inline">Inline script</option>
+            <option value="path">Script file</option>
+          </select>
+        </Field>
+      </div>
+      {executor.scriptPath === undefined ? (
+        <Field label="Script body">
+          <textarea
+            className="mono"
+            rows={6}
+            spellCheck={false}
+            value={executor.scriptBody ?? ''}
+            onChange={event => changeExecutor({ ...executor, scriptBody: event.target.value })}
+          />
+        </Field>
+      ) : (
+        <Field label="Script path">
+          <input
+            className="mono"
+            value={executor.scriptPath}
+            onChange={event => changeExecutor({ ...executor, scriptPath: event.target.value })}
+          />
+        </Field>
+      )}
+    </>
+  );
+}
+
+export function OutputFields({ action, update }: {
+  action: ActionDescriptor;
+  update: (action: ActionDescriptor) => void;
+}) {
+  const { output } = action;
+  const pipeline = action.executor.type === 'pipeline';
+  const destination = fileDestination(action);
+  return <>
+    <Field label="Output mode">
+      <select
+        value={output.mode}
+        onChange={event => update({ ...action, output: { ...output, mode: event.target.value as OutputMode, overwriteOriginal: false } })}
+      >
+        <option value="none">{pipeline ? 'Use step outputs' : 'None'}</option>
+        <option value="file">{pipeline ? 'Require file output from steps' : 'File'}</option>
+        <option value="clipboard">Clipboard</option>
+        <option value="stdout">Standard output</option>
+      </select>
+    </Field>
+    {pipeline && output.mode === 'file' && (
+      <small>Steps control filenames and overwriting. At least one step must produce a file.</small>
+    )}
+    {destination && (
+      <>
+        <div className="field-grid">
+          <Field label={output.overwriteOriginal ? 'Temporary file extension' : 'Output extension'}>
+            <input
+              value={output.extension ?? ''}
+              placeholder="Same as input"
+              onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
+            />
+          </Field>
+          <Field label="Filename suffix">
+            <input
+              disabled={output.overwriteOriginal}
+              value={destination.overwrite ? '' : output.suffix ?? ''}
+              placeholder={destination.overwrite ? 'Original name retained' : 'e.g. -out'}
+              onChange={event => update({ ...action, output: { ...output, suffix: event.target.value || undefined } })}
+            />
+          </Field>
+        </div>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={output.overwriteOriginal ?? false}
+            onChange={event => update({ ...action, output: { ...output, overwriteOriginal: event.target.checked } })}
+          />{' '}
+          Overwrite {destination.original}
+        </label>
+        {output.overwriteOriginal && (
+          <p className="schema-status invalid" role="alert">
+            This replaces {destination.original} and keeps its name and extension.
+          </p>
+        )}
+      </>
+    )}
+  </>;
 }

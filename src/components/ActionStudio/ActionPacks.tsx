@@ -37,7 +37,11 @@ export default function ActionPacks({ selected, hasEnabled, onImport, close }: {
   function importPack(collision: PackCollision) {
     if (!incoming) return;
     void run(async () => {
-      const ids = await ipc.importActionPack(incoming.document, collision);
+      const { document, preview } = incoming;
+      const ids = await ipc.importActionPack(document, collision, preview.revision).catch(async error => {
+        setIncoming({ document, preview: await ipc.previewActionPack(document) });
+        throw error;
+      });
       setIncoming(null);
       await onImport(ids);
       setNotice({ text: `Imported ${ids.length} ${ids.length === 1 ? 'action' : 'actions'}.` });

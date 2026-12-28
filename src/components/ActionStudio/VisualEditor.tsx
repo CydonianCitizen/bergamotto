@@ -1,9 +1,9 @@
-import { Arguments, Extensions, Field, PipelineSteps, Section, StringMap } from './Fields';
+import { Arguments, Extensions, Field, OutputFields, ScriptFields, PipelineSteps, Section, StringMap } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
 import { CommandPreview, VariablePills } from './CommandPills';
 import { TestSandbox } from './TestSandbox';
 import { executors, platformLabels, platforms } from './manifest';
-import type { ActionDescriptor, Cardinality, ExecutorConfig, OutputMode, ToolStatus } from '../../types/actions';
+import type { ActionDescriptor, Cardinality, ExecutorConfig, ToolStatus } from '../../types/actions';
 import WebhookSecret from './WebhookSecret';
 
 const optional = (value: string) => value || undefined;
@@ -15,6 +15,7 @@ export default function VisualEditor({
   isDirty = false,
   canSave = false,
   update,
+  fieldError,
   onFieldError,
   onSave,
   onEditStep,
@@ -27,6 +28,7 @@ export default function VisualEditor({
   isDirty?: boolean;
   canSave?: boolean;
   update: (next: ActionDescriptor) => void;
+  fieldError: string;
   onFieldError: (message: string) => void;
   onSave?: () => Promise<boolean>;
   onEditStep?: (action: ActionDescriptor) => void;
@@ -34,7 +36,6 @@ export default function VisualEditor({
   toolStatus?: ToolStatus;
 }) {
   const executor = action.executor;
-  const output = action.output;
 
   function patch(fields: Partial<ActionDescriptor>) {
     update({ ...action, ...fields });
@@ -139,6 +140,7 @@ export default function VisualEditor({
         <div className="field-grid">
           <Field label="Executor type">
             <select
+              disabled={!!fieldError}
               value={executor.type}
               onChange={event => {
                 onFieldError('');
@@ -196,54 +198,7 @@ export default function VisualEditor({
           </>
         )}
 
-        {executor.type === 'script' && (
-          <>
-            <div className="field-grid">
-              <Field label="Interpreter">
-                <input
-                  className="mono"
-                  value={executor.interpreter}
-                  placeholder="e.g. python3, bash, node"
-                  onChange={event => changeExecutor({ ...executor, interpreter: event.target.value })}
-                />
-              </Field>
-              <Field label="Script source">
-                <select
-                  value={executor.scriptPath === undefined ? 'inline' : 'path'}
-                  onChange={event =>
-                    changeExecutor({
-                      ...executor,
-                      scriptBody: event.target.value === 'inline' ? '' : undefined,
-                      scriptPath: event.target.value === 'path' ? '' : undefined,
-                    })
-                  }
-                >
-                  <option value="inline">Inline script</option>
-                  <option value="path">Script file</option>
-                </select>
-              </Field>
-            </div>
-            {executor.scriptPath === undefined ? (
-              <Field label="Script body">
-                <textarea
-                  className="mono"
-                  rows={6}
-                  spellCheck={false}
-                  value={executor.scriptBody ?? ''}
-                  onChange={event => changeExecutor({ ...executor, scriptBody: event.target.value })}
-                />
-              </Field>
-            ) : (
-              <Field label="Script path">
-                <input
-                  className="mono"
-                  value={executor.scriptPath}
-                  onChange={event => changeExecutor({ ...executor, scriptPath: event.target.value })}
-                />
-              </Field>
-            )}
-          </>
-        )}
+        {executor.type === 'script' && <ScriptFields executor={executor} changeExecutor={changeExecutor} />}
 
         {executor.type === 'webhook' && (
           <>
@@ -306,45 +261,7 @@ export default function VisualEditor({
       </Section>
 
       <Section title="Output" detail="Choose where the result should go.">
-        <Field label="Output mode">
-          <select
-            value={output.mode}
-            onChange={event => patch({ output: { ...output, mode: event.target.value as OutputMode } })}
-          >
-            <option value="none">None</option>
-            <option value="file">File</option>
-            <option value="clipboard">Clipboard</option>
-            <option value="stdout">Standard output</option>
-          </select>
-        </Field>
-        {output.mode === 'file' && (
-          <>
-            <div className="field-grid">
-              <Field label="Output extension">
-                <input
-                  value={output.extension ?? ''}
-                  placeholder="Same as input"
-                  onChange={event => patch({ output: { ...output, extension: optional(event.target.value) } })}
-                />
-              </Field>
-              <Field label="Filename suffix">
-                <input
-                  value={output.suffix ?? ''}
-                  placeholder="e.g. -out"
-                  onChange={event => patch({ output: { ...output, suffix: optional(event.target.value) } })}
-                />
-              </Field>
-            </div>
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={output.overwriteOriginal ?? false}
-                onChange={event => patch({ output: { ...output, overwriteOriginal: event.target.checked } })}
-              />{' '}
-              Overwrite the original file
-            </label>
-          </>
-        )}
+        <OutputFields action={action} update={update} />
       </Section>
 
       <Section title="Test This Action" detail="Run this saved action on a local sample file to inspect output & duration.">

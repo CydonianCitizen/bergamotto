@@ -13,20 +13,30 @@ function actionValidator(): Plugin {
     resolveId: source => source === id ? '\0' + id : undefined,
     load(source) {
       if (source !== '\0' + id) return;
-      const ajv = new Ajv({ allErrors: true, strictRequired: false, code: { source: true, esm: true } });
+      const ajv = new Ajv({ discriminator: true, allErrors: true, strictRequired: false, code: { source: true, esm: true } });
       addFormats(ajv);
       // Match the Ajv helpers referenced by this schema's generated code.
       const imports = [
-        'import ucs2length from "ajv/dist/runtime/ucs2length";',
-        'import equal from "ajv/dist/runtime/equal";',
+        'import lengthModule from "ajv/dist/runtime/ucs2length";',
+        'import equalModule from "ajv/dist/runtime/equal";',
         'import { fullFormats } from "ajv-formats/dist/formats";',
+        // Node and the browser bundler unwrap CommonJS defaults differently.
+        'const ucs2length = lengthModule.default ?? lengthModule;',
+        'const equal = equalModule.default ?? equalModule;',
       ].join('\n');
       const helpers: Record<string, string> = {
         'require("ajv/dist/runtime/ucs2length").default': 'ucs2length',
         'require("ajv/dist/runtime/equal").default': 'equal',
         'require("ajv-formats/dist/formats").fullFormats': 'fullFormats',
       };
-      const code = standalone(ajv, ajv.compile(schema)).replace(/require\("[^"]+"\)(?:\.[a-zA-Z]+)?/g, match => {
+      const code = standalone(ajv, ajv.compile({
+        ...schema,
+        properties: {
+          ...schema.properties,
+          // Validate only the selected branch so unrelated executors cannot add errors.
+          executor: { ...schema.properties.executor, type: 'object', discriminator: { propertyName: 'type' } },
+        },
+      })).replace(/require\("[^"]+"\)(?:\.[a-zA-Z]+)?/g, match => {
         const helper = helpers[match];
         if (!helper) throw new Error(`Unknown schema validation helper ${match}`);
         return helper;

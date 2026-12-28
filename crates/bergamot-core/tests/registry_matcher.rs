@@ -384,6 +384,33 @@ fn backward_compatibility_with_manifests_omitting_sort_order_and_accent_color() 
 }
 
 #[test]
+fn reorder_preserves_unchanged_files_and_rejects_invalid_orders_before_writing() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("custom.json");
+    let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
+    action.sort_order = Some(0);
+    let compact = serde_json::to_string(&action).unwrap();
+    fs::write(&path, &compact).unwrap();
+    let registry = ActionRegistry::open(dir.path()).unwrap();
+    registry
+        .reorder_actions(std::slice::from_ref(&action.id))
+        .unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), compact);
+
+    action.sort_order = Some(1);
+    let changed = serde_json::to_string(&action).unwrap();
+    fs::write(&path, &changed).unwrap();
+    assert!(matches!(
+        registry.reorder_actions(&[action.id.clone(), action.id.clone()]),
+        Err(RegistryError::DuplicateId(_))
+    ));
+    assert!(registry
+        .reorder_actions(&[action.id, "absent".into()])
+        .is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), changed);
+}
+
+#[test]
 fn reorder_actions_updates_sort_order_cleanly() {
     let dir = tempdir().unwrap();
     let registry = ActionRegistry::open(dir.path()).unwrap();

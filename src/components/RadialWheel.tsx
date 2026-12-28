@@ -6,6 +6,7 @@ import { errorText, ipc } from '../ipc';
 import type { ActionDescriptor, WheelPresentation } from '../types/actions';
 import ToolConsentDialog from './ToolConsentDialog';
 import { WheelSvg } from './WheelSvg';
+import { wheelAutoClose } from './wheelAutoClose';
 import { hitWedge, wheelPageSize as pageSize } from './wheelGeometry';
 
 // Wry sends GTK widget coordinates and AppKit points, but Win32 screen pixels.
@@ -46,21 +47,22 @@ export default function RadialWheel() {
     const { actionId, files, session } = request;
     let awaitingConsent = false;
     try {
-      if (!accepted) {
-        if (session !== null) {
-          await ipc.claimDragAction(actionId, files, session);
-          if (invoking.current !== request) return;
-        }
-        const deps = await ipc.checkActionDependencies();
+      if (!accepted && session !== null) {
+        await ipc.claimDragAction(actionId, files, session);
         if (invoking.current !== request) return;
-        const status = deps[actionId];
-        if (status?.source === 'missing') {
-          await ipc.prepareWheelConsent(session);
-          if (invoking.current !== request) return;
-          awaitingConsent = true;
-          setConsentTool({ id: status.tool, request });
-          return;
+      }
+      const deps = await ipc.checkActionDependencies(actionId);
+      if (invoking.current !== request) return;
+      const status = Object.values(deps).find(dep => dep.source === 'missing');
+      if (status) {
+        if (accepted && status.tool === consentTool?.id) {
+          throw new Error(status.message || `${status.tool} is still unavailable. Check your tool paths in Settings.`);
         }
+        if (!accepted) await ipc.prepareWheelConsent(session);
+        if (invoking.current !== request) return;
+        awaitingConsent = true;
+        setConsentTool({ id: status.tool, request });
+        return;
       }
       await ipc.invokeAction(actionId, files, session);
       if (invoking.current === request) await hideWheel(session);
@@ -99,6 +101,13 @@ export default function RadialWheel() {
     let presentationEvent = false;
     let pendingMatch: Promise<ActionDescriptor[]> | null = null;
     const latest = model.current;
+    const autoClose = wheelAutoClose({
+      nativeDrag: () => latest.selection.dragSession !== null,
+      busy: () => invoking.current !== null || latest.drag !== null,
+      hasFiles: () => latest.selection.files.length > 0,
+      hasFocus: () => document.hasFocus(),
+      close: () => { void hideWheel(null).catch(fail); },
+    });
 
     function clearDrag() {
       dragRevision += 1;
@@ -119,6 +128,7 @@ export default function RadialWheel() {
       setSelection(payload);
       setPage(0);
       setNotice('');
+      autoClose.touch();
     }
 
     function fail(error: unknown) {
@@ -178,6 +188,7 @@ export default function RadialWheel() {
             break;
           case 'leave':
             clearDrag();
+            autoClose.touch();
             break;
           case 'drop': {
             const { dragSession } = latest.selection;
@@ -219,6 +230,7 @@ export default function RadialWheel() {
     ];
 
     function onKeyDown(event: KeyboardEvent) {
+      autoClose.touch();
       if (document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') {
         void dismissWheel(latest.selection.dragSession).catch(fail);
@@ -249,11 +261,18 @@ export default function RadialWheel() {
       }
     }
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('pointermove', autoClose.touch);
+    window.addEventListener('focus', autoClose.touch);
+    window.addEventListener('blur', autoClose.blur);
     for (const subscription of subscriptions) void subscription.catch(fail);
     return () => {
       alive = false;
       invoking.current = null;
+      autoClose.stop();
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointermove', autoClose.touch);
+      window.removeEventListener('focus', autoClose.touch);
+      window.removeEventListener('blur', autoClose.blur);
       for (const subscription of subscriptions) void subscription.then(unlisten => unlisten()).catch(() => {});
     };
   }, []);
