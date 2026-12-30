@@ -259,6 +259,33 @@ fn staged_outputs_never_clobber_and_only_publish_a_produced_file() {
     assert_no_staging_files(temp.path());
 }
 
+#[cfg(unix)]
+#[test]
+fn overwriting_the_original_keeps_its_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempdir().unwrap();
+    let input = temp.path().join("private.txt");
+    let config = OutputConfig {
+        mode: OutputMode::File,
+        extension: None,
+        suffix: None,
+        overwrite_original: true,
+    };
+    for mode in [0o600, 0o755] {
+        fs::write(&input, b"original").unwrap();
+        fs::set_permissions(&input, fs::Permissions::from_mode(mode)).unwrap();
+        let staged = StagedFile::new(&input, &config).unwrap();
+        fs::write(staged.path(), b"new").unwrap();
+        staged.commit().unwrap();
+        assert_eq!(fs::read(&input).unwrap(), b"new");
+        assert_eq!(
+            fs::metadata(&input).unwrap().permissions().mode() & 0o777,
+            mode
+        );
+    }
+}
+
 #[tokio::test]
 async fn dispatcher_reports_each_file_and_batches_once() {
     let temp = tempdir().unwrap();
