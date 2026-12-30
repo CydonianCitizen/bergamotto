@@ -1,5 +1,6 @@
 import convertAudio from '../../../shared/starter-pack/ffmpeg-convert-audio.json';
 import convertVideo from '../../../shared/starter-pack/ffmpeg-convert.json';
+import convertImage from '../../../shared/starter-pack/imagemagick-convert.json';
 import type { ActionDescriptor } from '../../types/actions';
 import { newAction } from './manifest';
 
@@ -15,14 +16,11 @@ export const recipes: {
   {
     id: 'image-convert',
     title: 'Convert an image',
-    description: 'Change the format of pictures',
+    description: 'Choose PNG, JPG, WebP, AVIF, TIFF or ICO on the wheel',
     icon: 'image',
     create: () => ({
-      label: 'Convert to WebP',
-      icon: 'image',
-      matching: { extensions: ['png', 'jpg', 'jpeg', 'gif', 'tiff'], cardinality: 'each' },
-      executor: { type: 'process', program: 'magick', args: ['${input}', '${output}'], timeoutSeconds: 300 },
-      output: { mode: 'file', extension: 'webp', overwriteOriginal: false },
+      ...structuredClone(convertImage) as ActionDescriptor,
+      id: newAction().id,
     }),
   },
   {

@@ -21,6 +21,7 @@ fn schema_validates_all_starters_and_fixtures() {
         include_str!("../../../shared/starter-pack/ffmpeg-convert.json"),
         include_str!("../../../shared/starter-pack/ffmpeg-convert-audio.json"),
         include_str!("../../../shared/starter-pack/ffmpeg-extract-audio.json"),
+        include_str!("../../../shared/starter-pack/imagemagick-convert.json"),
         include_str!("../../../shared/starter-pack/imagemagick-webp.json"),
         include_str!("../../../shared/starter-pack/sha256-checksum.json"),
         include_str!("../../../shared/starter-pack/zip-files.json"),
@@ -98,7 +99,7 @@ fn registry_persists_crud_and_does_not_restore_deleted_starters() {
     let path = temp.path().join("actions");
     let registry = ActionRegistry::open(&path).unwrap();
     let starters = registry.list_actions();
-    assert_eq!(starters.len(), 9);
+    assert_eq!(starters.len(), 10);
 
     let mut descriptor = registry.import_action(VALID).unwrap();
     assert!(matches!(

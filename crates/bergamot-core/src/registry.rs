@@ -33,6 +33,10 @@ const STARTER_PACK: &[(&str, &[u8])] = &[
         include_bytes!("../../../shared/starter-pack/ffmpeg-extract-audio.json"),
     ),
     (
+        "imagemagick-convert.json",
+        include_bytes!("../../../shared/starter-pack/imagemagick-convert.json"),
+    ),
+    (
         "imagemagick-webp.json",
         include_bytes!("../../../shared/starter-pack/imagemagick-webp.json"),
     ),

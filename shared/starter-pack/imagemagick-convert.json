@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "starter.imagemagick-convert",
+  "label": "Convert image",
+  "description": "Requires ImageMagick 7. Asks for a format, then saves the converted image beside each input. JPG gets a white background in place of transparency. Animations stay animated only in WebP.",
+  "icon": "image",
+  "enabled": true,
+  "platforms": ["macos", "windows", "linux"],
+  "matching": {
+    "extensions": ["png", "jpg", "jpeg", "jfif", "webp", "avif", "heic", "heif", "gif", "tif", "tiff", "bmp", "svg"],
+    "cardinality": "each"
+  },
+  "executor": {
+    "type": "process",
+    "program": "magick",
+    "args": ["-background", "none", "${input}", "-auto-orient", "${format_args}", "${output}"],
+    "timeoutSeconds": 600
+  },
+  "output": {
+    "mode": "file",
+    "formats": [
+      { "label": "PNG", "extension": "png", "args": ["-delete", "1--1", "-quality", "45"] },
+      { "label": "JPG", "extension": "jpg", "args": ["-delete", "1--1", "-background", "white", "-alpha", "remove", "-alpha", "off", "-quality", "90"] },
+      { "label": "WebP", "extension": "webp", "args": ["-quality", "85"] },
+      { "label": "AVIF", "extension": "avif", "args": ["-delete", "1--1", "-depth", "8", "-quality", "65"] },
+      { "label": "TIFF", "extension": "tiff", "args": ["-compress", "lzw"] },
+      { "label": "ICO", "extension": "ico", "args": ["-delete", "1--1", "-resize", "256x256", "-gravity", "center", "-extent", "256x256", "-define", "icon:auto-resize=256,128,64,48,32,16"] }
+    ]
+  }
+}
