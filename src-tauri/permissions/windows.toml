@@ -1,0 +1,63 @@
+# App commands that each window may call. Tauri rejects every other call, so a new command
+# in `generate_handler!` must also be listed here.
+
+[[permission]]
+identifier = "studio-commands"
+description = "Lets Action Studio manage actions, settings, secrets, tools and jobs."
+commands.allow = [
+  "list_actions",
+  "save_action",
+  "reorder_actions",
+  "create_action",
+  "delete_action",
+  "duplicate_action",
+  "match_actions",
+  "invoke_action",
+  "check_action_dependencies",
+  "open_actions_folder",
+  "read_action_pack",
+  "preview_action_pack",
+  "import_action_pack",
+  "export_action_pack",
+  "set_secret",
+  "has_secret",
+  "delete_secret",
+  "get_settings",
+  "save_settings",
+  "test_global_shortcut",
+  "get_file_manager_menu_status",
+  "set_file_manager_menu_enabled",
+  "global_drag_supported",
+  "toggle_global_drag",
+  "get_managed_tools_status",
+  "install_managed_tool",
+  "uninstall_managed_tool",
+  "cancel_managed_tool_download",
+  "open_third_party_licenses",
+  "present_wheel",
+  "cancel_job",
+  "dismiss_job",
+  "job_snapshot",
+  "job_output",
+]
+
+[[permission]]
+identifier = "wheel-commands"
+description = "Lets the wheel match and run actions, and install a missing tool."
+commands.allow = [
+  "wheel_state",
+  "match_actions",
+  "check_action_dependencies",
+  "claim_drag_action",
+  "invoke_action",
+  "close_drag_wheel",
+  "prepare_wheel_consent",
+  "get_managed_tools_status",
+  "install_managed_tool",
+  "cancel_managed_tool_download",
+]
+
+[[permission]]
+identifier = "hud-commands"
+description = "Lets the progress window show, cancel and dismiss jobs."
+commands.allow = ["job_snapshot", "cancel_job", "dismiss_job"]
