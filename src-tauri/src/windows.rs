@@ -414,7 +414,11 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit Bergamotto", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&version_info, &studio, &wheel, &hook, &quit])?;
     app.manage(hook);
-    let mut tray = TrayIconBuilder::with_id("bergamotto")
+    TrayIconBuilder::with_id("bergamotto")
+        // White on transparent, drawn in icons/tray-icon.svg. macOS recolors
+        // template icons to match a light or dark menu bar.
+        .icon(tauri::include_image!("icons/tray-icon.png"))
+        .icon_as_template(true)
         .menu(&menu)
         .tooltip("Bergamotto")
         .on_menu_event(|app, event| {
@@ -433,11 +437,8 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
             if let Err(error) = result {
                 eprintln!("Tray action failed: {error}");
             }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
-    tray.build(app)?;
+        })
+        .build(app)?;
     Ok(())
 }
 
