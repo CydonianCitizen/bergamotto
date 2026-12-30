@@ -375,9 +375,8 @@ async fn build_managed_tool_info(
     tool_id: &str,
     tool_def: &ToolDefinition,
 ) -> ManagedToolInfo {
-    let platform_key = ManagedToolsManifest::current_platform_key();
     let tools_dir = settings.managed_tools_dir();
-    let asset = platform_key.and_then(|pk| tool_def.platforms.get(pk));
+    let asset = manifest.get_tool_asset(tool_id);
     let supported = asset.is_some();
     let manual_instructions = manifest.get_manual_instruction(tool_id).map(str::to_owned);
 
@@ -451,8 +450,7 @@ pub async fn get_managed_tools_status(
     settings: State<'_, Arc<SettingsStore>>,
 ) -> Result<Vec<ManagedToolInfo>, String> {
     let settings = settings.snapshot();
-    let manifest = ManagedToolsManifest::load_embedded()
-        .map_err(|e| format!("Could not load managed tools manifest: {e}"))?;
+    let manifest = ManagedToolsManifest::embedded();
 
     let mut result = Vec::with_capacity(manifest.tools.len());
     for (tool_id, tool_def) in &manifest.tools {
@@ -474,8 +472,7 @@ pub async fn install_managed_tool(
     request_id: String,
     progress: Channel<ToolDownloadProgress>,
 ) -> Result<ManagedToolInfo, String> {
-    let manifest = ManagedToolsManifest::load_embedded()
-        .map_err(|e| format!("Could not load manifest: {e}"))?;
+    let manifest = ManagedToolsManifest::embedded();
     let tool_def = manifest
         .tools
         .get(&tool)
@@ -524,8 +521,7 @@ pub async fn uninstall_managed_tool(
     registry: State<'_, DownloadRegistry>,
     tool: String,
 ) -> Result<ManagedToolInfo, String> {
-    let manifest = ManagedToolsManifest::load_embedded()
-        .map_err(|e| format!("Could not load managed tools manifest: {e}"))?;
+    let manifest = ManagedToolsManifest::embedded();
     validate_managed_tool_id(manifest, &tool)?;
 
     let snapshot = settings.snapshot();
@@ -613,7 +609,7 @@ mod managed_tool_tests {
     #[test]
     fn an_older_managed_version_is_not_reported_as_a_system_tool() {
         let temp = tempfile::tempdir().unwrap();
-        let manifest = ManagedToolsManifest::load_embedded().unwrap();
+        let manifest = ManagedToolsManifest::embedded();
         let platform = ManagedToolsManifest::current_platform_key().unwrap();
         let definition = &manifest.tools["ffmpeg"];
         let binary = temp
@@ -667,7 +663,7 @@ mod managed_tool_tests {
 
     #[test]
     fn uninstall_guard_rejects_ids_missing_from_embedded_manifest() {
-        let manifest = ManagedToolsManifest::load_embedded().unwrap();
+        let manifest = ManagedToolsManifest::embedded();
 
         assert!(validate_managed_tool_id(manifest, "ffmpeg").is_ok());
         assert!(validate_managed_tool_id(manifest, "../outside").is_err());

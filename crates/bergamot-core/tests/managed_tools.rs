@@ -77,7 +77,7 @@ fn shell_exit(code: u8) -> Vec<String> {
 
 #[tokio::test]
 async fn embedded_manifest_loads_and_has_ffmpeg() {
-    let manifest = ManagedToolsManifest::load_embedded().expect("Embedded manifest must parse");
+    let manifest = ManagedToolsManifest::embedded();
     assert_eq!(manifest.schema_version, 1);
     let ffmpeg = manifest
         .tools
@@ -521,7 +521,7 @@ libavutil      59. 39.100 / 59. 39.100"#;
     // Test parse via verifier internal or helper
     use bergamot_core::managed_tools::verifier::VerificationError;
 
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     let ffmpeg_def = manifest.tools.get("ffmpeg").unwrap();
     let (fake_ffmpeg, version_command) = shell_output(valid_gpl3);
     let mut verification = ffmpeg_def.verification.clone();
@@ -588,7 +588,7 @@ async fn resolver_precedence_and_managed_tools_fallback() {
     fs::create_dir_all(&managed_tools_dir).unwrap();
     fs::create_dir_all(&custom_tools_dir).unwrap();
 
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     let asset = manifest.get_tool_asset("ffmpeg").unwrap();
 
     // Fake installed managed ffmpeg binary
@@ -679,7 +679,7 @@ async fn resolver_precedence_and_managed_tools_fallback() {
 
 #[tokio::test]
 async fn python3_manifest_and_verification() {
-    let manifest = ManagedToolsManifest::load_embedded().expect("Manifest should parse");
+    let manifest = ManagedToolsManifest::embedded();
     let python = manifest
         .tools
         .get("python3")
@@ -733,7 +733,7 @@ async fn python3_managed_tool_resolution_and_stub_rejection() {
     fs::create_dir_all(&managed_tools_dir).unwrap();
     fs::create_dir_all(&custom_tools_dir).unwrap();
 
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     let asset = manifest.get_tool_asset("python3").unwrap();
 
     let managed_binary = managed_tools_dir
@@ -799,7 +799,7 @@ async fn python3_managed_tool_resolution_and_stub_rejection() {
 
 #[tokio::test]
 async fn imagemagick_manifest_and_verification() {
-    let manifest = ManagedToolsManifest::load_embedded().expect("Manifest should parse");
+    let manifest = ManagedToolsManifest::embedded();
     let magick = manifest
         .tools
         .get("magick")
@@ -860,7 +860,7 @@ async fn imagemagick_manifest_and_verification() {
 #[tokio::test]
 #[ignore = "requires network to download real assets for platform verification"]
 async fn test_live_download_and_verify_all_platform_tools() {
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     let platform_key =
         ManagedToolsManifest::current_platform_key().expect("Platform should be recognized");
     let temp = tempfile::tempdir().unwrap();

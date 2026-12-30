@@ -15,7 +15,7 @@ fn managed_tools_schema_validator() -> jsonschema::Validator {
 #[test]
 fn every_manifest_asset_records_hash_provenance() {
     let validator = managed_tools_schema_validator();
-    let manifest = ManagedToolsManifest::load_embedded().expect("embedded manifest parses");
+    let manifest = ManagedToolsManifest::embedded();
     assert!(!manifest.tools.is_empty());
     let source: Value = serde_json::from_str(ManagedToolsManifest::embedded_str()).unwrap();
     assert!(validator.is_valid(&source));
@@ -40,7 +40,7 @@ fn every_manifest_asset_records_hash_provenance() {
 
 #[test]
 fn older_ffmpeg_pins_explain_version_selection() {
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     for (platform, asset) in &manifest.tools["ffmpeg"].platforms {
         if asset.version != "9.0.2" {
             assert!(

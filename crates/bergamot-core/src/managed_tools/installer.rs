@@ -161,13 +161,9 @@ where
         fs::create_dir_all(parent)?;
     }
     if target_dir.exists() {
-        let _ = fs::remove_dir_all(&target_dir);
+        fs::remove_dir_all(&target_dir)?;
     }
-
-    if fs::rename(&tmp_extract, &target_dir).is_err() {
-        // Fallback if cross-device or directory replacement fails
-        copy_dir_recursive(&tmp_extract, &target_dir)?;
-    }
+    fs::rename(&tmp_extract, &target_dir)?;
 
     Ok(InstallOutcome {
         binary_path: target_binary,
@@ -202,19 +198,4 @@ pub fn uninstall_tool(tools_base_dir: &Path, tool_name: &str) -> io::Result<()> 
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error),
     }
-}
-
-fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
-    fs::create_dir_all(dst)?;
-    for entry in fs::read_dir(src)? {
-        let entry = entry?;
-        let src_path = entry.path();
-        let dst_path = dst.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_dir_recursive(&src_path, &dst_path)?;
-        } else {
-            fs::copy(&src_path, &dst_path)?;
-        }
-    }
-    Ok(())
 }

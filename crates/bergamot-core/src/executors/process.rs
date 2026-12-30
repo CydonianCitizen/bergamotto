@@ -547,7 +547,7 @@ async fn verify_python_candidate(
     }
 }
 
-fn executable_at(path: PathBuf) -> Option<PathBuf> {
+pub(crate) fn executable_at(path: PathBuf) -> Option<PathBuf> {
     #[cfg(windows)]
     let path = if path.extension().is_none() {
         path.with_extension("exe")

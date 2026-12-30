@@ -101,14 +101,9 @@ fn extract_archive_blocking(
             max_files,
             max_decompressed_bytes,
         ),
-        ArchiveFormat::TarGz => extract_tar_gz(
+        ArchiveFormat::TarGz | ArchiveFormat::TarXz => extract_tar(
             archive_path,
-            &canonical_dest,
-            max_files,
-            max_decompressed_bytes,
-        ),
-        ArchiveFormat::TarXz => extract_tar_xz(
-            archive_path,
+            format,
             &canonical_dest,
             max_files,
             max_decompressed_bytes,
@@ -169,15 +164,9 @@ fn extract_zip(
     }
     validate_symlink_targets(dest, &symlinks)?;
 
-    let mut total_files = 0;
     let mut total_bytes: u64 = 0;
 
     for i in 0..zip.len() {
-        total_files += 1;
-        if total_files > max_files {
-            return Err(ExtractionError::TooManyFiles(max_files));
-        }
-
         let mut entry = zip.by_index(i)?;
         let unix_mode = entry.unix_mode();
         let is_symlink = unix_mode.is_some_and(|mode| mode & 0o170000 == 0o120000);
@@ -211,8 +200,8 @@ fn extract_zip(
             }
             let target = read_zip_link_target(&mut entry, &relative)?;
             total_bytes = total_bytes.saturating_add(entry.size());
-            let target_is_dir =
-                resolve_link_target(dest, &relative, &target, &symlinks).is_ok_and(|resolved| {
+            let target_is_dir = resolve_link_target(dest, Some(&relative), &target, &symlinks)
+                .is_ok_and(|resolved| {
                     directories.contains(&resolved) || dest.join(resolved).is_dir()
                 });
             create_symlink(&target, &outpath, target_is_dir)?;
@@ -265,49 +254,28 @@ fn extract_zip(
     Ok(())
 }
 
-fn extract_tar_gz(
+fn extract_tar(
     archive_path: &Path,
+    format: ArchiveFormat,
     dest: &Path,
     max_files: usize,
     max_bytes: u64,
 ) -> Result<(), ExtractionError> {
-    let file = File::open(archive_path)?;
-    let mut gz = flate2::read::GzDecoder::new(BufReader::new(file));
+    let mut compressed = BufReader::new(File::open(archive_path)?);
     let mut decompressed_tar = tempfile::tempfile()?;
     let tar_overhead = (max_files as u64)
         .saturating_mul(1024)
         .saturating_add(1024 * 1024);
-    let stream_limit = max_bytes.saturating_add(tar_overhead);
     let mut limited = LimitedWriter {
         file: &mut decompressed_tar,
         written: 0,
-        limit: stream_limit,
+        limit: max_bytes.saturating_add(tar_overhead),
     };
-    io::copy(&mut gz, &mut limited)?;
-    io::Seek::seek(&mut decompressed_tar, io::SeekFrom::Start(0))?;
-
-    let archive = tar::Archive::new(decompressed_tar);
-    unpack_tar_safely(archive, dest, max_files, max_bytes)
-}
-
-fn extract_tar_xz(
-    archive_path: &Path,
-    dest: &Path,
-    max_files: usize,
-    max_bytes: u64,
-) -> Result<(), ExtractionError> {
-    let mut xz_file = BufReader::new(File::open(archive_path)?);
-    let mut decompressed_tar = tempfile::tempfile()?;
-    let tar_overhead = (max_files as u64)
-        .saturating_mul(1024)
-        .saturating_add(1024 * 1024);
-    let stream_limit = max_bytes.saturating_add(tar_overhead);
-    let mut limited = LimitedWriter {
-        file: &mut decompressed_tar,
-        written: 0,
-        limit: stream_limit,
-    };
-    lzma_rs::xz_decompress(&mut xz_file, &mut limited)?;
+    if format == ArchiveFormat::TarGz {
+        io::copy(&mut flate2::read::GzDecoder::new(compressed), &mut limited)?;
+    } else {
+        lzma_rs::xz_decompress(&mut compressed, &mut limited)?;
+    }
     io::Seek::seek(&mut decompressed_tar, io::SeekFrom::Start(0))?;
 
     let archive = tar::Archive::new(decompressed_tar);
@@ -388,7 +356,7 @@ fn unpack_tar_safely<R: io::Read + io::Seek>(
         // Hardlinks use archive-root-relative targets, unlike symlinks.
         if is_hardlink {
             if let Some(target) = entry.link_name()? {
-                resolve_confined_target(dest, &target, &symlinks)
+                resolve_link_target(dest, None, &target, &symlinks)
                     .map_err(|()| ExtractionError::LinkEscapes(target.into_owned()))?;
             }
         }
@@ -606,14 +574,6 @@ fn read_zip_link_target(reader: &mut impl Read, path: &Path) -> Result<PathBuf, 
 }
 
 fn relative_archive_path(path: &Path) -> Result<PathBuf, ExtractionError> {
-    if has_root_or_prefix(path)
-        || path
-            .components()
-            .any(|component| component == std::path::Component::ParentDir)
-    {
-        return Err(ExtractionError::PathTraversal(path.to_path_buf()));
-    }
-
     let mut relative = PathBuf::new();
     for component in path.components() {
         match component {
@@ -643,18 +603,17 @@ fn validate_symlink_targets(
     links: &HashMap<PathBuf, PathBuf>,
 ) -> Result<(), ExtractionError> {
     for (link_path, target) in links {
-        if target.as_os_str().is_empty() || has_root_or_prefix(target) {
-            return Err(ExtractionError::LinkEscapes(dest.join(link_path)));
-        }
-        resolve_link_target(dest, link_path, target, links)
+        resolve_link_target(dest, Some(link_path), target, links)
             .map_err(|()| ExtractionError::LinkEscapes(dest.join(link_path)))?;
     }
     Ok(())
 }
 
+/// Resolves a link target and rejects a target outside `dest`. A symlink target starts at
+/// the directory of the symlink, a hard link target (no `symlink`) at the archive root.
 fn resolve_link_target(
     dest: &Path,
-    link_path: &Path,
+    symlink: Option<&Path>,
     target: &Path,
     links: &HashMap<PathBuf, PathBuf>,
 ) -> Result<PathBuf, ()> {
@@ -662,49 +621,19 @@ fn resolve_link_target(
         return Err(());
     }
     let mut resolved = Vec::new();
-    let mut active = HashSet::new();
+    let mut active: HashSet<PathBuf> = symlink.map(Path::to_path_buf).into_iter().collect();
     let mut remaining_expansions = MAX_SYMLINK_EXPANSIONS;
-    active.insert(link_path.to_path_buf());
-    if let Some(parent) = link_path.parent() {
+    let start = symlink.and_then(Path::parent);
+    for path in start.into_iter().chain([target]) {
         resolve_link_components(
             dest,
             &mut resolved,
-            parent,
+            path,
             links,
             &mut active,
             &mut remaining_expansions,
         )?;
     }
-    resolve_link_components(
-        dest,
-        &mut resolved,
-        target,
-        links,
-        &mut active,
-        &mut remaining_expansions,
-    )?;
-    Ok(resolved.iter().collect())
-}
-
-fn resolve_confined_target(
-    dest: &Path,
-    target: &Path,
-    links: &HashMap<PathBuf, PathBuf>,
-) -> Result<PathBuf, ()> {
-    if has_root_or_prefix(target) {
-        return Err(());
-    }
-    let mut resolved = Vec::new();
-    let mut active = HashSet::new();
-    let mut remaining_expansions = MAX_SYMLINK_EXPANSIONS;
-    resolve_link_components(
-        dest,
-        &mut resolved,
-        target,
-        links,
-        &mut active,
-        &mut remaining_expansions,
-    )?;
     Ok(resolved.iter().collect())
 }
 
