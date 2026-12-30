@@ -4,17 +4,16 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bergamot_core::descriptor::Platform;
 use bergamot_core::executors::process::ToolSource;
-use bergamot_core::managed_tools::installer::{install_tool_with_stages, InstallStage};
+use bergamot_core::managed_tools::installer::{install_tool, InstallStage};
 use bergamot_core::managed_tools::manifest::{ManagedToolsManifest, ToolDefinition};
 use bergamot_core::registry::ActionSnapshot;
 use bergamot_core::{
     ActionDescriptor, ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Dispatcher,
-    DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SecretStore,
-    SettingsStore,
+    DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SettingsStore,
 };
 use serde::Serialize;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, State};
+use tauri::{AppHandle, Emitter, Manager, Position, State};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -128,11 +127,11 @@ pub fn get_settings(settings: State<'_, Arc<SettingsStore>>) -> AppSettings {
 pub async fn save_settings(
     app: AppHandle,
     modifier_key: ModifierKey,
-    global_shortcut: Option<String>,
+    global_shortcut: String,
     custom_paths: Vec<String>,
     tool_overrides: HashMap<String, String>,
-    launch_at_startup: Option<bool>,
-    launch_silently: Option<bool>,
+    launch_at_startup: bool,
+    launch_silently: bool,
 ) -> Result<(), String> {
     let handle = app.clone();
     let (send, receive) = tokio::sync::oneshot::channel();
@@ -141,41 +140,31 @@ pub async fn save_settings(
             let store = handle.state::<Arc<SettingsStore>>();
             let previous = store.snapshot();
             let old = crate::parse_shortcut(&previous.global_shortcut).ok().flatten();
-            let requested = global_shortcut
-                .as_deref()
-                .map(crate::parse_shortcut)
-                .transpose()?;
+            let requested = crate::parse_shortcut(&global_shortcut)?;
             let shortcuts = handle.global_shortcut();
-            let staged = requested.flatten().filter(|key| !shortcuts.is_registered(*key));
+            let staged = requested.filter(|key| !shortcuts.is_registered(*key));
             if let Some(key) = staged {
                 crate::register_shortcut(&handle, key)?;
             }
-            let next_launch_at_startup = launch_at_startup.unwrap_or(previous.launch_at_startup);
-            let next_launch_silently = launch_silently.unwrap_or(previous.launch_silently);
             let result = crate::global_drag::update_settings(&handle, |settings| {
                 settings.modifier_key = modifier_key;
-                if let Some(shortcut) = global_shortcut {
-                    settings.global_shortcut = shortcut;
-                }
+                settings.global_shortcut = global_shortcut;
                 settings.custom_paths = custom_paths;
                 settings.tool_overrides = tool_overrides;
-                settings.launch_at_startup = next_launch_at_startup;
-                settings.launch_silently = next_launch_silently;
+                settings.launch_at_startup = launch_at_startup;
+                settings.launch_silently = launch_silently;
             })
             .and_then(|()| {
-                if launch_at_startup.is_some() || launch_silently.is_some() {
-                    if let Err(error) = os_adapter::autostart::set_enabled(
-                        next_launch_at_startup,
-                        next_launch_silently,
-                    ) {
-                        crate::global_drag::update_settings(&handle, |settings| {
-                            *settings = previous;
-                        })
-                        .map_err(|rollback| format!(
-                            "Could not update startup configuration: {error}. Could not restore settings: {rollback}"
-                        ))?;
-                        return Err(format!("Could not update startup configuration: {error}"));
-                    }
+                if let Err(error) =
+                    os_adapter::autostart::set_enabled(launch_at_startup, launch_silently)
+                {
+                    crate::global_drag::update_settings(&handle, |settings| {
+                        *settings = previous;
+                    })
+                    .map_err(|rollback| format!(
+                        "Could not update startup configuration: {error}. Could not restore settings: {rollback}"
+                    ))?;
+                    return Err(format!("Could not update startup configuration: {error}"));
                 }
                 Ok(())
             });
@@ -386,9 +375,8 @@ async fn build_managed_tool_info(
     tool_id: &str,
     tool_def: &ToolDefinition,
 ) -> ManagedToolInfo {
-    let platform_key = ManagedToolsManifest::current_platform_key();
     let tools_dir = settings.managed_tools_dir();
-    let asset = platform_key.and_then(|pk| tool_def.platforms.get(pk));
+    let asset = manifest.get_tool_asset(tool_id);
     let supported = asset.is_some();
     let manual_instructions = manifest.get_manual_instruction(tool_id).map(str::to_owned);
 
@@ -426,17 +414,14 @@ async fn build_managed_tool_info(
             env: BTreeMap::new(),
             timeout_seconds: 30,
         };
-        let mut sys_settings = settings.clone();
-        sys_settings.managed_tools_dir = None;
         let cancel = CancellationToken::new();
         if let Ok(Some(dep)) = bergamot_core::executors::process::resolve_dependency_detailed(
-            &executor,
-            &sys_settings,
-            &cancel,
+            &executor, settings, &cancel,
         )
         .await
         {
-            status = ToolSource::System;
+            // An older managed version can still be in use here.
+            status = dep.source;
             installed_path = Some(dep.path.to_string_lossy().into_owned());
         }
     }
@@ -465,8 +450,7 @@ pub async fn get_managed_tools_status(
     settings: State<'_, Arc<SettingsStore>>,
 ) -> Result<Vec<ManagedToolInfo>, String> {
     let settings = settings.snapshot();
-    let manifest = ManagedToolsManifest::load_embedded()
-        .map_err(|e| format!("Could not load managed tools manifest: {e}"))?;
+    let manifest = ManagedToolsManifest::embedded();
 
     let mut result = Vec::with_capacity(manifest.tools.len());
     for (tool_id, tool_def) in &manifest.tools {
@@ -488,8 +472,7 @@ pub async fn install_managed_tool(
     request_id: String,
     progress: Channel<ToolDownloadProgress>,
 ) -> Result<ManagedToolInfo, String> {
-    let manifest = ManagedToolsManifest::load_embedded()
-        .map_err(|e| format!("Could not load manifest: {e}"))?;
+    let manifest = ManagedToolsManifest::embedded();
     let tool_def = manifest
         .tools
         .get(&tool)
@@ -524,7 +507,7 @@ pub async fn install_managed_tool(
         });
     };
     // Let the owning dialog cancel even before the download receives response headers.
-    install_tool_with_stages(manifest, &tool, &tools_dir, on_progress, on_stage, cancel)
+    install_tool(manifest, &tool, &tools_dir, on_progress, on_stage, cancel)
         .await
         .map_err(|error| error.to_string())?;
     let _ = app.emit("actions:updated", ());
@@ -538,8 +521,7 @@ pub async fn uninstall_managed_tool(
     registry: State<'_, DownloadRegistry>,
     tool: String,
 ) -> Result<ManagedToolInfo, String> {
-    let manifest = ManagedToolsManifest::load_embedded()
-        .map_err(|e| format!("Could not load managed tools manifest: {e}"))?;
+    let manifest = ManagedToolsManifest::embedded();
     validate_managed_tool_id(manifest, &tool)?;
 
     let snapshot = settings.snapshot();
@@ -617,8 +599,46 @@ fn targeted_dependencies_follow_only_enabled_reachable_steps_once() {
 }
 
 #[cfg(test)]
-mod managed_tool_uninstall_tests {
-    use super::{validate_managed_tool_id, DownloadRegistry, ManagedToolsManifest};
+mod managed_tool_tests {
+    use super::{
+        build_managed_tool_info, validate_managed_tool_id, AppSettings, DownloadRegistry,
+        ManagedToolsManifest, ToolSource,
+    };
+
+    // A copy of ffmpeg on the PATH has priority. The test then checks the system case.
+    #[test]
+    fn an_older_managed_version_is_not_reported_as_a_system_tool() {
+        let temp = tempfile::tempdir().unwrap();
+        let manifest = ManagedToolsManifest::embedded();
+        let platform = ManagedToolsManifest::current_platform_key().unwrap();
+        let definition = &manifest.tools["ffmpeg"];
+        let binary = temp
+            .path()
+            .join("ffmpeg/0.0.1")
+            .join(&definition.platforms[platform].binary_path);
+        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
+        std::fs::write(&binary, "").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let settings = AppSettings {
+            managed_tools_dir: Some(temp.path().to_path_buf()),
+            ..Default::default()
+        };
+
+        let info = tauri::async_runtime::block_on(build_managed_tool_info(
+            manifest, &settings, "ffmpeg", definition,
+        ));
+        let path = std::path::PathBuf::from(info.installed_path.unwrap());
+        let expected = if path.starts_with(temp.path()) {
+            ToolSource::Managed
+        } else {
+            ToolSource::System
+        };
+        assert_eq!(info.status, expected);
+    }
 
     #[test]
     fn managed_tool_operation_remains_reserved_through_cancellation() {
@@ -643,7 +663,7 @@ mod managed_tool_uninstall_tests {
 
     #[test]
     fn uninstall_guard_rejects_ids_missing_from_embedded_manifest() {
-        let manifest = ManagedToolsManifest::load_embedded().unwrap();
+        let manifest = ManagedToolsManifest::embedded();
 
         assert!(validate_managed_tool_id(manifest, "ffmpeg").is_ok());
         assert!(validate_managed_tool_id(manifest, "../outside").is_err());
@@ -651,8 +671,8 @@ mod managed_tool_uninstall_tests {
 }
 
 #[tauri::command]
-pub fn list_actions(state: State<'_, Actions>) -> Result<ActionSnapshot, String> {
-    state.registry.snapshot().map_err(|error| error.to_string())
+pub fn list_actions(state: State<'_, Actions>) -> ActionSnapshot {
+    state.registry.snapshot()
 }
 
 #[tauri::command]
@@ -802,17 +822,8 @@ pub fn present_wheel(
     app: AppHandle,
     state: State<'_, Actions>,
     files: Vec<String>,
-    x: Option<f64>,
-    y: Option<f64>,
 ) -> Result<(), String> {
-    let position = match (x, y) {
-        (Some(x), Some(y)) if x.is_finite() && y.is_finite() => {
-            Some(PhysicalPosition::new(x, y).into())
-        }
-        (None, None) => None,
-        _ => return Err("Provide both wheel coordinates in physical screen pixels".into()),
-    };
-    present_files(&app, &state, files, position, windows::WheelMode::Select)
+    present_files(&app, &state, files, None, windows::WheelMode::Select)
 }
 
 pub fn present_files(

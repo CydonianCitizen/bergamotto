@@ -97,6 +97,13 @@ impl StagedFile {
         } = self;
 
         if overwrite_original {
+            // The replacement keeps the access rights of the original file.
+            #[cfg(unix)]
+            if let Ok(original) = fs::metadata(&input) {
+                if original.permissions() != metadata.permissions() {
+                    fs::set_permissions(&temp_path, original.permissions())?;
+                }
+            }
             temp_path
                 .persist(&input)
                 .map_err(|error| ExecutionError::Io(error.error))?;

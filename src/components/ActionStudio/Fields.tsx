@@ -2,7 +2,8 @@ import { fileDestination } from './output';
 import { ArrowDown, ArrowUp, Edit3, Plus, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ActionDescriptor, ExecutorConfig, OutputMode } from '../../types/actions';
+import type { ActionDescriptor, Cardinality, ExecutorConfig, OutputMode } from '../../types/actions';
+import { VariablePills } from './CommandPills';
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
@@ -250,6 +251,66 @@ export function PipelineSteps({
 }
 
 type ScriptExecutor = Extract<ExecutorConfig, { type: 'script' }>;
+type ProcessExecutor = Extract<ExecutorConfig, { type: 'process' }>;
+type WebhookExecutor = Extract<ExecutorConfig, { type: 'webhook' }>;
+
+export function SelectionMode({ value, update }: { value: Cardinality; update: (next: Cardinality) => void }) {
+  return (
+    <Field label="Selection mode">
+      <select value={value} onChange={event => update(event.target.value as Cardinality)}>
+        <option value="single">One file</option>
+        <option value="each">Each file separately</option>
+        <option value="batch">All files in one run</option>
+      </select>
+    </Field>
+  );
+}
+
+export function ProcessFields({ executor, changeExecutor }: {
+  executor: ProcessExecutor;
+  changeExecutor: (executor: ProcessExecutor) => void;
+}) {
+  const args = executor.args ?? [];
+  return (
+    <>
+      <Field label="Program">
+        <input
+          className="mono"
+          value={executor.program}
+          placeholder="e.g. ffmpeg, imagemagick, pandoc"
+          onChange={event => changeExecutor({ ...executor, program: event.target.value })}
+        />
+      </Field>
+      <VariablePills onInsert={token => changeExecutor({ ...executor, args: [...args, token] })} />
+      <Arguments values={args} update={args => changeExecutor({ ...executor, args })} />
+    </>
+  );
+}
+
+export function WebhookFields({ executor, changeExecutor }: {
+  executor: WebhookExecutor;
+  changeExecutor: (executor: WebhookExecutor) => void;
+}) {
+  return (
+    <div className="field-grid webhook-url">
+      <Field label="Method">
+        <input
+          className="mono"
+          value={executor.method}
+          onChange={event => changeExecutor({ ...executor, method: event.target.value.toUpperCase() })}
+        />
+      </Field>
+      <Field label="URL" hint="Selected files will be sent to this URL when enabled.">
+        <input
+          type="url"
+          value={executor.url}
+          placeholder="https://your-server.example/upload"
+          onChange={event => changeExecutor({ ...executor, url: event.target.value })}
+        />
+      </Field>
+    </div>
+  );
+}
 
 export function ScriptFields({ executor, changeExecutor }: {
   executor: ScriptExecutor;

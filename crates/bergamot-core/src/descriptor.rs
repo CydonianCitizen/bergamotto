@@ -191,6 +191,5 @@ pub struct ActionResult {
     pub completed: usize,
     pub output_files: Vec<PathBuf>,
     pub stdout: Vec<u8>,
-    pub stderr: Vec<u8>,
     pub clipboard: Option<String>,
 }

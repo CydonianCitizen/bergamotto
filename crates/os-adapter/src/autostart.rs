@@ -20,17 +20,8 @@ pub fn set_enabled(enabled: bool, silent: bool) -> io::Result<()> {
     {
         set_windows_autostart(enabled, silent)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-    {
-        let _ = (enabled, silent);
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Startup launch is not supported on this platform",
-        ))
-    }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(crate) fn current_executable() -> io::Result<PathBuf> {
     #[cfg(target_os = "linux")]
     if let Some(appimage) = std::env::var_os("APPIMAGE").filter(|value| !value.is_empty()) {
@@ -54,8 +45,11 @@ pub(crate) fn escape_desktop_exec_arg(arg: &str) -> io::Result<String> {
     escaped.push('"');
     for ch in arg.chars() {
         match ch {
-            '\\' | '"' | '`' | '$' => {
-                escaped.push('\\');
+            // The Exec quoting adds one backslash. Desktop entry strings use the backslash
+            // as an escape character too, so each backslash is written twice.
+            '\\' => escaped.push_str(r"\\\\"),
+            '"' | '`' | '$' => {
+                escaped.push_str(r"\\");
                 escaped.push(ch);
             }
             '%' => escaped.push_str("%%"),
@@ -109,24 +103,18 @@ fn apply_desktop_autostart(
 }
 
 #[cfg(target_os = "linux")]
-fn linux_autostart_dir() -> io::Result<PathBuf> {
-    let config_dir = std::env::var_os("XDG_CONFIG_HOME")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
-        .ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                "Could not determine XDG config directory",
-            )
-        })?;
-    Ok(config_dir.join("autostart"))
+pub(crate) fn base_dirs() -> io::Result<directories::BaseDirs> {
+    directories::BaseDirs::new().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "Could not determine the home directory",
+        )
+    })
 }
 
 #[cfg(target_os = "linux")]
 fn set_linux_autostart(enabled: bool, silent: bool) -> io::Result<()> {
-    let autostart_dir = linux_autostart_dir()?;
+    let autostart_dir = base_dirs()?.config_dir().join("autostart");
     let exe = if enabled {
         current_executable()?
     } else {
@@ -310,11 +298,16 @@ mod tests {
     fn desktop_entry_escapes_spaces_and_toggles_silent_flag() {
         let exe = Path::new("/opt/My Apps/bergamot$100%");
         let normal = desktop_entry(exe, false).unwrap();
-        assert!(normal.contains("Exec=\"/opt/My Apps/bergamot\\$100%%\"\n"));
+        assert!(normal.contains("Exec=\"/opt/My Apps/bergamot\\\\$100%%\"\n"));
         assert!(!normal.contains("--silent"));
 
         let silent = desktop_entry(exe, true).unwrap();
-        assert!(silent.contains("Exec=\"/opt/My Apps/bergamot\\$100%%\" --silent\n"));
+        assert!(silent.contains("Exec=\"/opt/My Apps/bergamot\\\\$100%%\" --silent\n"));
+
+        assert_eq!(
+            escape_desktop_exec_arg(r#"a\b"c`d"#).unwrap(),
+            r#""a\\\\b\\"c\\`d""#
+        );
     }
 
     #[test]

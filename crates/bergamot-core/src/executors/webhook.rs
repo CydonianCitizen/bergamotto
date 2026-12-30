@@ -15,6 +15,7 @@ use tokio_util::io::ReaderStream;
 use tokio_util::sync::CancellationToken;
 
 use crate::descriptor::ExecutorConfig;
+use crate::KeyringSecretStore;
 
 use super::{ExecutionError, ExecutionOutput, MAX_CAPTURED_OUTPUT_BYTES, MAX_WEBHOOK_FILE_BYTES};
 
@@ -25,18 +26,16 @@ pub trait SecretProvider: Send + Sync {
     fn get_secret(&self, key: &str) -> Result<String, ExecutionError>;
 }
 
-pub use crate::secrets::KeyringSecretStore as KeyringSecretProvider;
-
 #[derive(Clone, Copy)]
-pub(crate) enum ResponseTarget<'a> {
+pub enum ResponseTarget<'a> {
     Capture,
     Discard,
     File(&'a Path),
 }
 
-impl<T: crate::SecretStore> SecretProvider for T {
+impl SecretProvider for KeyringSecretStore {
     fn get_secret(&self, key: &str) -> Result<String, ExecutionError> {
-        crate::SecretStore::get_secret(self, key)
+        KeyringSecretStore::get_secret(self, key)
             .map_err(|error| ExecutionError::Secret(error.to_string()))?
             .ok_or_else(|| ExecutionError::Secret("credential has not been configured".into()))
     }
@@ -69,16 +68,6 @@ impl WebhookExecutor {
     /// A header value can reference `credentialKey` through `${secret}`.
     /// Without such a header or an explicit Authorization header, the credential is a bearer token.
     pub async fn execute(
-        &self,
-        executor: &ExecutorConfig,
-        files: &[PathBuf],
-        cancel: &CancellationToken,
-    ) -> Result<ExecutionOutput, ExecutionError> {
-        self.execute_with_response(executor, files, ResponseTarget::Capture, cancel)
-            .await
-    }
-
-    pub(crate) async fn execute_with_response(
         &self,
         executor: &ExecutorConfig,
         files: &[PathBuf],
@@ -209,10 +198,7 @@ impl WebhookExecutor {
 
         let stdout = consume_response(response, target).await?;
 
-        Ok(ExecutionOutput {
-            stdout,
-            stderr: Vec::new(),
-        })
+        Ok(ExecutionOutput { stdout })
     }
 
     async fn get_secret(&self, key: &str) -> Result<String, ExecutionError> {

@@ -39,7 +39,7 @@ fn pack_revision(
 impl ActionRegistry {
     /// Exports a single saved action, or all enabled actions, as a JSON array.
     pub fn export_pack(&self, id: Option<&str>) -> Result<String, RegistryError> {
-        let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
+        let state = self.state();
         let actions = match id {
             Some(id) => {
                 if state.duplicate_ids.contains(id) {
@@ -66,12 +66,9 @@ impl ActionRegistry {
 
     pub fn preview_pack(&self, document: &str) -> Result<PackPreview, RegistryError> {
         let actions = parse_pack(document)?;
-        let _guard = self
-            .operation_lock
-            .lock()
-            .map_err(|_| RegistryError::LockPoisoned)?;
+        let _guard = self.lock();
         self.refresh_locked()?;
-        let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
+        let state = self.state();
         let collisions = actions
             .iter()
             .filter(|action| has_id(&state, &action.id))
@@ -84,41 +81,20 @@ impl ActionRegistry {
         })
     }
 
+    /// Imports the pack if nothing changed since the preview that returned `revision`.
     /// Validates and stages every manifest before publishing. Rolls back committed files on error.
     pub fn import_pack(
         &self,
         document: &str,
         collision: PackCollision,
-    ) -> Result<Vec<ActionDescriptor>, RegistryError> {
-        self.import_pack_locked(document, collision, None)
-    }
-
-    pub fn import_previewed_pack(
-        &self,
-        document: &str,
-        collision: PackCollision,
         revision: &str,
     ) -> Result<Vec<ActionDescriptor>, RegistryError> {
-        self.import_pack_locked(document, collision, Some(revision))
-    }
-
-    fn import_pack_locked(
-        &self,
-        document: &str,
-        collision: PackCollision,
-        revision: Option<&str>,
-    ) -> Result<Vec<ActionDescriptor>, RegistryError> {
         let mut actions = parse_pack(document)?;
-        let _guard = self
-            .operation_lock
-            .lock()
-            .map_err(|_| RegistryError::LockPoisoned)?;
+        let _guard = self.lock();
         self.refresh_locked()?;
-        let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
-        if let Some(expected) = revision {
-            if pack_revision(&actions, &state)? != expected {
-                return Err(RegistryError::StalePreview);
-            }
+        let state = self.state();
+        if pack_revision(&actions, &state)? != revision {
+            return Err(RegistryError::StalePreview);
         }
         let mut reserved: HashSet<String> =
             actions.iter().map(|action| action.id.clone()).collect();
@@ -160,7 +136,7 @@ impl ActionRegistry {
     pub(super) fn publish_manifests_locked(
         &self,
         actions: &[ActionDescriptor],
-        state: std::sync::RwLockReadGuard<'_, RegistryState>,
+        state: RwLockReadGuard<'_, RegistryState>,
     ) -> Result<(), RegistryError> {
         let mut staged = Vec::with_capacity(actions.len());
         for action in actions {
@@ -269,7 +245,7 @@ impl PendingManifest {
         if let Some(original) = &self.original {
             if fs::read(&self.target)? != fs::read(original.path())? {
                 return Err(io::Error::other(format!(
-                    "{} changed during import",
+                    "{} changed while it was being replaced",
                     self.target.display()
                 ))
                 .into());
@@ -300,7 +276,7 @@ impl CommittedManifest {
     fn restore(self) -> io::Result<()> {
         if fs::read(&self.target)? != self.replacement_contents {
             return Err(io::Error::other(format!(
-                "{} changed during import",
+                "{} changed while it was being replaced",
                 self.target.display()
             )));
         }

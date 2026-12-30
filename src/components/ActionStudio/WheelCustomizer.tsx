@@ -101,18 +101,7 @@ export function WheelCustomizer({
     showPage(0);
   }
 
-  const sortedActions = useMemo(() => {
-    return [...actions].sort((a, b) => {
-      const orderA = a.sortOrder ?? 0;
-      const orderB = b.sortOrder ?? 0;
-      if (orderA !== orderB) return orderA - orderB;
-      const labelCmp = a.label.localeCompare(b.label);
-      if (labelCmp !== 0) return labelCmp;
-      return a.id.localeCompare(b.id);
-    });
-  }, [actions]);
-
-  const visibleActions = showAllEnabled ? sortedActions.filter(action => action.enabled) : matchingActions;
+  const visibleActions = showAllEnabled ? actions.filter(action => action.enabled) : matchingActions;
 
   async function reorderVisible(fromIndex: number, toIndex: number) {
     if (busy || visibleActions.length < 2 || fromIndex === toIndex) return;
@@ -124,7 +113,7 @@ export function WheelCustomizer({
     // Keep filtered-out actions in their original slots across the global order.
     const visibleIdSet = new Set(reorderedVisible.map(a => a.id));
     let cursor = 0;
-    const allOrderedIds = sortedActions.map(item =>
+    const allOrderedIds = actions.map(item =>
       visibleIdSet.has(item.id) ? reorderedVisible[cursor++].id : item.id,
     );
 

@@ -9,7 +9,6 @@
   --ink: #edf3e9;
   --muted: #9ba99f;
   --line: #304038;
-  --panel: #1a231e;
   --accent: #d8ef99;
   --danger: #ffad9e;
 }
@@ -258,7 +257,6 @@ input[type="checkbox"] { accent-color: #bddb89; }
 .editor-alert > span { flex: 1; }
 .studio-empty { height: 100%; display: grid; justify-items: center; align-content: center; gap: 12px; color: var(--muted); }
 .studio-empty h2 { color: var(--ink); font-size: 22px; font-weight: 700; }
-.dialog-backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: #09110cc4; }
 .confirm-dialog { margin: auto; width: min(390px, 90vw); padding: 23px; border-radius: 15px; background: #202c24; border: 1px solid #45584a; color: inherit; }
 .confirm-dialog::backdrop { background: #09110cc4; }
 .confirm-dialog h2 { font-size: 23px; font-weight: 750; letter-spacing: -.04em; }
@@ -599,8 +597,6 @@ input[type="checkbox"] { accent-color: #bddb89; }
 .icon-grid-item:hover { background: #2f4337; color: #fff; }
 .icon-grid-item.selected { border-color: var(--accent); background: #2b4430; color: var(--accent); font-weight: 700; }
 .icon-grid-label { font-size: 10px; max-width: 65px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.icon-picker-custom { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2f4035; font-size: 11px; }
-.icon-picker-custom input { flex: 1; padding: 4px 8px; font-size: 12px; border-radius: 6px; }
 
 /* Color Picker */
 .color-picker-field { display: grid; gap: 10px; }
@@ -725,8 +721,6 @@ input[type="checkbox"] { accent-color: #bddb89; }
 .category-pill.selected { background: #263c2c; border-color: var(--accent); color: var(--accent); }
 .category-pill strong { font-size: 12px; }
 .category-pill small { font-size: 10px; color: #8fa494; text-align: center; }
-.active-extensions-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.ext-badge { padding: 3px 8px; background: #233428; border: 1px solid #3c5443; border-radius: 6px; font-size: 11px; font-weight: 600; color: #cbe3ce; }
 .wizard-footer-nav {
   display: flex; justify-content: space-between; align-items: center;
   padding-top: 14px; border-top: 1px solid #26362b; margin-top: 14px;

@@ -8,7 +8,7 @@ function files(overrides = {}) {
     lockVersion: '1.2.3-beta.1',
     cargo: '[workspace.package]\nversion = "1.2.3-beta.1"\n',
     cargoLock: '[[package]]\nname = "bergamot-tauri"\nversion = "1.2.3-beta.1"\n',
-    tauri: { version: '1.2.3-beta.1', bundle: { windows: { wix: { version: '1.2.3' } } } },
+    tauri: { version: '1.2.3-beta.1' },
     appSource: "export const APP_VERSION = '1.2.3-beta.1';",
     ...overrides,
   };
@@ -17,11 +17,6 @@ function files(overrides = {}) {
 test('accepts matching versions and tag', () => {
   assert.deepEqual(versionProblems(files()), []);
   assert.deepEqual(versionProblems(files(), 'v1.2.3-beta.1'), []);
-});
-
-test('reports a stale MSI version', () => {
-  const tauri = { version: '1.2.3-beta.1', bundle: { windows: { wix: { version: '1.2.2' } } } };
-  assert.match(versionProblems(files({ tauri })).join(), /wix\) has 1\.2\.2/);
 });
 
 test('reports other stale or missing versions and a wrong tag', () => {

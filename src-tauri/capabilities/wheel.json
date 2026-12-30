@@ -2,5 +2,5 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "wheel",
   "windows": ["wheel"],
-  "permissions": ["core:window:allow-hide"]
+  "permissions": ["core:window:allow-hide", "wheel-commands"]
 }

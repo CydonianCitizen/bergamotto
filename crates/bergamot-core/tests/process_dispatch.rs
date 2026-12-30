@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use bergamot_core::executors::process;
+use bergamot_core::executors::process::{self, StdoutPolicy};
 use bergamot_core::staging::StagedFile;
 use bergamot_core::{
     ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Cardinality, Dispatcher,
@@ -12,6 +12,9 @@ use bergamot_core::{
 };
 use tempfile::tempdir;
 use tokio::sync::mpsc;
+
+mod support;
+use support::save;
 
 const VALID: &str = include_str!("../../../shared/fixtures/valid-process.json");
 const FILE_NAME: &str = "my file $(echo hacked) & test.txt";
@@ -46,12 +49,13 @@ async fn executable_overrides_are_shared_by_detection_and_execution() {
             .path
             .is_absolute()
     );
-    let output = process::execute_with_settings(
+    let output = process::execute(
         &executor,
         std::slice::from_ref(&path),
         None,
         &CancellationToken::new(),
         &settings,
+        StdoutPolicy::Capture,
     )
     .await
     .unwrap();
@@ -91,12 +95,13 @@ async fn custom_search_paths_find_tools_and_are_inherited_by_the_child() {
             .map(|resolved| resolved.path),
         Some(executable)
     );
-    let output = process::execute_with_settings(
+    let output = process::execute(
         &executor,
         &[input],
         None,
         &CancellationToken::new(),
         &settings,
+        StdoutPolicy::Capture,
     )
     .await
     .unwrap();
@@ -129,6 +134,8 @@ async fn process_expands_each_input_as_one_literal_argument() {
         &[first.clone(), second.clone()],
         None,
         &CancellationToken::new(),
+        &AppSettings::default(),
+        StdoutPolicy::Capture,
     )
     .await
     .unwrap();
@@ -156,6 +163,8 @@ async fn process_expands_each_input_as_one_literal_argument() {
         &[first],
         None,
         &CancellationToken::new(),
+        &AppSettings::default(),
+        StdoutPolicy::Capture,
     )
     .await
     .unwrap_err();
@@ -173,7 +182,7 @@ async fn dispatcher_publishes_only_successful_files_and_resolves_collisions() {
     action.output.mode = OutputMode::File;
     action.output.extension = Some("txt".into());
     action.executor = fixture_process("write", &["${output}"], 5);
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let invocation = invocation(&action.id, vec![input.clone()]);
     let (progress, mut events) = mpsc::channel(4);
@@ -190,7 +199,7 @@ async fn dispatcher_publishes_only_successful_files_and_resolves_collisions() {
 
     action.executor = fixture_process("write-then-fail", &["${output}"], 5);
     action.output.overwrite_original = true;
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     let (progress, _events) = mpsc::channel(4);
     let error = dispatcher
         .dispatch(&invocation, progress, &CancellationToken::new())
@@ -204,7 +213,7 @@ async fn dispatcher_publishes_only_successful_files_and_resolves_collisions() {
     assert_no_staging_files(temp.path());
 
     action.executor = fixture_process("write", &["${output}"], 5);
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     let (progress, _events) = mpsc::channel(4);
     let result = dispatcher
         .dispatch(&invocation, progress, &CancellationToken::new())
@@ -259,6 +268,33 @@ fn staged_outputs_never_clobber_and_only_publish_a_produced_file() {
     assert_no_staging_files(temp.path());
 }
 
+#[cfg(unix)]
+#[test]
+fn overwriting_the_original_keeps_its_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempdir().unwrap();
+    let input = temp.path().join("private.txt");
+    let config = OutputConfig {
+        mode: OutputMode::File,
+        extension: None,
+        suffix: None,
+        overwrite_original: true,
+    };
+    for mode in [0o600, 0o755] {
+        fs::write(&input, b"original").unwrap();
+        fs::set_permissions(&input, fs::Permissions::from_mode(mode)).unwrap();
+        let staged = StagedFile::new(&input, &config).unwrap();
+        fs::write(staged.path(), b"new").unwrap();
+        staged.commit().unwrap();
+        assert_eq!(fs::read(&input).unwrap(), b"new");
+        assert_eq!(
+            fs::metadata(&input).unwrap().permissions().mode() & 0o777,
+            mode
+        );
+    }
+}
+
 #[tokio::test]
 async fn dispatcher_reports_each_file_and_batches_once() {
     let temp = tempdir().unwrap();
@@ -277,7 +313,7 @@ async fn dispatcher_reports_each_file_and_batches_once() {
 
     for (cardinality, expected_jobs) in [(Cardinality::Each, 2), (Cardinality::Batch, 1)] {
         action.matching.cardinality = cardinality;
-        registry.save_action(&action).unwrap();
+        save(&registry, &action).unwrap();
         let (progress, mut events) = mpsc::channel(1);
         let cancel = CancellationToken::new();
         let dispatch = dispatcher.dispatch(&invocation, progress, &cancel);
@@ -302,7 +338,7 @@ async fn dispatcher_reports_each_file_and_batches_once() {
     }
 
     action.matching.cardinality = Cardinality::Single;
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     let (progress, _events) = mpsc::channel(4);
     assert!(matches!(
         dispatcher
@@ -335,6 +371,8 @@ async fn scripts_receive_literal_positional_arguments_and_output_path() {
             std::slice::from_ref(&input),
             Some(&output),
             &CancellationToken::new(),
+            &AppSettings::default(),
+            StdoutPolicy::Capture,
         )
         .await
         .unwrap();
@@ -353,9 +391,16 @@ async fn timeout_kills_descendant_after_the_leader_exits() {
     let heartbeat = temp.path().join(CHILD_MARKER);
     let executor = fixture_process("spawn-descendant", &[CHILD_MARKER], 3);
     let start = Instant::now();
-    let error = process::execute(&executor, &[input], None, &CancellationToken::new())
-        .await
-        .unwrap_err();
+    let error = process::execute(
+        &executor,
+        &[input],
+        None,
+        &CancellationToken::new(),
+        &AppSettings::default(),
+        StdoutPolicy::Capture,
+    )
+    .await
+    .unwrap_err();
     assert!(matches!(error, ExecutionError::TimedOut(3)));
     assert!(start.elapsed() < Duration::from_secs(7));
     assert_heartbeat_stops(&heartbeat).await;
@@ -372,7 +417,7 @@ async fn cancellation_kills_descendant_and_discards_staged_output() {
     let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
     action.executor = fixture_process("spawn-descendant", &[CHILD_MARKER, "${output}"], 10);
     action.output.mode = OutputMode::File;
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     let invocation = invocation(&action.id, vec![input.clone()]);
 
     let cancel = CancellationToken::new();
@@ -412,7 +457,7 @@ async fn process_stdout_overflow_kills_descendant() {
         5,
     );
     action.output.mode = OutputMode::Clipboard;
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     let invocation = invocation(&action.id, vec![input]);
 
     let (progress, _events) = mpsc::channel(4);
@@ -426,7 +471,7 @@ async fn process_stdout_overflow_kills_descendant() {
 }
 
 #[tokio::test]
-async fn dispatcher_drains_large_stderr_and_keeps_its_exact_tail() {
+async fn dispatcher_drains_large_stderr() {
     let temp = tempdir().unwrap();
     let input = temp.path().join("input.txt");
     fs::write(&input, b"input").unwrap();
@@ -439,7 +484,7 @@ async fn dispatcher_drains_large_stderr_and_keeps_its_exact_tail() {
         &[&(8 * 1024 * 1024 + 1).to_string()],
         5,
     );
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let (progress, _events) = mpsc::channel(4);
     let result = dispatcher
@@ -451,8 +496,45 @@ async fn dispatcher_drains_large_stderr_and_keeps_its_exact_tail() {
         .await
         .unwrap();
 
-    assert_eq!(result.stderr, expected_stderr_tail());
+    assert_eq!(result.completed, 1);
     assert!(result.stdout.is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn stderr_from_many_jobs_does_not_reach_the_output_limit() {
+    let temp = tempdir().unwrap();
+    // Each job writes more than the retained tail, so 257 tails exceed the aggregate limit.
+    let files: Vec<PathBuf> = (0..257)
+        .map(|index| temp.path().join(format!("{index}.txt")))
+        .collect();
+    for file in &files {
+        fs::write(file, b"input").unwrap();
+    }
+    let registry = Arc::new(ActionRegistry::open(temp.path().join("actions")).unwrap());
+    let dispatcher = Dispatcher::new(Arc::clone(&registry)).unwrap();
+    let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
+    action.matching.cardinality = Cardinality::Each;
+    action.output.mode = OutputMode::None;
+    action.executor = ExecutorConfig::Script {
+        interpreter: "/bin/sh".to_owned(),
+        script_body: Some("head -c 65536 /dev/zero >&2\n".to_owned()),
+        script_path: None,
+        timeout_seconds: 5,
+    };
+    save(&registry, &action).unwrap();
+
+    let (progress, events) = mpsc::channel(1);
+    drop(events);
+    let result = dispatcher
+        .dispatch(
+            &invocation(&action.id, files),
+            progress,
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(result.completed, 257);
 }
 
 #[tokio::test]
@@ -469,7 +551,7 @@ async fn failed_process_diagnostic_contains_only_the_exact_stderr_tail() {
         &[&(8 * 1024 * 1024 + 1).to_string()],
         5,
     );
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let (progress, _events) = mpsc::channel(4);
     let error = dispatcher
@@ -505,7 +587,7 @@ async fn file_output_discards_stdout_above_capture_limit_and_commits_staged_file
         &["${output}", &(8 * 1024 * 1024 + 1).to_string()],
         5,
     );
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let (progress, _events) = mpsc::channel(4);
     let result = dispatcher
@@ -533,7 +615,7 @@ async fn none_output_discards_stdout_above_capture_limit() {
     let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
     action.output.mode = OutputMode::None;
     action.executor = fixture_process("flood-stdout", &[&(8 * 1024 * 1024 + 1).to_string()], 5);
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let (progress, _events) = mpsc::channel(4);
     let result = dispatcher
@@ -546,7 +628,6 @@ async fn none_output_discards_stdout_above_capture_limit() {
         .unwrap();
 
     assert!(result.stdout.is_empty());
-    assert!(result.stderr.is_empty());
 }
 
 #[cfg(unix)]
@@ -565,7 +646,7 @@ async fn script_none_output_discards_stdout_above_capture_limit() {
         script_path: None,
         timeout_seconds: 5,
     };
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let (progress, _events) = mpsc::channel(4);
     let result = dispatcher
@@ -578,7 +659,6 @@ async fn script_none_output_discards_stdout_above_capture_limit() {
         .unwrap();
 
     assert!(result.stdout.is_empty());
-    assert!(result.stderr.is_empty());
 }
 
 #[tokio::test]
@@ -596,7 +676,7 @@ async fn dispatcher_bounds_aggregate_output_across_each_jobs() {
     let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
     action.matching.cardinality = Cardinality::Each;
     action.executor = fixture_process("aggregate", &[&(8 * 1024 * 1024 - 1024).to_string()], 5);
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     let invocation = invocation(&action.id, files);
 
     let (progress, _events) = mpsc::channel(4);

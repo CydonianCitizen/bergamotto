@@ -112,20 +112,20 @@ Every action in Bergamotto lives as a standalone `.json` file inside your OS con
 
 `credentialKey` names a token in macOS Keychain, Windows Credential Manager, or Linux Secret Service. Enter or remove the token in the webhook editor. Action JSON and exports carry the key name. Configure the token separately on each machine. Linux requires an available, unlocked D-Bus Secret Service provider for credential operations.
 
-### Settings & Paths
+### Settings
 
-Open **Settings & Paths** in Action Studio to choose single or dual modifier keys (`Shift`, `Ctrl`, `Alt`, `Alt + Shift`, `Ctrl + Shift`, `Ctrl + Alt`) for the global hook. The tray and Studio share the toggle, and both the modifier and toggle persist in `settings.json`. On macOS, Alt is Option.
+Open **Settings** in Action Studio and use **Triggers & Startup** to choose single or dual modifier keys (`Shift`, `Ctrl`, `Alt`, `Alt + Shift`, `Ctrl + Shift`, `Ctrl + Alt`) for the global hook. The tray and Studio share the toggle, and both the modifier and toggle persist in `settings.json`. On macOS, Alt is Option.
 
-For a missing tool, add an absolute executable directory or an override from the manifest's tool name to the absolute executable path. Bergamotto searches custom directories first, then platform defaults (`/opt/homebrew/bin` and `/usr/local/bin` on macOS, `~/.local/bin` on Linux), then `PATH`, and finally managed tools. Overrides take precedence. Studio checks availability with the same resolver used to launch the action.
+For a missing tool, open **Paths & Overrides** and add an absolute executable directory or an override from the manifest's tool name to the absolute executable path. Bergamotto searches custom directories first, then `PATH`, then platform defaults (`/opt/homebrew/bin` and `/usr/local/bin` on macOS, `~/.local/bin` on Linux), and finally managed tools. Overrides take precedence. Studio checks availability with the same resolver used to launch the action.
 
 ### Managed Tools (Fallback Tooling)
 
 Bergamotto adheres to a zero-bundled-binary philosophy: installers remain tiny, lightweight, and completely free of third-party executables. However, when you run an action that requires a missing tool (such as FFmpeg, Python 3, or ImageMagick), Bergamotto offers a **Managed Tools** system:
 
 * **On-Demand Consent:** When you drop files onto an action whose CLI tool is not installed on your system, Bergamotto prompts you with a consent dialog displaying the tool version, estimated download size, and its exact open-source license terms (with links to the license text and upstream source code). You can choose to download and install it automatically, use your existing binary, or cancel.
-* **Strict Resolution Order:** Managed tools are always the **last fallback**. Bergamotto checks user tool overrides, custom paths, platform default folders, and system `PATH` first. If you already have `ffmpeg` or `python3` in your `PATH`, Bergamotto uses your system version and will never download a duplicate.
+* **Strict Resolution Order:** Managed tools are always the **last fallback**. Bergamotto checks user tool overrides, custom paths, system `PATH`, and platform default folders first. If you already have `ffmpeg` or `python3` in your `PATH`, Bergamotto uses your system version and will never download a duplicate.
 * **Security & Integrity:**
-  * Downloads are performed strictly over HTTPS and hop-by-hop validated against an exact domain allowlist (`github.com`, `release-assets.githubusercontent.com`, `johnvansickle.com`, `ffmpeg.martin-riedl.de`, `evermeet.cx`, `download.imagemagick.org`).
+  * Downloads are performed strictly over HTTPS and hop-by-hop validated against an exact domain allowlist (`github.com`, `release-assets.githubusercontent.com`, `objects.githubusercontent.com`, `www.gyan.dev`, `johnvansickle.com`, `www.johnvansickle.com`, `ffmpeg.martin-riedl.de`, `evermeet.cx`, `download.imagemagick.org`).
   * Cryptographic **SHA-256 digests** are checked before decompressing or executing any file.
   * Archives are extracted with strict path traversal (Zip-slip) protection, link escape guards, file count limits, and uncompressed size ceilings.
   * After extraction, every tool is actively verified: FFmpeg must have `--enable-gpl`, must not contain `--enable-nonfree`, and must include `libx264` and `libmp3lame`; Python 3 runs a test suite importing standard library modules (`hashlib`, `zipfile`, `pathlib`); ImageMagick verifies WebP delegate support.
@@ -133,13 +133,13 @@ Bergamotto adheres to a zero-bundled-binary philosophy: installers remain tiny, 
   * **macOS:** `~/Library/Application Support/Bergamot/tools/<tool>/<version>/`
   * **Windows:** `%LOCALAPPDATA%\Bergamot\tools\<tool>\<version>\`
   * **Linux:** `~/.local/share/bergamot/tools/<tool>/<version>/`
-* **Uninstallation:** You can remove any downloaded tool at any time directly from Action Studio in **Settings & Paths** > **Managed Tools** by clicking **Remove**, or by deleting the tool's directory.
+* **Uninstallation:** You can remove any downloaded tool at any time directly from Action Studio in **Settings** > **Tools & Licenses** by clicking **Remove**, or by deleting the tool's directory.
 
 #### Managed Tools Reference
 
 | Tool | Source & Platform Support | License | Verification Checks |
 | --- | --- | --- | --- |
-| **FFmpeg** | Windows x64 (GyanD 7.1), Linux x64/arm64 (John Van Sickle 7.0.2 static), macOS arm64 (Martin Riedl 7.1), macOS x64 (Evermeet 9.0.2) | GPL-3.0 (copyleft) | `ffmpeg -version` (verifies `--enable-gpl`, rejects `--enable-nonfree`), `-encoders` (`libx264`, `libmp3lame`) |
+| **FFmpeg** | Windows x64 (gyan.dev 9.0.2), Linux x64/arm64 (John Van Sickle 7.0.2 static), macOS arm64 (Martin Riedl 9.0.2), macOS x64 (Evermeet 9.0.2) | GPL-3.0 (copyleft) | `ffmpeg -version` (verifies `--enable-gpl`, rejects `--enable-nonfree`), `-encoders` (`libx264`, `libmp3lame`) |
 | **Python 3** | Windows x64, Linux x64/arm64, macOS arm64/x64 (`astral-sh/python-build-standalone` CPython 3.12.16) | PSF-2.0 (bundled third-party licenses) | `python3 --version`, `-c "import hashlib, zipfile, pathlib; print('OK')"` |
 | **ImageMagick** | Windows x64 (portable 7.1.2 7z), Linux x64 (7.1.2 AppImage executed via `AppRun`). macOS and Linux arm64 use system package managers (`brew`, `apt`, `pacman`, `dnf`). | ImageMagick (Apache-2.0 compatible) | `magick -version`, `-list format` (verifies `WEBP` read/write) |
 
@@ -191,7 +191,7 @@ sudo pacman -S --needed base-devel webkit2gtk-4.1 libayatana-appindicator librsv
 
 Build from source:
 ```bash
-git clone https://github.com/yourusername/bergamotto.git
+git clone https://github.com/CydonianCitizen/bergamotto.git
 cd bergamotto
 npm install
 npm run tauri build   # or `npm run tauri dev` for live development
@@ -199,7 +199,7 @@ npm run tauri build   # or `npm run tauri dev` for live development
 
 ### Development
 ```bash
-git clone https://github.com/yourusername/bergamotto.git
+git clone https://github.com/CydonianCitizen/bergamotto.git
 cd bergamotto
 npm install
 npm run tauri dev
@@ -227,19 +227,8 @@ With a development build running, this command forwards files to the wheel. It a
       #!/bin/bash
       bergamot --radial-here "$@"
       ```
-    * **KDE / Dolphin:** Create a Dolphin service menu in `~/.local/share/kio/servicemenus/bergamot.desktop`:
-      ```ini
-      [Desktop Entry]
-      Type=Service
-      MimeType=all/allfiles;
-      Actions=openBergamot;
-      X-KDE-Priority=TopLevel
-
-      [Desktop Action openBergamot]
-      Name=Open in Bergamotto Wheel
-      Icon=bergamotto
-      Exec=bergamot --radial-here %F
-      ```
+      Then make the script executable with `chmod +x`.
+    * **KDE / Dolphin:** In Action Studio, open **Settings** > **Triggers & Startup** and click **Install Dolphin Action**. This adds **Open in Bergamotto** to the right-click menu. The same section removes it.
     * **Thunar / Nemo / PCManFM:** Add a custom action executing `bergamot --radial-here %F`.
   * **Compositor Hotkey (e.g. `Alt + Shift + Space`):**
     Bind a global shortcut in your compositor (Hyprland, Sway, KDE, GNOME) to trigger Bergamotto with clipboard files:
@@ -268,7 +257,7 @@ bergamot --radial-clipboard
 - [x] **Milestone 2:** Tauri v2 Shell, Dynamic SVG Radial Menu, Floating HUD Progress Island, Action Studio CRUD.
 - [x] **Milestone 3:** Global OS Drag Interception (macOS Pasteboard, Windows Explorer COM, Linux X11/Wayland CLI).
 - [x] **Milestone 4:** Action Packs (.bergamot-pack.json import/export), Keychain/Credential Store Integration, Settings & Custom Tool Paths.
-- [x] **Milestone 5:** Versioning (`0.0.1-alpha`), Cross-Platform GitHub Actions CI/CD, Application Icons, and Release Packaging (`.dmg`, `.deb`, `.AppImage`, `.exe`, `.msi`).
+- [x] **Milestone 5:** Versioning (`0.0.1-alpha`), Cross-Platform GitHub Actions CI/CD, Application Icons, and Release Packaging (`.dmg`, `.deb`, `.AppImage`, `.exe`).
 - [x] **Milestone 6:** Visual Wheel Customizer & Guided Action Builder GUI:
   - Drag-and-drop wedge angle and ordering visualizer.
   - Guided step-by-step No-Code action builder for CLI tools, scripts, and webhooks.

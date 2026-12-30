@@ -49,16 +49,17 @@ export const AVAILABLE_ICONS: IconOption[] = [
   { id: 'share', label: 'Share', icon: Share2 },
   { id: 'zap', label: 'Fast Action', icon: Zap },
   { id: 'globe', label: 'Webhook / Web', icon: Globe },
+  { id: 'braces', label: 'Script', icon: Braces },
+  { id: 'file-image', label: 'Image File', icon: FileImage },
+  { id: 'scan', label: 'Scan', icon: ScanLine },
 ];
 
+// The extra names are aliases used by the starter pack and older manifests.
 const icons = new Map<string, LucideIcon>([
   ...AVAILABLE_ICONS.map(({ id, icon }): [string, LucideIcon] => [id, icon]),
-  ['braces', Braces],
   ['film', Film],
-  ['file-image', FileImage],
   ['music', Music2],
   ['file-text', FileText],
-  ['scan', ScanLine],
   ['upload-cloud', UploadCloud],
 ]);
 

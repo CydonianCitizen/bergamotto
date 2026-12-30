@@ -3,16 +3,19 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use bergamot_core::executors::webhook::WebhookExecutor;
+use bergamot_core::executors::webhook::{ResponseTarget, SecretProvider, WebhookExecutor};
 use bergamot_core::{
     ActionInvocation, ActionRegistry, CancellationToken, Dispatcher, DragContext, ExecutionError,
-    ExecutorConfig, MemorySecretStore, OutputMode, Platform, SecretStore,
+    ExecutorConfig, OutputMode, Platform,
 };
 use tempfile::tempdir;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
+
+mod support;
+use support::save;
 
 const VALID_PROCESS: &str = include_str!("../../../shared/fixtures/valid-process.json");
 
@@ -43,6 +46,7 @@ async fn webhook_posts_multiple_files_with_bearer_credentials() {
         .execute(
             &config(url, BTreeMap::new(), 5),
             &files,
+            ResponseTarget::Capture,
             &CancellationToken::new(),
         )
         .await
@@ -68,7 +72,12 @@ async fn webhook_substitutes_a_header_secret_and_rejects_failed_status() {
     let executor = test_executor();
     let headers = BTreeMap::from([("X-Api-Token".to_owned(), "Token ${secret}".to_owned())]);
     let error = executor
-        .execute(&config(url, headers, 5), &[file], &CancellationToken::new())
+        .execute(
+            &config(url, headers, 5),
+            &[file],
+            ResponseTarget::Capture,
+            &CancellationToken::new(),
+        )
         .await
         .unwrap_err();
     assert!(matches!(error, ExecutionError::Webhook(message) if message.contains("403")));
@@ -98,6 +107,7 @@ async fn webhook_times_out_while_reading_a_response() {
         .execute(
             &config(url, BTreeMap::new(), 1),
             &[file],
+            ResponseTarget::Capture,
             &CancellationToken::new(),
         )
         .await
@@ -193,13 +203,21 @@ async fn oversized_webhook_file_response_drops_partial_staging() {
     server.await.unwrap();
 }
 
+struct TestSecrets;
+
+impl SecretProvider for TestSecrets {
+    fn get_secret(&self, key: &str) -> Result<String, ExecutionError> {
+        assert_eq!(key, "test-credential");
+        Ok("local-test-token".to_owned())
+    }
+}
+
 fn test_executor() -> WebhookExecutor {
-    let store = MemorySecretStore::default();
-    store
-        .set_secret("test-credential", "local-test-token")
-        .unwrap();
-    WebhookExecutor::with_client_builder(Arc::new(store), reqwest::Client::builder().no_proxy())
-        .unwrap()
+    WebhookExecutor::with_client_builder(
+        Arc::new(TestSecrets),
+        reqwest::Client::builder().no_proxy(),
+    )
+    .unwrap()
 }
 
 fn config(url: String, headers: BTreeMap<String, String>, timeout_seconds: u32) -> ExecutorConfig {
@@ -230,12 +248,8 @@ fn setup_dispatcher(
         credential_key: None,
         timeout_seconds: 5,
     };
-    registry.save_action(&action).unwrap();
-    let dispatcher = Dispatcher::with_secret_provider(
-        Arc::clone(&registry),
-        Arc::new(MemorySecretStore::default()),
-    )
-    .unwrap();
+    save(&registry, &action).unwrap();
+    let dispatcher = Dispatcher::new(Arc::clone(&registry)).unwrap();
     let invocation = ActionInvocation {
         action_id: action.id,
         context: DragContext {

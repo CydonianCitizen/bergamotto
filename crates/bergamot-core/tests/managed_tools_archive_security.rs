@@ -782,7 +782,7 @@ async fn live_python_install_runs_and_has_normalized_archive_permissions() {
     use bergamot_core::managed_tools::install_tool;
     use tokio_util::sync::CancellationToken;
 
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     let asset = manifest.get_tool_asset("python3").unwrap();
     assert_eq!(
         asset.sha256,
@@ -794,6 +794,7 @@ async fn live_python_install_runs_and_has_normalized_archive_permissions() {
         "python3",
         tools_dir.path(),
         |_, _| {},
+        |_| {},
         &CancellationToken::new(),
     )
     .await
@@ -830,7 +831,7 @@ async fn cached_python_archive_extracts_and_runs_with_normalized_permissions() {
 
     let archive = std::env::var_os("BERGAMOT_PYTHON_ARCHIVE").expect("archive path env var");
     let archive = PathBuf::from(archive);
-    let manifest = ManagedToolsManifest::load_embedded().unwrap();
+    let manifest = ManagedToolsManifest::embedded();
     let python = manifest.tools.get("python3").unwrap();
     let asset = manifest.get_tool_asset("python3").unwrap();
     let digest = sha2::Sha256::digest(fs::read(&archive).unwrap());

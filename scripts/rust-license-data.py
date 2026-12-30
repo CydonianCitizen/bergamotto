@@ -34,7 +34,6 @@ TARGETS = [
 EXPECTED_ABOUT_VERSION = "0.9.3"
 EXPECTED_WORKSPACE_IGNORED = {"bergamot-core", "bergamot-tauri", "os-adapter"}
 LEDGER_PATH = ROOT / "third-party/rust-license-fallbacks.json"
-ARTIFACTS_DIR = ROOT / "third-party"
 
 
 class CollectionError(RuntimeError):
@@ -744,66 +743,6 @@ def merge_target_data(target_data: dict[str, dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def selected_license_expression_mentions_or(expression: str | None) -> bool:
-    return bool(expression and re.search(r"\bOR\b", expression))
-
-
-def render_audit(data: dict[str, Any]) -> str:
-    targets = data["scope"]["targets"]
-    packages = data["packages"]
-    lines = [
-        "# Rust Third-Party License Audit",
-        "",
-        f"Collected with cargo-about {data['tool']['version']} using `--locked --workspace --all-features --fail` for the release targets: {', '.join(targets)}.",
-        "",
-        f"The target closure contains {len(packages)} distinct third-party crate versions. The three unpublished workspace crates ({', '.join(sorted(EXPECTED_WORKSPACE_IGNORED))}) are excluded by the `private = {{ ignore = true }}` cargo-about policy.",
-        "",
-        "Build and development dependencies are retained (`ignore-build-dependencies = false`, `ignore-dev-dependencies = false`). Cargo-about target filtering supplies the reachable graph for each triple; `cargo metadata --locked --all-features` supplies authors, repository/source identifiers, and package paths. The helper does not treat the flat metadata package list as dependency reachability.",
-        "",
-        "Every emitted license body is read byte-for-byte from a package license file or a checksum-verified upstream recovery file under `third-party/license-texts/`. cargo-about's synthesized SPDX fallback text is never emitted as package text. SHA-256 values pin the exact UTF-8 file bytes.",
-        "",
-        "## Scope by target",
-        "",
-        "| Target | Third-party crate versions |",
-        "| --- | ---: |",
-    ]
-    for target in targets:
-        count = sum(target in package["targets"] for package in packages)
-        lines.append(f"| `{target}` | {count} |")
-    lines.extend(["", "## Selected license branches", "", "`AND` expressions retain every required branch. Cargo-about branch choices are matched to complete package or checksum-verified upstream files. If cargo-about selected a synthesized SPDX body absent from the package while another declared `OR` branch has complete source text, the collector records that source-backed branch and explains the choice below. The audit output preserves the package's selected SPDX branch and source evidence.", ""])
-    for package in packages:
-        if selected_license_expression_mentions_or(package.get("declaredLicense")):
-            lines.append(
-                f"- `{package['name']}@{package['version']}` declares `{package['declaredLicense']}`; selected `{', '.join(package['selectedLicenseIds'])}` for {', '.join(package['targets'])}{'; ' + package['licenseSelection'] if package.get('licenseSelection') else ''}."
-            )
-    lines.extend(["", "## Provenance and text hashes", "", "| Crate | Declared expression | Selected SPDX IDs | License SHA-256 | Source |", "| --- | --- | --- | --- | --- |"])
-    for package in packages:
-        hashes = ", ".join(f"`{digest}`" for digest in package["licenseTextSha256"])
-        source = package.get("repository") or package.get("source") or "not listed"
-        lines.append(
-            f"| `{package['name']}@{package['version']}` | `{package.get('declaredLicense') or 'not listed'}` | `{', '.join(package['selectedLicenseIds'])}` | {hashes} | {source} |"
-        )
-    lines.extend(["", "## Collected license texts", "", f"The output contains {len(data['licenseTexts'])} distinct (SPDX ID, exact-text hash) entries. The generator integrates these entries into `THIRD_PARTY_LICENSES`, preserving their copyright, source-file, and upstream repository information.", ""])
-    for notice in data["licenseTexts"]:
-        crate_names = ", ".join(f"{crate['name']}@{crate['version']}" for crate in notice["crates"])
-        lines.append(f"- `{notice['spdxId']}` — SHA-256 `{notice['sha256']}`; applies to {crate_names}.")
-    lines.extend(["", "## Supplemental upstream notices", ""])
-    if data.get("supplementalNotices"):
-        lines.append("These package files preserve notices and copyright attribution that are separate from selected SPDX branches.")
-        for notice in data["supplementalNotices"]:
-            purpose = f"; {notice['purpose']}" if notice.get("purpose") else ""
-            lines.append(f"- `{notice['name']}@{notice['version']}` `{notice['path']}` ({notice['type']}; SHA-256 `{notice['sha256']}`){purpose}.")
-    else:
-        lines.append("No separate upstream notices or copyright files were found.")
-    if data["unresolved"]:
-        lines.extend(["", "## Unresolved records", ""])
-        for item in data["unresolved"]:
-            lines.append(f"- `{item.get('crate', 'unknown')}` {item.get('spdxId', '')}: {item['reason']}")
-    else:
-        lines.extend(["", "No unresolved Rust package or license-text records remain.", ""])
-    return "\n".join(lines) + "\n"
-
-
 def validate_allow_list(data: dict[str, Any]) -> None:
     deny = (ROOT / "deny.toml").read_text(encoding="utf-8")
     section = re.search(r"\[licenses\]([\s\S]*?)(?=\n\[[^\]]+\]|$)", deny)
@@ -981,18 +920,9 @@ def collect() -> dict[str, Any]:
     return result
 
 
-def write_audit_artifacts(result: dict[str, Any]) -> None:
-    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-    (ARTIFACTS_DIR / "rust-licenses.json").write_text(
-        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    (ARTIFACTS_DIR / "RUST_LICENSE_AUDIT.md").write_text(render_audit(result), encoding="utf-8")
-
-
 def main() -> int:
     try:
         result = collect()
-        write_audit_artifacts(result)
         # Keep stdout a single JSON document; progress and failure diagnostics go to stderr.
         sys.stdout.write(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n")
         return 0

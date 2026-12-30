@@ -80,16 +80,6 @@ export function IconPicker({
               );
             })}
           </div>
-          <label className="icon-picker-custom">
-            <span>Custom icon:</span>
-            <input
-              type="text"
-              aria-label="Custom icon name"
-              placeholder="e.g. terminal"
-              value={value ?? ''}
-              onChange={e => onChange(e.target.value.trim() || undefined)}
-            />
-          </label>
         </div>
       )}
     </div>

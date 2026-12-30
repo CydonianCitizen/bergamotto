@@ -33,7 +33,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage", "nsis", "msi", "app", "dmg"],
+    "targets": ["deb", "appimage", "nsis", "app", "dmg"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "resources": {
       "../THIRD_PARTY_LICENSES": "THIRD_PARTY_LICENSES.txt"
@@ -45,12 +45,6 @@
     "macOS": {
       "signingIdentity": "-",
       "hardenedRuntime": false
-    },
-    "windows": {
-      "wix": {
-        "version": "0.0.5",
-        "upgradeCode": "1068fcc8-4900-5e1e-b6cf-74a49b559aa7"
-      }
     }
   }
 }

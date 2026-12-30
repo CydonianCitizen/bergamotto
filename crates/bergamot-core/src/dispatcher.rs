@@ -11,13 +11,11 @@ use crate::descriptor::{
     OutputMode,
 };
 use crate::executors::process::{self, StdoutPolicy};
-use crate::executors::webhook::{
-    KeyringSecretProvider, ResponseTarget, SecretProvider, WebhookExecutor,
-};
+use crate::executors::webhook::{ResponseTarget, WebhookExecutor};
 use crate::executors::{ExecutionError, MAX_AGGREGATE_OUTPUT_BYTES};
 use crate::registry::ActionRegistry;
 use crate::staging::StagedFile;
-use crate::{AppSettings, SettingsStore};
+use crate::{AppSettings, KeyringSecretStore, SettingsStore};
 
 pub struct Dispatcher {
     registry: Arc<ActionRegistry>,
@@ -27,16 +25,9 @@ pub struct Dispatcher {
 
 impl Dispatcher {
     pub fn new(registry: Arc<ActionRegistry>) -> Result<Self, ExecutionError> {
-        Self::with_secret_provider(registry, Arc::new(KeyringSecretProvider))
-    }
-
-    pub fn with_secret_provider(
-        registry: Arc<ActionRegistry>,
-        secrets: Arc<dyn SecretProvider>,
-    ) -> Result<Self, ExecutionError> {
         Ok(Self {
             registry,
-            webhook: WebhookExecutor::new(secrets)?,
+            webhook: WebhookExecutor::new(Arc::new(KeyringSecretStore))?,
             settings: None,
         })
     }
@@ -92,7 +83,6 @@ impl Dispatcher {
                 completed: 0,
                 output_files: Vec::new(),
                 stdout: Vec::new(),
-                stderr: Vec::new(),
                 clipboard: None,
             };
             report_progress(&progress, &result, total, cancel).await;
@@ -163,11 +153,7 @@ impl Dispatcher {
                             } else {
                                 Vec::new()
                             };
-                            check_output_size(
-                                result.stderr.len() + step_res.stderr.len(),
-                                text_output.len() + text.len(),
-                            )?;
-                            result.stderr.extend(step_res.stderr);
+                            check_output_size(text_output.len() + text.len())?;
                             text_output.extend(text);
                             if !step_res.output_files.is_empty() {
                                 current_files = step_res.output_files.clone();
@@ -221,12 +207,12 @@ impl Dispatcher {
                                 None => ResponseTarget::Discard,
                             };
                             self.webhook
-                                .execute_with_response(&action.executor, job, target, cancel)
+                                .execute(&action.executor, job, target, cancel)
                                 .await?
                         }
                         _ => {
                             let path = staged.as_ref().map(StagedFile::path);
-                            process::execute_with_settings_and_policy(
+                            process::execute(
                                 &action.executor,
                                 job,
                                 path,
@@ -244,15 +230,9 @@ impl Dispatcher {
                     if cancel.is_cancelled() {
                         return Err(ExecutionError::Cancelled);
                     }
-                    check_output_size(
-                        result.stderr.len() + output.stderr.len(),
-                        text_output.len()
-                            + if retain_stdout {
-                                output.stdout.len()
-                            } else {
-                                0
-                            },
-                    )?;
+                    if retain_stdout {
+                        check_output_size(text_output.len() + output.stdout.len())?;
+                    }
 
                     if let Some(staged) = staged {
                         if cancel.is_cancelled() {
@@ -263,7 +243,6 @@ impl Dispatcher {
                     if retain_stdout {
                         text_output.extend(output.stdout);
                     }
-                    result.stderr.extend(output.stderr);
                     result.completed += 1;
                     report_progress(&progress, &result, total, cancel).await;
                 }
@@ -273,7 +252,7 @@ impl Dispatcher {
                 OutputMode::Stdout => result.stdout = text_output,
                 OutputMode::Clipboard => {
                     let text = String::from_utf8_lossy(&text_output);
-                    check_output_size(result.stderr.len(), text.len())?;
+                    check_output_size(text.len())?;
                     result.clipboard = Some(text.into_owned());
                 }
                 _ => {}
@@ -283,8 +262,8 @@ impl Dispatcher {
     }
 }
 
-fn check_output_size(stderr: usize, text: usize) -> Result<(), ExecutionError> {
-    if stderr.saturating_add(text) > MAX_AGGREGATE_OUTPUT_BYTES as usize {
+fn check_output_size(text: usize) -> Result<(), ExecutionError> {
+    if text > MAX_AGGREGATE_OUTPUT_BYTES as usize {
         return Err(ExecutionError::OutputLimit {
             stream: "action output",
             limit: MAX_AGGREGATE_OUTPUT_BYTES,

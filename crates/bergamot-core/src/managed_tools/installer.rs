@@ -8,16 +8,7 @@ use super::download::{self, DownloadError};
 use super::extractor::{self, ExtractionError, DEFAULT_MAX_DECOMPRESSED_BYTES, DEFAULT_MAX_FILES};
 use super::manifest::{ManagedToolsManifest, PlatformAsset, ToolDefinition};
 use super::verifier::{self, VerificationError, VerifiedToolMetadata};
-use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InstalledToolRecord {
-    pub tool: String,
-    pub version: String,
-    pub detected_license: String,
-    pub binary_path: String,
-}
+use serde::Serialize;
 
 pub fn default_managed_tools_dir() -> Option<PathBuf> {
     let dirs = directories::BaseDirs::new()?;
@@ -54,27 +45,6 @@ pub struct InstallOutcome {
     pub metadata: VerifiedToolMetadata,
 }
 
-pub async fn install_tool<F>(
-    manifest: &ManagedToolsManifest,
-    tool_name: &str,
-    tools_base_dir: &Path,
-    on_progress: F,
-    cancel: &CancellationToken,
-) -> Result<InstallOutcome, InstallError>
-where
-    F: Fn(u64, Option<u64>) + Send + Sync + 'static,
-{
-    install_tool_with_stages(
-        manifest,
-        tool_name,
-        tools_base_dir,
-        on_progress,
-        |_| {},
-        cancel,
-    )
-    .await
-}
-
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum InstallStage {
@@ -83,7 +53,7 @@ pub enum InstallStage {
     Verifying,
 }
 
-pub async fn install_tool_with_stages<F>(
+pub async fn install_tool<F>(
     manifest: &ManagedToolsManifest,
     tool_name: &str,
     tools_base_dir: &Path,
@@ -191,23 +161,9 @@ where
         fs::create_dir_all(parent)?;
     }
     if target_dir.exists() {
-        let _ = fs::remove_dir_all(&target_dir);
+        fs::remove_dir_all(&target_dir)?;
     }
-
-    if fs::rename(&tmp_extract, &target_dir).is_err() {
-        // Fallback if cross-device or directory replacement fails
-        copy_dir_recursive(&tmp_extract, &target_dir)?;
-    }
-
-    let record = InstalledToolRecord {
-        tool: tool_name.to_owned(),
-        version: asset.version.clone(),
-        detected_license: metadata.detected_license.clone(),
-        binary_path: asset.binary_path.clone(),
-    };
-    if let Ok(record_json) = serde_json::to_string_pretty(&record) {
-        let _ = fs::write(target_dir.join(".bergamot-tool.json"), record_json);
-    }
+    fs::rename(&tmp_extract, &target_dir)?;
 
     Ok(InstallOutcome {
         binary_path: target_binary,
@@ -242,19 +198,4 @@ pub fn uninstall_tool(tools_base_dir: &Path, tool_name: &str) -> io::Result<()> 
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error),
     }
-}
-
-fn copy_dir_recursive(src: &Path, dst: &Path) -> io::Result<()> {
-    fs::create_dir_all(dst)?;
-    for entry in fs::read_dir(src)? {
-        let entry = entry?;
-        let src_path = entry.path();
-        let dst_path = dst.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy_dir_recursive(&src_path, &dst_path)?;
-        } else {
-            fs::copy(&src_path, &dst_path)?;
-        }
-    }
-    Ok(())
 }

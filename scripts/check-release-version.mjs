@@ -14,10 +14,6 @@ export function versionProblems({ packageVersion, lockVersion, cargo, cargoLock,
   const problems = Object.entries(found)
     .filter(([, version]) => version !== packageVersion)
     .map(([file, version]) => `${file} has ${version}, but package.json has ${packageVersion}`);
-  // MSI versions are numeric, so they drop the pre-release part.
-  const numeric = packageVersion.replace(/[-+].*$/, '');
-  const msi = tauri.bundle?.windows?.wix?.version;
-  if (msi !== numeric) problems.push(`src-tauri/tauri.conf.json (wix) has ${msi}, but the MSI version should be ${numeric}`);
   if (tag && tag !== `v${packageVersion}`) problems.push(`Tag ${tag} does not match v${packageVersion}`);
   return problems;
 }
