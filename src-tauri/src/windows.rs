@@ -456,7 +456,7 @@ fn follow_taskbar_theme(app: AppHandle, icon: tauri::image::Image<'static>) -> s
         let mut rgba = icon.rgba().to_vec();
         if light {
             // Recolor only. The transparency stays as drawn.
-            for pixel in rgba.chunks_exact_mut(4) {
+            for pixel in rgba.as_chunks_mut::<4>().0 {
                 pixel[..3].fill(0);
             }
         }
