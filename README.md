@@ -34,7 +34,7 @@ Unlike traditional radial converters that lock you into a hardcoded list of file
 
 ## 🚀 How It Works
 
-1. **Select files** with **Test on Wheel** in Action Studio, drop them into Studio, or pass them to `bergamot --radial-here`.
+1. **Select files** with **Try it** in the center of the Action Studio wheel, drop them into Studio, or pass them to `bergamot --radial-here`.
 2. **Choose a slice** to run its action. With an empty wheel open from the tray, you can drag files directly onto a slice.
 3. Follow progress in the floating HUD.
 
@@ -114,9 +114,9 @@ Every action in Bergamotto lives as a standalone `.json` file inside your OS con
 
 ### Settings
 
-Open **Settings** in Action Studio and use **Triggers & Startup** to choose single or dual modifier keys (`Shift`, `Ctrl`, `Alt`, `Alt + Shift`, `Ctrl + Shift`, `Ctrl + Alt`) for the global hook. The tray and Studio share the toggle, and both the modifier and toggle persist in `settings.json`. On macOS, Alt is Option.
+Open **Settings** from the **⋯** menu in Action Studio. Under **General**, turn on **Hold a key while dragging** and choose single or dual modifier keys (`Shift`, `Ctrl`, `Alt`, `Alt + Shift`, `Ctrl + Shift`, `Ctrl + Alt`) for the global hook. The tray and Settings share the toggle, and both the modifier and toggle persist in `settings.json`. On macOS, Alt is Option.
 
-For a missing tool, open **Paths & Overrides** and add an absolute executable directory or an override from the manifest's tool name to the absolute executable path. Bergamotto searches custom directories first, then `PATH`, then platform defaults (`/opt/homebrew/bin` and `/usr/local/bin` on macOS, `~/.local/bin` on Linux), and finally managed tools. Overrides take precedence. Studio checks availability with the same resolver used to launch the action.
+For a missing tool, open **Paths** and add an absolute executable directory or an override from the manifest's tool name to the absolute executable path. Bergamotto searches custom directories first, then `PATH`, then platform defaults (`/opt/homebrew/bin` and `/usr/local/bin` on macOS, `~/.local/bin` on Linux), and finally managed tools. Overrides take precedence. Studio checks availability with the same resolver used to launch the action.
 
 ### Managed Tools (Fallback Tooling)
 
@@ -133,7 +133,7 @@ Bergamotto adheres to a zero-bundled-binary philosophy: installers remain tiny, 
   * **macOS:** `~/Library/Application Support/Bergamot/tools/<tool>/<version>/`
   * **Windows:** `%LOCALAPPDATA%\Bergamot\tools\<tool>\<version>\`
   * **Linux:** `~/.local/share/bergamot/tools/<tool>/<version>/`
-* **Uninstallation:** You can remove any downloaded tool at any time directly from Action Studio in **Settings** > **Tools & Licenses** by clicking **Remove**, or by deleting the tool's directory.
+* **Uninstallation:** You can remove any downloaded tool at any time directly from Action Studio in **Settings** > **Tools** by clicking **Remove**, or by deleting the tool's directory.
 
 #### Managed Tools Reference
 
@@ -145,7 +145,7 @@ Bergamotto adheres to a zero-bundled-binary philosophy: installers remain tiny, 
 
 ### Action Packs
 
-In **Action Packs**, export one saved action or all enabled actions to a `.bergamot-pack.json` file or the clipboard. Import accepts either a pack array or a single action JSON. Studio previews matching IDs and lets you overwrite them or keep both. Inspect imported commands and webhook URLs before running them.
+Choose **Import or export** from the **⋯** menu to export one saved action or all enabled actions to a `.bergamot-pack.json` file or the clipboard. Import accepts either a pack array or a single action JSON. Studio previews matching IDs and lets you overwrite them or keep both. Inspect imported commands and webhook URLs before running them.
 
 New config directories get seven editable starters. Existing action files remain as saved.
 
@@ -205,7 +205,7 @@ npm install
 npm run tauri dev
 ```
 
-Open **Test on Wheel** in Action Studio to choose sample files, or drop files onto the Studio window. The tray's **Test Radial Wheel** item opens an empty wheel for a file drop.
+Click **Try it** in the center of the Action Studio wheel to choose sample files, or drop files onto the Studio window. The tray's **Test Radial Wheel** item opens an empty wheel for a file drop.
 
 With a development build running, this command forwards files to the wheel. It also works on first launch.
 
@@ -228,7 +228,7 @@ With a development build running, this command forwards files to the wheel. It a
       bergamot --radial-here "$@"
       ```
       Then make the script executable with `chmod +x`.
-    * **KDE / Dolphin:** In Action Studio, open **Settings** > **Triggers & Startup** and click **Install Dolphin Action**. This adds **Open in Bergamotto** to the right-click menu. The same section removes it.
+    * **KDE / Dolphin:** In Action Studio, open **Settings** > **General** and turn on **Show in Dolphin**. This adds **Open in Bergamotto** to the right-click menu. The same switch removes it.
     * **Thunar / Nemo / PCManFM:** Add a custom action executing `bergamot --radial-here %F`.
   * **Compositor Hotkey (e.g. `Alt + Shift + Space`):**
     Bind a global shortcut in your compositor (Hyprland, Sway, KDE, GNOME) to trigger Bergamotto with clipboard files:

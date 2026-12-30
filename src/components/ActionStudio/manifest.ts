@@ -18,6 +18,24 @@ export function validateManifest(value: unknown) {
   }))];
 }
 
+const advice: [prefix: string, text: string][] = [
+  ['label', 'Give the action a name.'],
+  ['executor.url', 'Add a web address that starts with http:// or https://.'],
+  ['executor.steps', 'Add at least one step.'],
+  ['executor.program', 'Add the program to run, under Advanced.'],
+  ['executor.interpreter', 'Add the program that runs the script, under Advanced.'],
+  ['executor.scriptBody', 'Add a script, under Advanced.'],
+  ['executor.scriptPath', 'Add the path of the script, under Advanced.'],
+  ['matching.extensions', 'Use letters and numbers for file types, such as PNG.'],
+  ['output.extension', 'Use letters and numbers for the format, such as webp.'],
+  ['platforms', 'Choose at least one system, under Advanced.'],
+];
+
+/** Says what to do about the first issue that `validateManifest` found. */
+export function adviseOn(issue: string) {
+  return advice.find(([prefix]) => issue.startsWith(prefix))?.[1] ?? issue;
+}
+
 export function formatManifest(action: ActionDescriptor) {
   return JSON.stringify(action, null, 2);
 }
@@ -42,14 +60,14 @@ export const executors: Record<ExecutorConfig['type'], () => ExecutorConfig> = {
   pipeline: () => ({ type: 'pipeline', steps: [], timeoutSeconds: 300 }),
 };
 
-export function newAction(presetExtensions?: string[]): ActionDescriptor {
+export function newAction(): ActionDescriptor {
   return {
     schemaVersion: 1,
     id: `user.action-${crypto.randomUUID().slice(0, 8)}`,
     label: '',
     enabled: true,
     platforms: [...platforms],
-    matching: { cardinality: 'single', extensions: presetExtensions && presetExtensions.length ? presetExtensions : ['*'] },
+    matching: { cardinality: 'single', extensions: ['*'] },
     executor: executors.process(),
     output: { mode: 'none', overwriteOriginal: false },
   };

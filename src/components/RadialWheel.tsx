@@ -4,8 +4,9 @@ import { ChevronLeft, ChevronRight, FileStack, MousePointer2, Upload } from 'luc
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { ActionDescriptor, WheelPresentation } from '../types/actions';
+import { describeFiles, extensionOf } from './fileKinds';
 import ToolConsentDialog from './ToolConsentDialog';
-import { WheelSvg } from './WheelSvg';
+import { Wheel } from './Wheel';
 import { wheelAutoClose } from './wheelAutoClose';
 import { hitWedge, wheelPageSize as pageSize } from './wheelGeometry';
 
@@ -32,11 +33,7 @@ export default function RadialWheel() {
   const visiblePage = Math.min(page, pages - 1);
   const actions = active.actions.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize);
   const hovered = point ? hitWedge(point.x, point.y, actions.length) : null;
-  const extensions = new Set(active.files.map(file => {
-    const name = file.split(/[/\\]/).at(-1) ?? '';
-    const dot = name.lastIndexOf('.');
-    return dot > 0 ? name.slice(dot + 1).toUpperCase() : '';
-  }));
+  const extensions = new Set(active.files.map(extensionOf));
 
   async function execute(request: WheelInvocation, accepted = false) {
     if (accepted ? invoking.current !== request : invoking.current !== null) return;
@@ -301,21 +298,24 @@ export default function RadialWheel() {
         turnPage((visiblePage + delta + pages) % pages);
       }}
     >
-      <div className="wheel-halo" />
-      <WheelSvg
+      <div className="wheel-disc" />
+      <Wheel
         actions={actions}
         ariaLabel="Matching actions"
         activeIndex={hovered}
         disabled={busy || dropRequired}
         onHover={setPoint}
         onSelect={action => { void execute({ actionId: action.id, files: active.files, session: null }); }}
-      />
-      <button type="button" className={`wheel-hub ${drag ? 'dragging' : ''}`} aria-label="Hide radial wheel"
-        onClick={() => { void dismissWheel(dragSession).catch(error => setNotice(errorText(error))); }}>
-        {active.files.length ? <FileStack size={23} /> : <Upload size={23} />}
-        <strong>{active.files.length ? `${active.files.length} ${active.files.length === 1 ? 'file' : 'files'}` : 'Drop files'}</strong>
-        <span>{active.files.length ? (extensions.size > 1 ? 'Mixed types' : [...extensions][0] || 'Selected') : dropRequired ? `Release ${selection.modifierKey.replace('+', ' + ')} to close` : 'Esc to close'}</span>
-      </button>
+      >
+        <button type="button" className={`wheel-hub ${drag ? 'dragging' : ''}`} aria-label="Hide radial wheel"
+          onClick={() => { void dismissWheel(dragSession).catch(error => setNotice(errorText(error))); }}>
+          {active.files.length ? <FileStack size={22} /> : <Upload size={22} />}
+          <strong>{active.files.length ? describeFiles(active.files) : 'Drop files'}</strong>
+          <span>{active.files.length
+            ? (extensions.size > 1 ? 'Mixed types' : [...extensions][0]?.toUpperCase() || 'Selected')
+            : dropRequired ? `Release ${selection.modifierKey.replace('+', ' + ')} to close` : 'Esc to close'}</span>
+        </button>
+      </Wheel>
       {(notice || pages > 1 || captionText) && (
         <div className="wheel-caption" aria-live="polite">
           {notice ? (

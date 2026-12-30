@@ -1,5 +1,5 @@
 import { Channel } from '@tauri-apps/api/core';
-import { AlertCircle, Download, ExternalLink, ShieldAlert, X } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { ManagedToolInfo, ToolDownloadProgress } from '../types/actions';
@@ -107,171 +107,93 @@ export default function ToolConsentDialog({
   return (
     <dialog
       ref={dialog}
-      className="studio-dialog consent-dialog"
+      className="sheet consent-sheet"
       aria-labelledby="consent-title"
       onCancel={event => {
         event.preventDefault();
         if (!downloading) onClose();
       }}
     >
-      <div className="consent-content">
-        <div className="consent-header">
-          <div className="consent-icon-badge">
-            <Download size={24} />
-          </div>
-          <div>
-            <h2 id="consent-title">Tool Required: {toolInfo?.name ?? toolId}</h2>
-            <p className="consent-subtitle">
-              {toolInfo?.description ?? 'This action requires an external tool to run.'}
-            </p>
-          </div>
-          {!downloading && (
-            <button
-              type="button"
-              className="button-icon-close"
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <X size={18} />
-            </button>
-          )}
-        </div>
+      <h2 id="consent-title">Install {toolInfo?.name ?? toolId}?</h2>
+      <p>{toolInfo?.description ?? 'This action needs another program to run.'}</p>
 
-        {loading ? (
-          <div className="consent-loading">Loading tool details…</div>
-        ) : !toolInfo ? (
-          <div className="consent-error">
-            <AlertCircle size={18} />
-            <span>{error || `Install "${toolId}" manually or configure its path in Settings.`}</span>
+      {loading ? (
+        <p className="list-empty">Loading details</p>
+      ) : !toolInfo ? (
+        <p className="error-text" role="alert">
+          {error || `Install "${toolId}" yourself, or set its path in Settings.`}
+        </p>
+      ) : (
+        <>
+          <div className="card">
+            <div className="row">
+              <span>Download</span>
+              <span className="row-value">
+                {toolInfo.estimatedSizeBytes > 0 ? `About ${formatBytes(toolInfo.estimatedSizeBytes)}` : 'Unknown size'}
+                {toolInfo.version ? `, version ${toolInfo.version}` : ''}
+              </span>
+            </div>
+            <div className="row">
+              <span>License</span>
+              <a className="row-value" href={toolInfo.licenseUrl} target="_blank" rel="noreferrer">
+                {toolInfo.licenseName}{toolInfo.isCopyleft && ' (copyleft)'} <ExternalLink size={13} />
+              </a>
+            </div>
+            <div className="row">
+              <span>Source code</span>
+              <a className="row-value" href={toolInfo.sourceUrl} target="_blank" rel="noreferrer">
+                View <ExternalLink size={13} />
+              </a>
+            </div>
           </div>
+
+          {toolInfo.supportedOnCurrentPlatform && !downloading && (
+            <p className="group-note">By downloading, you agree to its license terms.</p>
+          )}
+          {!toolInfo.supportedOnCurrentPlatform && toolInfo.manualInstructions && (
+            <>
+              <p className="group-note">Bergamotto cannot download it on this system. Install it with this command:</p>
+              <div className="command-line">
+                <code>{toolInfo.manualInstructions}</code>
+                <CopyButton text={toolInfo.manualInstructions} />
+              </div>
+            </>
+          )}
+
+          {downloading && (
+            <div className="download" role="status">
+              <span>
+                {cancelling ? 'Cancelling' : progress?.stage === 'extracting'
+                  ? 'Unpacking'
+                  : progress?.stage === 'verifying'
+                  ? 'Checking'
+                  : progress ? 'Downloading' : 'Preparing'}
+                {progress?.stage === 'downloading' && (
+                  <small>
+                    {formatBytes(progress.downloadedBytes)}
+                    {progress.totalBytes ? ` of ${formatBytes(progress.totalBytes)}` : ''}
+                  </small>
+                )}
+              </span>
+              {progress?.stage === 'downloading' && percent !== null && <progress value={percent} max={100} aria-label="Download" />}
+            </div>
+          )}
+
+          {error && <p className="error-text" role="alert">{error}</p>}
+        </>
+      )}
+
+      <div className="sheet-actions">
+        {downloading ? (
+          <button type="button" className="button" onClick={handleCancelDownload} disabled={!progress || cancelling}>
+            Cancel download
+          </button>
         ) : (
           <>
-            <div className="consent-meta-grid">
-              <div className="meta-card">
-                <span className="meta-label">Download version</span>
-                <span className="meta-value">{toolInfo.version ?? 'Unavailable'}</span>
-              </div>
-              <div className="meta-card">
-                <span className="meta-label">Download Size</span>
-                <span className="meta-value">
-                  {toolInfo.estimatedSizeBytes > 0
-                    ? `~${formatBytes(toolInfo.estimatedSizeBytes)}`
-                    : 'Unknown'}
-                </span>
-              </div>
-              <div className="meta-card">
-                <span className="meta-label">License</span>
-                <span className="meta-value">{toolInfo.licenseName}</span>
-              </div>
-            </div>
-
-            {/* License notice banner */}
-            <div className={`consent-license-banner ${toolInfo.isCopyleft ? 'copyleft' : ''}`}>
-              <div className="banner-icon">
-                <ShieldAlert size={20} />
-              </div>
-              <div className="banner-text">
-                <strong>Open-Source License Notice:</strong>
-                <p>
-                  <strong>{toolInfo.name}</strong> is licensed under{' '}
-                  <a
-                    href={toolInfo.licenseUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="license-link inline-link"
-                  >
-                    {toolInfo.licenseName} <ExternalLink size={12} />
-                  </a>
-                  {toolInfo.isCopyleft && ' (copyleft share-alike license)'}. By downloading, you agree to its license terms.
-                </p>
-                <div className="banner-links">
-                  <a
-                    href={toolInfo.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-link"
-                  >
-                    View Source Code <ExternalLink size={12} />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {!toolInfo.supportedOnCurrentPlatform && toolInfo.manualInstructions && (
-              <div className="consent-manual-box">
-                <p>
-                  Automatic download is not available for this platform. Please install it using your system package manager:
-                </p>
-                <div className="cli-snippet">
-                  <code>{toolInfo.manualInstructions}</code>
-                  <CopyButton text={toolInfo.manualInstructions} />
-                </div>
-              </div>
+            <button type="button" className="button" onClick={onClose}>Cancel</button>
+            {toolInfo?.supportedOnCurrentPlatform && (
+              <button type="button" className="button primary" onClick={handleInstall}>Install</button>
             )}
-
-            {downloading && (
-              <div className="consent-progress-section">
-                <div className="progress-status-row">
-                  <span className="stage-label">
-                    {cancelling ? 'Cancelling…' : progress?.stage === 'extracting'
-                      ? 'Extracting archive…'
-                      : progress?.stage === 'verifying'
-                      ? 'Verifying installation…'
-                      : progress ? 'Downloading…' : 'Preparing…'}
-                  </span>
-                  {progress?.stage === 'downloading' && <span className="size-label">
-                    {formatBytes(progress.downloadedBytes)}
-                    {progress.totalBytes ? ` / ${formatBytes(progress.totalBytes)}` : ''}
-                    {percent !== null ? ` (${percent}%)` : ''}
-                  </span>}
-                </div>
-                {progress?.stage === 'downloading' && percent !== null && <div className="progress-bar-track">
-                  <div
-                    className="progress-bar-fill"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>}
-              </div>
-            )}
-
-            {error && (
-              <div className="consent-error-box">
-                <AlertCircle size={16} />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="consent-footer">
-              {downloading ? (
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={handleCancelDownload}
-                  disabled={!progress || cancelling}
-                >
-                  Cancel Download
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className="button secondary"
-                    onClick={onClose}
-                  >
-                    Cancel
-                  </button>
-                  {toolInfo.supportedOnCurrentPlatform && (
-                    <button
-                      type="button"
-                      className="button accent"
-                      onClick={handleInstall}
-                    >
-                      <Download size={15} /> Download &amp; Install
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
           </>
         )}
       </div>

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "starter.sha256-checksum",
   "label": "Copy SHA-256 checksums",
-  "description": "Requires Python 3. Copies one SHA-256 digest and filename per selected file to the clipboard. Set a python3 override in Settings > Paths & Overrides if your installation uses python.exe.",
+  "description": "Requires Python 3. Copies one SHA-256 digest and filename per selected file to the clipboard. Set a python3 override in Settings > Paths if your installation uses python.exe.",
   "icon": "terminal",
   "enabled": true,
   "platforms": ["macos", "windows", "linux"],

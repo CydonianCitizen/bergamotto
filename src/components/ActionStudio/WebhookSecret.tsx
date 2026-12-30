@@ -37,18 +37,18 @@ export default function WebhookSecret({ credentialKey }: { credentialKey: string
 
   return <div className="webhook-secret">
     <div className="credential-heading">
-      <strong>OS credential store</strong>
+      <strong>Secret</strong>
       {configured !== null && <span className={`credential-status ${configured ? 'configured' : 'missing'}`} role="status">
-        {configured ? 'Configured' : 'Missing'}
+        {configured ? 'Stored in the keychain' : 'Not set'}
       </span>}
     </div>
-    <Field label={configured ? 'Replacement token' : 'Token'}>
+    <Field label={configured ? 'New token' : 'Token'}>
       <input type="password" autoComplete="new-password" spellCheck={false} value={value} disabled={busy} onChange={event => setValue(event.target.value)} />
     </Field>
-    {error && <p className="save-status invalid" role="alert">{error}</p>}
-    <div className="footer-buttons">
-      <button type="button" className="button secondary" disabled={busy || !value} onClick={() => void update(true)}>{configured ? 'Update token' : 'Store token'}</button>
-      <button type="button" className="button destructive" disabled={busy || configured !== true} onClick={() => void update(false)}>Delete token</button>
+    {error && <p className="error-text" role="alert">{error}</p>}
+    <div className="button-row">
+      <button type="button" className="button" disabled={busy || !value} onClick={() => void update(true)}>{configured ? 'Update token' : 'Store token'}</button>
+      <button type="button" className="button danger" disabled={busy || configured !== true} onClick={() => void update(false)}>Delete token</button>
     </div>
   </div>;
 }
