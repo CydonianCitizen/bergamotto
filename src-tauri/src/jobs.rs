@@ -53,6 +53,7 @@ struct JobList {
     entries: Vec<Job>,
     revision: u64,
     quitting: bool,
+    hud_height: f64,
 }
 
 #[derive(Default)]
@@ -81,14 +82,18 @@ impl JobList {
         self.revision += 1;
         let _ = app.emit_to("hud", "jobs:updated", self.snapshot());
         if resize {
-            let visible = self
-                .entries
-                .iter()
-                .filter(|job| job.update.show_in_hud)
-                .count();
-            if let Err(error) = crate::windows::update_hud(app, visible, reposition) {
-                eprintln!("Could not update the progress HUD: {error}");
-            }
+            self.update_hud(app, reposition);
+        }
+    }
+
+    fn update_hud(&self, app: &AppHandle, reposition: bool) {
+        let visible = self
+            .entries
+            .iter()
+            .filter(|job| job.update.show_in_hud)
+            .count();
+        if let Err(error) = crate::windows::update_hud(app, visible, self.hud_height, reposition) {
+            eprintln!("Could not update the progress HUD: {error}");
         }
     }
 
@@ -314,6 +319,14 @@ pub fn dismiss_job(app: AppHandle, jobs: State<'_, Jobs>, job_id: String) {
     if old_len != list.entries.len() {
         list.publish(&app, true, false);
     }
+}
+
+/// Fits the progress window to the height its page measured, in logical pixels.
+#[tauri::command]
+pub fn resize_hud(app: AppHandle, jobs: State<'_, Jobs>, height: f64) {
+    let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
+    list.hud_height = height;
+    list.update_hud(&app, false);
 }
 
 #[tauri::command]

@@ -180,8 +180,13 @@ async fn run_command_with_policy(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
+    let mut builder = command.group();
+    builder.kill_on_drop(true);
+    // Set on the group, because it replaces the creation flags of the command.
+    #[cfg(windows)]
+    builder.creation_flags(CREATE_NO_WINDOW);
     let mut group = ActiveGroup {
-        child: command.group().kill_on_drop(true).spawn()?,
+        child: builder.spawn()?,
         active: true,
     };
     let completion = {
@@ -359,6 +364,10 @@ pub struct ResolvedDependency {
 }
 
 const PYTHON_PROBE_TIMEOUT_SECONDS: u32 = 5;
+
+/// `CREATE_NO_WINDOW`: console programs run without opening a terminal window.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[cfg(target_os = "macos")]
 const XCODE_SELECT_TIMEOUT_SECONDS: u32 = 5;

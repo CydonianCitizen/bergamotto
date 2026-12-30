@@ -18,6 +18,7 @@ export const ipc = {
     invoke<string>('invoke_action', { actionId, files, dragSession }),
   cancelJob: (jobId: string) => invoke<void>('cancel_job', { jobId }),
   dismissJob: (jobId: string) => invoke<void>('dismiss_job', { jobId }),
+  resizeHud: (height: number) => invoke<void>('resize_hud', { height }),
   jobSnapshot: () => invoke<JobSnapshot>('job_snapshot'),
   jobOutput: (jobId: string) => invoke<string>('job_output', { jobId }),
   openActionsFolder: () => invoke<void>('open_actions_folder'),

@@ -337,6 +337,7 @@ pub fn run() {
             global_drag::prepare_wheel_consent,
             jobs::cancel_job,
             jobs::dismiss_job,
+            jobs::resize_hud,
             jobs::job_snapshot,
             jobs::job_output
         ])

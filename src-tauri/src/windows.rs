@@ -11,6 +11,7 @@ use tauri::{
 };
 
 const WHEEL_RADIUS: f64 = 210.0;
+const HUD_WIDTH: f64 = 420.0;
 const TRAY_ID: &str = "bergamotto";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -112,6 +113,20 @@ fn window(app: &AppHandle, label: &str) -> tauri::Result<WebviewWindow> {
         .ok_or(tauri::Error::WindowNotFound)
 }
 
+/// Sizes a window for the monitor it is on.
+///
+/// A hidden window can keep its old size and scale factor when the display scale changes, so a
+/// logical size would be converted with the old scale. Call this after moving the window,
+/// because moving it to a monitor with another scale resizes it.
+#[cfg(target_os = "windows")]
+fn fit_to_monitor(window: &WebviewWindow, size: LogicalSize<f64>) -> tauri::Result<()> {
+    let scale = match window.current_monitor()? {
+        Some(monitor) => monitor.scale_factor(),
+        None => window.scale_factor()?,
+    };
+    window.set_size(size.to_physical::<u32>(scale))
+}
+
 fn active_monitor(app: &AppHandle, position: Option<(f64, f64)>) -> Option<Monitor> {
     position
         .or_else(|| app.cursor_position().ok().map(|point| (point.x, point.y)))
@@ -158,6 +173,11 @@ pub fn show_wheel(
         }
         None => center_wheel(app, &wheel)?,
     }
+    #[cfg(target_os = "windows")]
+    fit_to_monitor(
+        &wheel,
+        LogicalSize::new(WHEEL_RADIUS * 2.0, WHEEL_RADIUS * 2.0),
+    )?;
     let presentation = {
         let state = app.state::<WheelState>();
         let mut state = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -373,23 +393,38 @@ pub fn close_drag_wheel(app: &AppHandle, session: u64) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn update_hud(app: &AppHandle, count: usize, reposition: bool) -> tauri::Result<()> {
+/// Shows the progress window with room for `content_height`, the height its page last measured.
+pub fn update_hud(
+    app: &AppHandle,
+    count: usize,
+    content_height: f64,
+    reposition: bool,
+) -> tauri::Result<()> {
     let hud = window(app, "hud")?;
     if count == 0 {
         return hud.hide();
     }
     let monitor = reposition.then(|| active_monitor(app, None)).flatten();
-    let height = 100.0 * count.min(3) as f64;
-    hud.set_size(LogicalSize::new(420.0, height))?;
+    let size = LogicalSize::new(HUD_WIDTH, hud_height(count, content_height));
+    #[cfg(not(target_os = "windows"))]
+    hud.set_size(size)?;
     if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
         let area = monitor.work_area();
         hud.set_position(PhysicalPosition::new(
-            f64::from(area.position.x) + (f64::from(area.size.width) - 420.0 * scale) / 2.0,
+            f64::from(area.position.x) + (f64::from(area.size.width) - HUD_WIDTH * scale) / 2.0,
             f64::from(area.position.y) + 12.0 * scale,
         ))?;
     }
+    #[cfg(target_os = "windows")]
+    fit_to_monitor(&hud, size)?;
     hud.show()
+}
+
+fn hud_height(count: usize, content_height: f64) -> f64 {
+    // The page measures at most three jobs and scrolls the rest. Each needs under 130 pixels.
+    let jobs = count.min(3) as f64;
+    content_height.clamp(100.0 * jobs, 130.0 * jobs).ceil()
 }
 
 pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -469,7 +504,7 @@ fn follow_taskbar_theme(app: AppHandle, icon: tauri::image::Image<'static>) -> s
 
 #[cfg(test)]
 mod tests {
-    use super::WheelSession;
+    use super::{hud_height, WheelSession};
     use crate::commands::context;
     use bergamot_core::ActionInvocation;
 
@@ -522,5 +557,16 @@ mod tests {
         assert!(wheel.take_invocation(1, invocation("actual.png")).is_err());
         assert!(!wheel.end_drag(1, false));
         assert!(wheel.end_drag(2, false));
+    }
+
+    #[test]
+    fn the_hud_grows_for_long_errors_and_stops_at_three_jobs() {
+        // Nothing measured yet, then a stale height left by jobs that are gone.
+        assert_eq!(hud_height(1, 0.0), 100.0);
+        assert_eq!(hud_height(1, 371.0), 130.0);
+        // One error on two lines, and three errors at their full height.
+        assert_eq!(hud_height(1, 101.2), 102.0);
+        assert_eq!(hud_height(3, 370.8), 371.0);
+        assert_eq!(hud_height(8, 370.8), 371.0);
     }
 }

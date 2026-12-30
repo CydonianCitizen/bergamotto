@@ -107,5 +107,24 @@ export function JobDialog({ close }: { close: () => void }) {
 }
 
 export default function ProgressHud() {
-  return <main className="hud-view" aria-label="Job progress"><Jobs /></main>;
+  const view = useRef<HTMLElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // An error can wrap to several lines, so the window follows the height of the first three jobs.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      const last = list.current?.children[Math.min(3, list.current.children.length) - 1];
+      if (!view.current || !last) return;
+      const { top } = list.current!.getBoundingClientRect();
+      const { paddingTop, paddingBottom } = getComputedStyle(view.current);
+      const height = last.getBoundingClientRect().bottom - top + parseFloat(paddingTop) + parseFloat(paddingBottom);
+      void ipc.resizeHud(height).catch(() => {});
+    });
+    observer.observe(list.current!);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <main ref={view} className="hud-view" aria-label="Job progress">
+      <div ref={list} className="hud-list"><Jobs /></div>
+    </main>
+  );
 }

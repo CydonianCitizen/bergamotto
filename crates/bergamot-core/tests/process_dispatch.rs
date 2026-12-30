@@ -687,6 +687,29 @@ async fn dispatcher_bounds_aggregate_output_across_each_jobs() {
     assert_output_limit(result, "action output", 16 * 1024 * 1024);
 }
 
+#[cfg(windows)]
+#[tokio::test]
+async fn console_programs_do_not_share_or_show_a_console_window() {
+    let temp = tempdir().unwrap();
+    let input = temp.path().join("input.txt");
+    fs::write(&input, b"input").unwrap();
+    let result = process::execute(
+        &fixture_process("console", &[], 5),
+        &[input],
+        None,
+        &CancellationToken::new(),
+        &AppSettings::default(),
+        StdoutPolicy::Capture,
+    )
+    .await
+    .unwrap();
+    let stdout = String::from_utf8(result.stdout).unwrap();
+    assert!(
+        stdout.contains("console processes: 1, window: false"),
+        "{stdout}"
+    );
+}
+
 fn assert_output_limit<T>(result: Result<T, ExecutionError>, expected_stream: &str, limit: u64) {
     match result {
         Err(error) => {
@@ -785,6 +808,26 @@ fn process_fixture() {
             println!(
                 "first PATH directory: {}",
                 std::env::split_paths(&path).next().unwrap().display()
+            );
+        }
+        #[cfg(windows)]
+        "console" => {
+            #[link(name = "kernel32")]
+            unsafe extern "system" {
+                fn GetConsoleProcessList(list: *mut u32, count: u32) -> u32;
+                fn GetConsoleWindow() -> *mut std::ffi::c_void;
+            }
+            let mut list = [0; 8];
+            // SAFETY: The list holds as many entries as the count says.
+            let (processes, window) = unsafe {
+                (
+                    GetConsoleProcessList(list.as_mut_ptr(), 8),
+                    GetConsoleWindow(),
+                )
+            };
+            println!(
+                "console processes: {processes}, window: {}",
+                !window.is_null()
             );
         }
         "write" | "write-then-fail" => {
