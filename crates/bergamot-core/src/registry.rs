@@ -172,10 +172,13 @@ impl ActionRegistry {
             .unwrap_or_default()
     }
 
+    /// Returns every action in wheel order, plus the current manifest problems.
     pub fn snapshot(&self) -> Result<ActionSnapshot, RegistryError> {
         let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
+        let mut actions: Vec<_> = state.actions.values().cloned().collect();
+        actions.sort_by(crate::matcher::wheel_order);
         Ok(ActionSnapshot {
-            actions: state.actions.values().cloned().collect(),
+            actions,
             diagnostics: state
                 .diagnostics
                 .iter()

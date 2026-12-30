@@ -360,6 +360,33 @@ fn matcher_sorts_actions_by_sort_order_and_label_deterministically() {
 }
 
 #[test]
+fn snapshot_lists_actions_in_wheel_order() {
+    let temp = tempdir().unwrap();
+    let registry = ActionRegistry::open(temp.path().join("actions")).unwrap();
+    for action in registry.list_actions() {
+        registry.delete_action(&action.id).unwrap();
+    }
+    let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
+    // A locale-aware sort puts "apple" before "Zebra".
+    for (id, label, order) in [
+        ("test.a", "Last", Some(1)),
+        ("test.b", "apple", None),
+        ("test.c", "Zebra", Some(0)),
+    ] {
+        action.id = id.to_owned();
+        action.label = label.to_owned();
+        action.sort_order = order;
+        registry.save_action(&action).unwrap();
+    }
+
+    let context: DragContext = serde_json::from_str(DRAG).unwrap();
+    let actions = registry.snapshot().unwrap().actions;
+    assert_eq!(actions, registry.available_actions(&context));
+    let ids: Vec<_> = actions.iter().map(|action| action.id.as_str()).collect();
+    assert_eq!(ids, ["test.c", "test.b", "test.a"]);
+}
+
+#[test]
 fn backward_compatibility_with_manifests_omitting_sort_order_and_accent_color() {
     let descriptor = ActionRegistry::parse_manifest(VALID).unwrap();
     assert_eq!(descriptor.sort_order, None);
