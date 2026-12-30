@@ -18,7 +18,7 @@ pub use dispatcher::Dispatcher;
 pub use executors::ExecutionError;
 pub use matcher::available_actions;
 pub use registry::{ActionRegistry, PackCollision, PackPreview, RegistryError};
-pub use secrets::{KeyringSecretStore, MemorySecretStore, SecretError, SecretStore};
+pub use secrets::{KeyringSecretStore, SecretError};
 pub use settings::{AppSettings, ModifierKey, SettingsStore};
 pub use tokio_util::sync::CancellationToken;
 

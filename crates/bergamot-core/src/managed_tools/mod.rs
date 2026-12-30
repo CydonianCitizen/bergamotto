@@ -10,7 +10,6 @@ pub use download::{download_file, is_allowed_host, DownloadError, ALLOWED_HOSTS}
 pub use extractor::{extract_archive, ExtractionError};
 pub use installer::{
     default_managed_tools_dir, install_tool, uninstall_tool, InstallError, InstallOutcome,
-    InstalledToolRecord,
 };
 pub use manifest::{
     ArchiveFormat, LicenseInfo, ManagedToolsManifest, ManifestError, PlatformAsset, ToolDefinition,

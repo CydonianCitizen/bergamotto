@@ -878,6 +878,7 @@ async fn test_live_download_and_verify_all_platform_tools() {
                         println!("  progress: {dl} / {total:?}");
                     }
                 },
+                |_| {},
                 &cancel,
             )
             .await

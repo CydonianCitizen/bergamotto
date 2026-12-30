@@ -98,7 +98,6 @@ pub struct ActionSnapshot {
 
 enum SaveMode<'a> {
     Create,
-    Upsert,
     Compare(&'a ActionDescriptor),
 }
 
@@ -192,14 +191,6 @@ impl ActionRegistry {
         crate::matcher::available_actions(&self.list_actions(), context)
     }
 
-    pub fn save_action(&self, action: &ActionDescriptor) -> Result<(), RegistryError> {
-        let _guard = self
-            .operation_lock
-            .lock()
-            .map_err(|_| RegistryError::LockPoisoned)?;
-        self.save_action_locked(action, SaveMode::Upsert)
-    }
-
     /// Replaces a saved action only if its current contents match the editor's snapshot.
     pub fn save_action_if_unchanged(
         &self,
@@ -276,20 +267,6 @@ impl ActionRegistry {
         Ok(action)
     }
 
-    pub fn export_action(&self, id: &str) -> Result<String, RegistryError> {
-        let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
-        if state.duplicate_ids.contains(id) {
-            return Err(RegistryError::DuplicateId(id.to_owned()));
-        }
-        let action = state
-            .actions
-            .get(id)
-            .cloned()
-            .ok_or_else(|| RegistryError::NotFound(id.to_owned()))?;
-        drop(state);
-        Ok(serde_json::to_string_pretty(&action)?)
-    }
-
     pub fn next_duplicate_id(source_id: &str) -> String {
         let prefix = source_id
             .get(..source_id.len().min(100))
@@ -329,17 +306,6 @@ impl ActionRegistry {
             return Ok(());
         }
         self.publish_manifests_locked(&changed, state)
-    }
-
-    pub fn take_reload_errors(&self) -> Vec<String> {
-        self.state
-            .write()
-            .map(|mut state| {
-                let mut errors = std::mem::take(&mut state.diagnostics);
-                errors.append(&mut state.watcher_errors);
-                errors
-            })
-            .unwrap_or_else(|_| vec![RegistryError::LockPoisoned.to_string()])
     }
 
     fn save_action_locked(

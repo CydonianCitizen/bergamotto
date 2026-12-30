@@ -11,13 +11,11 @@ use crate::descriptor::{
     OutputMode,
 };
 use crate::executors::process::{self, StdoutPolicy};
-use crate::executors::webhook::{
-    KeyringSecretProvider, ResponseTarget, SecretProvider, WebhookExecutor,
-};
+use crate::executors::webhook::{ResponseTarget, WebhookExecutor};
 use crate::executors::{ExecutionError, MAX_AGGREGATE_OUTPUT_BYTES};
 use crate::registry::ActionRegistry;
 use crate::staging::StagedFile;
-use crate::{AppSettings, SettingsStore};
+use crate::{AppSettings, KeyringSecretStore, SettingsStore};
 
 pub struct Dispatcher {
     registry: Arc<ActionRegistry>,
@@ -27,16 +25,9 @@ pub struct Dispatcher {
 
 impl Dispatcher {
     pub fn new(registry: Arc<ActionRegistry>) -> Result<Self, ExecutionError> {
-        Self::with_secret_provider(registry, Arc::new(KeyringSecretProvider))
-    }
-
-    pub fn with_secret_provider(
-        registry: Arc<ActionRegistry>,
-        secrets: Arc<dyn SecretProvider>,
-    ) -> Result<Self, ExecutionError> {
         Ok(Self {
             registry,
-            webhook: WebhookExecutor::new(secrets)?,
+            webhook: WebhookExecutor::new(Arc::new(KeyringSecretStore))?,
             settings: None,
         })
     }
@@ -216,12 +207,12 @@ impl Dispatcher {
                                 None => ResponseTarget::Discard,
                             };
                             self.webhook
-                                .execute_with_response(&action.executor, job, target, cancel)
+                                .execute(&action.executor, job, target, cancel)
                                 .await?
                         }
                         _ => {
                             let path = staged.as_ref().map(StagedFile::path);
-                            process::execute_with_settings_and_policy(
+                            process::execute(
                                 &action.executor,
                                 job,
                                 path,

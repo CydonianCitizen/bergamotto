@@ -84,29 +84,13 @@ impl ActionRegistry {
         })
     }
 
+    /// Imports the pack if nothing changed since the preview that returned `revision`.
     /// Validates and stages every manifest before publishing. Rolls back committed files on error.
     pub fn import_pack(
         &self,
         document: &str,
         collision: PackCollision,
-    ) -> Result<Vec<ActionDescriptor>, RegistryError> {
-        self.import_pack_locked(document, collision, None)
-    }
-
-    pub fn import_previewed_pack(
-        &self,
-        document: &str,
-        collision: PackCollision,
         revision: &str,
-    ) -> Result<Vec<ActionDescriptor>, RegistryError> {
-        self.import_pack_locked(document, collision, Some(revision))
-    }
-
-    fn import_pack_locked(
-        &self,
-        document: &str,
-        collision: PackCollision,
-        revision: Option<&str>,
     ) -> Result<Vec<ActionDescriptor>, RegistryError> {
         let mut actions = parse_pack(document)?;
         let _guard = self
@@ -115,10 +99,8 @@ impl ActionRegistry {
             .map_err(|_| RegistryError::LockPoisoned)?;
         self.refresh_locked()?;
         let state = self.state.read().map_err(|_| RegistryError::LockPoisoned)?;
-        if let Some(expected) = revision {
-            if pack_revision(&actions, &state)? != expected {
-                return Err(RegistryError::StalePreview);
-            }
+        if pack_revision(&actions, &state)? != revision {
+            return Err(RegistryError::StalePreview);
         }
         let mut reserved: HashSet<String> =
             actions.iter().map(|action| action.id.clone()).collect();

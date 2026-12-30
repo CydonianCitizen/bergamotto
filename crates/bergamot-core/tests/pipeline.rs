@@ -8,6 +8,9 @@ use bergamot_core::{ActionRegistry, CancellationToken, Dispatcher, ExecutionErro
 use tempfile::tempdir;
 use tokio::sync::mpsc;
 
+mod support;
+use support::save;
+
 fn test_platform() -> Platform {
     Platform::current().unwrap()
 }
@@ -136,7 +139,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
         let parsed =
             ActionRegistry::parse_manifest(&serde_json::to_string(action).unwrap()).unwrap();
         assert_eq!(parsed.id, action.id);
-        registry.save_action(action).unwrap();
+        save(&registry, action).unwrap();
     }
 
     let dispatcher = Dispatcher::new(registry).unwrap();
@@ -202,7 +205,7 @@ async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
         script_path: None,
         timeout_seconds: 30,
     };
-    registry.save_action(&step).unwrap();
+    save(&registry, &step).unwrap();
     let mut pipe = step.clone();
     pipe.id = "test.pipeline".into();
     pipe.executor = ExecutorConfig::Pipeline {
@@ -221,7 +224,7 @@ async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
     };
     let cancel = CancellationToken::new();
     pipe.output.mode = OutputMode::Stdout;
-    registry.save_action(&pipe).unwrap();
+    save(&registry, &pipe).unwrap();
     let output = dispatcher
         .dispatch(&invocation, mpsc::channel(8).0, &cancel)
         .await;
@@ -230,7 +233,7 @@ async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
         "expected aggregate limit"
     );
     pipe.output.mode = OutputMode::File;
-    registry.save_action(&pipe).unwrap();
+    save(&registry, &pipe).unwrap();
     invocation.context.files = vec![input];
     let output = dispatcher
         .dispatch(&invocation, mpsc::channel(8).0, &cancel)
@@ -243,7 +246,7 @@ async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
     if let ExecutorConfig::Script { script_body, .. } = &mut step.executor {
         *script_body = Some("import sys\nsys.stdout.buffer.write(bytes([255])*6000000)".into());
     }
-    registry.save_action(&step).unwrap();
+    save(&registry, &step).unwrap();
     invocation.action_id = step.id;
     let output = dispatcher
         .dispatch(&invocation, mpsc::channel(8).0, &cancel)

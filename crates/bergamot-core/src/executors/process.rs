@@ -19,7 +19,7 @@ use super::{
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum StdoutPolicy {
+pub enum StdoutPolicy {
     Capture,
     Discard,
 }
@@ -29,33 +29,6 @@ pub(crate) enum StdoutPolicy {
 /// Scripts receive input paths as positional arguments, plus `BERGAMOT_OUTPUT` in file mode.
 /// Commands and script text are trusted configuration supplied by the manifest author.
 pub async fn execute(
-    executor: &ExecutorConfig,
-    files: &[PathBuf],
-    output: Option<&Path>,
-    cancel: &CancellationToken,
-) -> Result<ExecutionOutput, ExecutionError> {
-    execute_with_settings(executor, files, output, cancel, &AppSettings::default()).await
-}
-
-pub async fn execute_with_settings(
-    executor: &ExecutorConfig,
-    files: &[PathBuf],
-    output: Option<&Path>,
-    cancel: &CancellationToken,
-    settings: &AppSettings,
-) -> Result<ExecutionOutput, ExecutionError> {
-    execute_with_settings_and_policy(
-        executor,
-        files,
-        output,
-        cancel,
-        settings,
-        StdoutPolicy::Capture,
-    )
-    .await
-}
-
-pub(crate) async fn execute_with_settings_and_policy(
     executor: &ExecutorConfig,
     files: &[PathBuf],
     output: Option<&Path>,

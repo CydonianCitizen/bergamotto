@@ -4,13 +4,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bergamot_core::descriptor::Platform;
 use bergamot_core::executors::process::ToolSource;
-use bergamot_core::managed_tools::installer::{install_tool_with_stages, InstallStage};
+use bergamot_core::managed_tools::installer::{install_tool, InstallStage};
 use bergamot_core::managed_tools::manifest::{ManagedToolsManifest, ToolDefinition};
 use bergamot_core::registry::ActionSnapshot;
 use bergamot_core::{
     ActionDescriptor, ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Dispatcher,
-    DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SecretStore,
-    SettingsStore,
+    DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SettingsStore,
 };
 use serde::Serialize;
 use tauri::ipc::Channel;
@@ -521,7 +520,7 @@ pub async fn install_managed_tool(
         });
     };
     // Let the owning dialog cancel even before the download receives response headers.
-    install_tool_with_stages(manifest, &tool, &tools_dir, on_progress, on_stage, cancel)
+    install_tool(manifest, &tool, &tools_dir, on_progress, on_stage, cancel)
         .await
         .map_err(|error| error.to_string())?;
     let _ = app.emit("actions:updated", ());

@@ -6,6 +6,9 @@ use bergamot_core::{ActionRegistry, Cardinality, DragContext, Platform, Registry
 use serde_json::{json, Value};
 use tempfile::tempdir;
 
+mod support;
+use support::save;
+
 const VALID: &str = include_str!("../../../shared/fixtures/valid-process.json");
 const INVALID: &str = include_str!("../../../shared/fixtures/invalid-action.json");
 const DRAG: &str = include_str!("../../../shared/fixtures/drag-context.json");
@@ -89,12 +92,7 @@ fn registry_persists_crud_and_does_not_restore_deleted_starters() {
         Err(RegistryError::AlreadyExists(_))
     ));
     descriptor.label = "New label".to_owned();
-    registry.save_action(&descriptor).unwrap();
-    let exported = registry.export_action(&descriptor.id).unwrap();
-    assert_eq!(
-        ActionRegistry::parse_manifest(&exported).unwrap(),
-        descriptor
-    );
+    save(&registry, &descriptor).unwrap();
     let duplicate = registry
         .duplicate_action(&descriptor.id, "test.duplicate")
         .unwrap();
@@ -144,7 +142,9 @@ fn registry_watches_external_create_replace_and_delete() {
     let registry = ActionRegistry::open(temp.path()).unwrap();
     assert!(registry.list_actions().is_empty());
     assert!(registry
-        .take_reload_errors()
+        .snapshot()
+        .unwrap()
+        .diagnostics
         .iter()
         .any(|error| error.contains("invalid.json")));
 
@@ -159,7 +159,7 @@ fn registry_watches_external_create_replace_and_delete() {
     wait_until(|| registry.get_action("test.text-files").as_ref() == Some(&action));
 
     action.label = "Edited through the registry".to_owned();
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     assert_eq!(
         ActionRegistry::parse_manifest(&fs::read_to_string(&path).unwrap()).unwrap(),
         action
@@ -253,7 +253,7 @@ fn duplicate_manifest_ids_cannot_be_overwritten_by_registry_operations() {
     let action = ActionRegistry::parse_manifest(VALID).unwrap();
     assert!(registry.get_action(&action.id).is_none());
     assert!(registry.import_action(VALID).is_err());
-    assert!(registry.save_action(&action).is_err());
+    assert!(save(&registry, &action).is_err());
     assert!(registry.delete_action(&action.id).is_err());
     assert_eq!(
         fs::read_to_string(temp.path().join("first.json")).unwrap(),
@@ -274,17 +274,17 @@ fn matcher_filters_every_file_and_returns_ids_in_stable_order() {
     action.id = "test.single".to_owned();
     action.matching.cardinality = Cardinality::Single;
     action.matching.extensions = vec!["txt".to_owned()];
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     action.id = "test.each".to_owned();
     action.matching.cardinality = Cardinality::Each;
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     action.id = "test.wildcard".to_owned();
     action.matching.extensions = vec!["*".to_owned()];
     action.platforms = vec![Platform::Linux];
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
     action.id = "test.disabled".to_owned();
     action.enabled = false;
-    registry.save_action(&action).unwrap();
+    save(&registry, &action).unwrap();
 
     let ids = |context: &DragContext| {
         registry
@@ -321,7 +321,7 @@ fn matcher_filters_every_file_and_returns_ids_in_stable_order() {
     let mut unicode = ActionRegistry::parse_manifest(VALID).unwrap();
     unicode.id = "test.unicode".to_owned();
     unicode.matching.extensions = vec!["éxt".to_owned()];
-    registry.save_action(&unicode).unwrap();
+    save(&registry, &unicode).unwrap();
     context.files.push(PathBuf::from("file.ÉXT"));
     assert_eq!(ids(&context), ["test.unicode", "test.wildcard"]);
 }
@@ -376,7 +376,7 @@ fn snapshot_lists_actions_in_wheel_order() {
         action.id = id.to_owned();
         action.label = label.to_owned();
         action.sort_order = order;
-        registry.save_action(&action).unwrap();
+        save(&registry, &action).unwrap();
     }
 
     let context: DragContext = serde_json::from_str(DRAG).unwrap();
@@ -445,17 +445,17 @@ fn reorder_actions_updates_sort_order_cleanly() {
     let mut action1 = ActionRegistry::parse_manifest(VALID).unwrap();
     action1.id = "action.one".to_owned();
     action1.label = "Action One".to_owned();
-    registry.save_action(&action1).unwrap();
+    save(&registry, &action1).unwrap();
 
     let mut action2 = ActionRegistry::parse_manifest(VALID).unwrap();
     action2.id = "action.two".to_owned();
     action2.label = "Action Two".to_owned();
-    registry.save_action(&action2).unwrap();
+    save(&registry, &action2).unwrap();
 
     let mut action3 = ActionRegistry::parse_manifest(VALID).unwrap();
     action3.id = "action.three".to_owned();
     action3.label = "Action Three".to_owned();
-    registry.save_action(&action3).unwrap();
+    save(&registry, &action3).unwrap();
 
     registry
         .reorder_actions(&[

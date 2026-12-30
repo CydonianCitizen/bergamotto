@@ -1,7 +1,19 @@
 use bergamot_core::{ActionDescriptor, ActionRegistry, PackCollision, RegistryError};
 use tempfile::tempdir;
 
+mod support;
+use support::save;
+
 const ACTION: &str = include_str!("../../../shared/fixtures/valid-process.json");
+
+fn import(
+    registry: &ActionRegistry,
+    document: &str,
+    collision: PackCollision,
+) -> Result<Vec<ActionDescriptor>, RegistryError> {
+    let preview = registry.preview_pack(document)?;
+    registry.import_pack(document, collision, &preview.revision)
+}
 
 #[test]
 fn export_round_trips_single_and_enabled_actions() {
@@ -10,9 +22,7 @@ fn export_round_trips_single_and_enabled_actions() {
     let action = registry.import_action(ACTION).unwrap();
     let single = registry.export_pack(Some(&action.id)).unwrap();
     let destination = ActionRegistry::open(temp.path().join("destination")).unwrap();
-    let imported = destination
-        .import_pack(&single, PackCollision::Reject)
-        .unwrap();
+    let imported = import(&destination, &single, PackCollision::Reject).unwrap();
     assert_eq!(imported[0].id, action.id);
     let enabled: Vec<ActionDescriptor> =
         serde_json::from_str(&registry.export_pack(None).unwrap()).unwrap();
@@ -29,12 +39,10 @@ fn invalid_or_repeated_entries_leave_registry_untouched() {
         format!("[{ACTION}, {{\"id\": \"bad\"}}]"),
         format!("[{ACTION}, {ACTION}]"),
     ] {
-        assert!(registry
-            .import_pack(&pack, PackCollision::Overwrite)
-            .is_err());
+        assert!(import(&registry, &pack, PackCollision::Overwrite).is_err());
         assert!(registry.get_action(&action.id).is_none());
     }
-    assert!(registry.import_pack("[]", PackCollision::Reject).is_err());
+    assert!(import(&registry, "[]", PackCollision::Reject).is_err());
 }
 
 #[test]
@@ -49,21 +57,17 @@ fn collision_preview_duplicate_and_overwrite_preserve_intended_manifests() {
     assert_eq!(preview.collisions, std::slice::from_ref(&original.id));
     assert_eq!(preview.count, 1);
     assert!(matches!(
-        registry.import_pack(&document, PackCollision::Reject),
+        import(&registry, &document, PackCollision::Reject),
         Err(RegistryError::AlreadyExists(_))
     ));
-    let duplicates = registry
-        .import_pack(&document, PackCollision::Duplicate)
-        .unwrap();
+    let duplicates = import(&registry, &document, PackCollision::Duplicate).unwrap();
     assert_ne!(duplicates[0].id, original.id);
     assert_eq!(duplicates[0].label, replacement.label);
     assert_eq!(
         registry.get_action(&original.id).unwrap().label,
         original.label
     );
-    registry
-        .import_pack(&document, PackCollision::Overwrite)
-        .unwrap();
+    import(&registry, &document, PackCollision::Overwrite).unwrap();
     assert_eq!(
         registry.get_action(&original.id).unwrap().label,
         replacement.label
@@ -79,9 +83,7 @@ fn filesystem_conflict_prevents_partial_import() {
     blocked.id = "blocked".into();
     std::fs::create_dir(temp.path().join("action-blocked.json")).unwrap();
     let document = serde_json::to_string(&[&action, &blocked]).unwrap();
-    assert!(registry
-        .import_pack(&document, PackCollision::Reject)
-        .is_err());
+    assert!(import(&registry, &document, PackCollision::Reject).is_err());
     assert!(registry.get_action(&action.id).is_none());
     assert!(!temp
         .path()
@@ -104,7 +106,7 @@ fn keep_both_remaps_internal_steps_even_if_pipeline_comes_first() {
     let document = serde_json::to_string(&[&pipe, &step]).unwrap();
     let preview = registry.preview_pack(&document).unwrap();
     let result = registry
-        .import_previewed_pack(&document, PackCollision::Duplicate, &preview.revision)
+        .import_pack(&document, PackCollision::Duplicate, &preview.revision)
         .unwrap();
     assert_ne!(result[1].id, step.id);
     let ExecutorConfig::Pipeline { steps, .. } = registry.get_action(&pipe.id).unwrap().executor
@@ -127,16 +129,16 @@ fn overwrite_rejects_new_and_changed_conflicts_since_preview() {
     let doc = serde_json::to_string(&[&first, &second]).unwrap();
     let preview = registry.preview_pack(&doc).unwrap();
     second.label = "new local action".into();
-    registry.save_action(&second).unwrap();
+    save(&registry, &second).unwrap();
     assert!(matches!(
-        registry.import_previewed_pack(&doc, PackCollision::Overwrite, &preview.revision),
+        registry.import_pack(&doc, PackCollision::Overwrite, &preview.revision),
         Err(RegistryError::StalePreview)
     ));
     let preview = registry.preview_pack(&doc).unwrap();
     first.label = "edited".into();
-    registry.save_action(&first).unwrap();
+    save(&registry, &first).unwrap();
     assert!(matches!(
-        registry.import_previewed_pack(&doc, PackCollision::Overwrite, &preview.revision),
+        registry.import_pack(&doc, PackCollision::Overwrite, &preview.revision),
         Err(RegistryError::StalePreview)
     ));
     assert_eq!(registry.get_action(&first.id), Some(first));

@@ -794,6 +794,7 @@ async fn live_python_install_runs_and_has_normalized_archive_permissions() {
         "python3",
         tools_dir.path(),
         |_, _| {},
+        |_| {},
         &CancellationToken::new(),
     )
     .await
