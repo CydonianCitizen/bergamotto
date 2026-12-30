@@ -13,6 +13,9 @@ export function TestRun({ action, beforeRun, onToolInstalled }: {
   onToolInstalled: () => void;
 }) {
   const [sample, setSample] = useState('');
+  const [chosen, setChosen] = useState('');
+  const formats = action.output.mode === 'file' ? action.output.formats ?? [] : [];
+  const format = formats.find(item => item.label === chosen) ?? formats[0];
   const [running, setRunning] = useState(false);
   const [consentTool, setConsentTool] = useState<string | null>(null);
   const [result, setResult] = useState<{ failed: boolean; text: string } | null>(null);
@@ -46,7 +49,7 @@ export function TestRun({ action, beforeRun, onToolInstalled }: {
         return;
       }
       started.current = performance.now();
-      jobId.current = await ipc.invokeAction(action.id, [file], null);
+      jobId.current = await ipc.invokeAction(action.id, [file], null, format?.label);
       // A quick job can finish before its id reaches us.
       settle(await ipc.jobSnapshot());
     } catch (error) {
@@ -81,6 +84,11 @@ export function TestRun({ action, beforeRun, onToolInstalled }: {
       <span>Test</span>
       <small>Runs for real on the file you choose, and can change it.</small>
       <div className="button-row">
+        {format && (
+          <select aria-label="Format to test" value={format.label} disabled={running} onChange={event => setChosen(event.target.value)}>
+            {formats.map((item, index) => <option key={index} value={item.label}>{item.label}</option>)}
+          </select>
+        )}
         <button type="button" className="button" disabled={running} onClick={() => void choose()}>
           {running && <LoaderCircle size={15} className="spinning" />}
           {running ? 'Running' : 'Choose a file'}

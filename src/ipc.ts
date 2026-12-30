@@ -14,8 +14,8 @@ export const ipc = {
   matchActions: (files: string[]) => invoke<ActionDescriptor[]>('match_actions', { files }),
   claimDragAction: (actionId: string, files: string[], dragSession: number) =>
     invoke<void>('claim_drag_action', { actionId, files, dragSession }),
-  invokeAction: (actionId: string, files: string[], dragSession: number | null) =>
-    invoke<string>('invoke_action', { actionId, files, dragSession }),
+  invokeAction: (actionId: string, files: string[], dragSession: number | null, format: string | null = null) =>
+    invoke<string>('invoke_action', { actionId, files, dragSession, format }),
   cancelJob: (jobId: string) => invoke<void>('cancel_job', { jobId }),
   dismissJob: (jobId: string) => invoke<void>('dismiss_job', { jobId }),
   resizeHud: (height: number) => invoke<void>('resize_hud', { height }),

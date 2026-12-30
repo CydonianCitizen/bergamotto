@@ -51,7 +51,36 @@ pub struct ActionDescriptor {
     pub output: OutputConfig,
 }
 
+/// An argument that stands for the arguments of the chosen output format.
+const FORMAT_ARGS: &str = "${format_args}";
+
 impl ActionDescriptor {
+    /// The action as it runs for one of its output formats, or for the first one when none is
+    /// named. Returns `None` when the action does not offer the named format.
+    pub fn with_format(mut self, label: Option<&str>) -> Option<Self> {
+        let mut formats = std::mem::take(&mut self.output.formats);
+        let index = match label {
+            Some(label) => formats.iter().position(|format| format.label == label)?,
+            None if formats.is_empty() => return Some(self),
+            None => 0,
+        };
+        let format = formats.swap_remove(index);
+        self.output.extension = Some(format.extension);
+        if let ExecutorConfig::Process { args, .. } = &mut self.executor {
+            *args = std::mem::take(args)
+                .into_iter()
+                .flat_map(|arg| {
+                    if arg == FORMAT_ARGS {
+                        format.args.clone()
+                    } else {
+                        vec![arg]
+                    }
+                })
+                .collect();
+        }
+        Some(self)
+    }
+
     pub fn matches(&self, context: &DragContext) -> bool {
         if !self.enabled || !self.platforms.contains(&context.platform) || context.files.is_empty()
         {
@@ -160,6 +189,18 @@ pub struct OutputConfig {
     pub suffix: Option<String>,
     #[serde(default)]
     pub overwrite_original: bool,
+    /// Formats to choose from when the action runs. The chosen one replaces `extension`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formats: Vec<OutputFormat>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutputFormat {
+    pub label: String,
+    pub extension: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +215,9 @@ pub struct DragContext {
 pub struct ActionInvocation {
     pub action_id: String,
     pub context: DragContext,
+    /// The label of the chosen output format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,7 +1,7 @@
-import { ArrowDown, ArrowUp, Edit3, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, Edit3, Plus, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ActionDescriptor, Cardinality, ExecutorConfig, OutputMode } from '../../types/actions';
+import type { ActionDescriptor, Cardinality, ExecutorConfig, OutputFormat, OutputMode } from '../../types/actions';
 import { VariablePills } from './CommandPills';
 import { Row, Select, Switch } from './Controls';
 import { fileDestination } from './output';
@@ -350,6 +350,40 @@ export function ScriptFields({ executor, changeExecutor }: {
   );
 }
 
+function Formats({ values, update }: { values: OutputFormat[]; update: (next: OutputFormat[]) => void }) {
+  function change(index: number, fields: Partial<OutputFormat>) {
+    update(values.map((format, position) => (position === index ? { ...format, ...fields } : format)));
+  }
+  return <fieldset className="field format-list">
+    <legend>Formats to choose from</legend>
+    {values.map((format, index) => <details key={index}>
+      <summary>
+        <ChevronRight size={15} aria-hidden="true" />
+        <span>{format.label || 'New format'}<small>.{format.extension}</small></span>
+        <button type="button" className="icon-button" aria-label={`Remove ${format.label || 'format'}`}
+          onClick={event => {
+            event.preventDefault();
+            update(values.filter((_, position) => position !== index));
+          }}><X size={15} /></button>
+      </summary>
+      <div className="field-grid">
+        <Field label="Name">
+          <input value={format.label} placeholder="e.g. MP4" onChange={event => change(index, { label: event.target.value })} />
+        </Field>
+        <Field label="File type">
+          <input className="mono" value={format.extension} placeholder="e.g. mp4"
+            onChange={event => change(index, { extension: event.target.value })} />
+        </Field>
+      </div>
+      <Arguments values={format.args ?? []} update={args => change(index, { args })} />
+    </details>)}
+    <button type="button" className="button" onClick={() => update([...values, { label: '', extension: '' }])}>
+      <Plus size={15} /> Add format
+    </button>
+    <small>The wheel asks for one of these. Its arguments replace ${'{format_args}'} in the command.</small>
+  </fieldset>;
+}
+
 export function OutputFields({ action, update }: {
   action: ActionDescriptor;
   update: (action: ActionDescriptor) => void;
@@ -373,14 +407,21 @@ export function OutputFields({ action, update }: {
     )}
     {destination && (
       <>
-        <Row label="Format">
-          <input
-            className="row-input"
-            value={output.extension ?? ''}
-            placeholder="Same as the original"
-            onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
-          />
-        </Row>
+        {output.formats ? (
+          <div className="card-body">
+            <Formats values={output.formats}
+              update={formats => update({ ...action, output: { ...output, formats: formats.length ? formats : undefined } })} />
+          </div>
+        ) : (
+          <Row label="Format">
+            <input
+              className="row-input"
+              value={output.extension ?? ''}
+              placeholder="Same as the original"
+              onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
+            />
+          </Row>
+        )}
         {!destination.overwrite && (
           <Row label="Name ending">
             <input

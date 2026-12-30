@@ -8,7 +8,7 @@ use bergamot_core::executors::process::{self, StdoutPolicy};
 use bergamot_core::staging::StagedFile;
 use bergamot_core::{
     ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Cardinality, Dispatcher,
-    DragContext, ExecutionError, ExecutorConfig, OutputConfig, OutputMode, Platform,
+    DragContext, ExecutionError, ExecutorConfig, OutputConfig, OutputFormat, OutputMode, Platform,
 };
 use tempfile::tempdir;
 use tokio::sync::mpsc;
@@ -224,6 +224,48 @@ async fn dispatcher_publishes_only_successful_files_and_resolves_collisions() {
     assert_no_staging_files(temp.path());
 }
 
+#[tokio::test]
+async fn the_chosen_format_sets_the_arguments_and_the_extension() {
+    let temp = tempdir().unwrap();
+    let input = temp.path().join("clip.txt");
+    fs::write(&input, b"original").unwrap();
+    let registry = Arc::new(ActionRegistry::open(temp.path().join("actions")).unwrap());
+    let dispatcher = Dispatcher::new(Arc::clone(&registry)).unwrap();
+    let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
+    // Each format names the fixture's mode, so only the chosen arguments write a file.
+    action.executor = fixture_process("${format_args}", &["${output}"], 5);
+    action.output.mode = OutputMode::File;
+    let format = |label: &str, extension: &str, mode: &str| OutputFormat {
+        label: label.into(),
+        extension: extension.into(),
+        args: vec![mode.into()],
+    };
+    action.output.formats = vec![
+        format("First", "one", "write"),
+        format("Second", "two", "write"),
+        format("Broken", "bad", "write-then-fail"),
+    ];
+    save(&registry, &action).unwrap();
+
+    let mut invocation = invocation(&action.id, vec![input]);
+    for (label, expected) in [
+        (Some("Second"), Some("clip.two")),
+        (None, Some("clip.one")),
+        (Some("Broken"), None),
+        (Some("Missing"), None),
+    ] {
+        invocation.format = label.map(str::to_owned);
+        let result = dispatcher
+            .dispatch(&invocation, mpsc::channel(4).0, &CancellationToken::new())
+            .await;
+        match expected {
+            Some(name) => assert_eq!(result.unwrap().output_files, [temp.path().join(name)]),
+            None => assert!(result.is_err(), "{label:?}"),
+        }
+    }
+    assert_no_staging_files(temp.path());
+}
+
 #[test]
 fn staged_outputs_never_clobber_and_only_publish_a_produced_file() {
     let temp = tempdir().unwrap();
@@ -234,6 +276,7 @@ fn staged_outputs_never_clobber_and_only_publish_a_produced_file() {
         extension: None,
         suffix: None,
         overwrite_original: false,
+        formats: Vec::new(),
     };
     let first = StagedFile::new(&input, &config).unwrap();
     let second = StagedFile::new(&input, &config).unwrap();
@@ -280,6 +323,7 @@ fn overwriting_the_original_keeps_its_permissions() {
         extension: None,
         suffix: None,
         overwrite_original: true,
+        formats: Vec::new(),
     };
     for mode in [0o600, 0o755] {
         fs::write(&input, b"original").unwrap();
@@ -738,6 +782,7 @@ fn invocation(action_id: &str, files: Vec<PathBuf>) -> ActionInvocation {
             platform: Platform::current().unwrap(),
             files,
         },
+        format: None,
     }
 }
 

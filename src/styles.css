@@ -147,6 +147,15 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 }
 .field textarea { resize: vertical; }
 .argument-list > div { display: flex; gap: 4px; }
+.format-list details { border-radius: 8px; background: var(--pane); }
+.format-list details[open] { display: grid; gap: 12px; padding-bottom: 10px; }
+.format-list details > :not(summary) { margin-inline: 10px; }
+.format-list summary { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; list-style: none; }
+.format-list summary::-webkit-details-marker { display: none; }
+.format-list summary > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.format-list summary small { display: inline; margin-left: 6px; }
+.format-list summary > svg { transition: transform .18s; }
+.format-list details[open] > summary > svg { transform: rotate(90deg); }
 .kv-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 6px; }
 .platforms { display: flex; flex-wrap: wrap; gap: 14px; }
 .platforms label { display: flex; align-items: center; gap: 7px; }

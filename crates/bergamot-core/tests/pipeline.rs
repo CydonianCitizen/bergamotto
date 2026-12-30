@@ -49,6 +49,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
             extension: Some("txt".into()),
             suffix: Some("-s1".into()),
             overwrite_original: false,
+            formats: Vec::new(),
         },
     };
 
@@ -80,6 +81,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
             extension: None,
             suffix: None,
             overwrite_original: false,
+            formats: Vec::new(),
         },
     };
 
@@ -106,6 +108,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
             extension: None,
             suffix: None,
             overwrite_original: false,
+            formats: Vec::new(),
         },
     };
 
@@ -132,6 +135,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
             extension: None,
             suffix: None,
             overwrite_original: false,
+            formats: Vec::new(),
         },
     };
 
@@ -156,6 +160,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
                     platform,
                     files: vec![input.clone()],
                 },
+                format: None,
             },
             tx,
             &CancellationToken::new(),
@@ -180,6 +185,7 @@ async fn pipeline_chains_staged_output_files_and_detects_cycles() {
                     platform,
                     files: vec![input],
                 },
+                format: None,
             },
             tx2,
             &CancellationToken::new(),
@@ -221,6 +227,7 @@ async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
             platform: test_platform(),
             files: vec![input.clone(); 3],
         },
+        format: None,
     };
     let cancel = CancellationToken::new();
     pipe.output.mode = OutputMode::Stdout;

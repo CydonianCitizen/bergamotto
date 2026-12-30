@@ -12,7 +12,7 @@ pub mod staging;
 
 pub use descriptor::{
     ActionDescriptor, ActionInvocation, ActionProgress, ActionResult, Cardinality, DragContext,
-    ExecutorConfig, MatchingRule, OutputConfig, OutputMode, Platform,
+    ExecutorConfig, MatchingRule, OutputConfig, OutputFormat, OutputMode, Platform,
 };
 pub use dispatcher::Dispatcher;
 pub use executors::ExecutionError;

@@ -54,13 +54,24 @@
         "mode": { "enum": ["none", "file", "clipboard", "stdout"] },
         "extension": { "$ref": "#/definitions/extension" },
         "suffix": { "type": "string", "pattern": "^[^<>:\"/\\\\|?*\\u0000-\\u001f]*$" },
-        "overwriteOriginal": { "type": "boolean", "default": false }
+        "overwriteOriginal": { "type": "boolean", "default": false },
+        "formats": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/format" } }
       }
     }
   },
   "definitions": {
     "nonEmptyString": { "type": "string", "minLength": 1 },
     "extension": { "type": "string", "pattern": "^[\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}][\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}\\p{M}_+-]*$" },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "extension"],
+      "properties": {
+        "label": { "$ref": "#/definitions/nonEmptyString" },
+        "extension": { "$ref": "#/definitions/extension" },
+        "args": { "type": "array", "items": { "type": "string" }, "default": [] }
+      }
+    },
     "timeout": { "type": "integer", "minimum": 1, "maximum": 4294967295, "default": 60 },
     "stringMap": { "type": "object", "additionalProperties": { "type": "string" } },
     "process": {

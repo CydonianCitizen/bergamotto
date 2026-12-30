@@ -97,6 +97,15 @@ export interface OutputConfig {
   extension?: string;
   suffix?: string;
   overwriteOriginal?: boolean;
+  /** Formats to choose from when the action runs. The chosen one replaces `extension`. */
+  formats?: OutputFormat[];
+}
+
+export interface OutputFormat {
+  label: string;
+  extension: string;
+  /** Takes the place of the `${format_args}` argument. */
+  args?: string[];
 }
 
 export interface ActionDescriptor {

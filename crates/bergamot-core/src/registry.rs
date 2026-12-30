@@ -21,6 +21,10 @@ const STARTER_PACK: &[(&str, &[u8])] = &[
         include_bytes!("../../../shared/starter-pack/ffmpeg-compress.json"),
     ),
     (
+        "ffmpeg-convert.json",
+        include_bytes!("../../../shared/starter-pack/ffmpeg-convert.json"),
+    ),
+    (
         "ffmpeg-extract-audio.json",
         include_bytes!("../../../shared/starter-pack/ffmpeg-extract-audio.json"),
     ),
@@ -331,11 +335,20 @@ fn validate_manifest_value(value: &Value) -> Result<(), RegistryError> {
         .iter_errors(value)
         .map(|error| error.to_string())
         .collect::<Vec<_>>();
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(RegistryError::InvalidManifest(errors.join("; ")))
+    if !errors.is_empty() {
+        return Err(RegistryError::InvalidManifest(errors.join("; ")));
     }
+    // JSON Schema cannot compare one property across items.
+    let mut labels = HashSet::new();
+    let formats = value.pointer("/output/formats").and_then(Value::as_array);
+    for label in formats.into_iter().flatten().map(|format| &format["label"]) {
+        if !labels.insert(label.as_str()) {
+            return Err(RegistryError::InvalidManifest(format!(
+                "output.formats: the name {label} is used twice"
+            )));
+        }
+    }
+    Ok(())
 }
 
 fn scan_directory(directory: &Path) -> Result<RegistryState, RegistryError> {

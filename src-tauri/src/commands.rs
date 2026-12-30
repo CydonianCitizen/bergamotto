@@ -741,6 +741,7 @@ pub fn claim_drag_action(
     let invocation = ActionInvocation {
         action_id,
         context: context(files)?,
+        format: None,
     };
     let action = state
         .registry
@@ -762,6 +763,7 @@ pub fn invoke_action(
     action_id: String,
     files: Vec<String>,
     drag_session: Option<u64>,
+    format: Option<String>,
 ) -> Result<String, String> {
     let context = context(files)?;
     let action = state
@@ -771,8 +773,13 @@ pub fn invoke_action(
     if !action.matches(&context) {
         return Err("This action does not match the selected files".into());
     }
-    let invocation = ActionInvocation { action_id, context };
-    let invocation = if let Some(session) = drag_session {
+    // The drop was claimed before anyone chose a format, so compare it without one.
+    let invocation = ActionInvocation {
+        action_id,
+        context,
+        format: None,
+    };
+    let mut invocation = if let Some(session) = drag_session {
         app.state::<windows::WheelState>()
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -780,17 +787,16 @@ pub fn invoke_action(
     } else {
         invocation
     };
+    let label = match &format {
+        Some(format) => format!("{}: {format}", action.label),
+        None => action.label,
+    };
+    invocation.format = format;
     let total = match action.matching.cardinality {
         bergamot_core::Cardinality::Each => invocation.context.files.len(),
         _ => 1,
     };
-    jobs::start(
-        app,
-        state.dispatcher.clone(),
-        invocation,
-        action.label,
-        total,
-    )
+    jobs::start(app, state.dispatcher.clone(), invocation, label, total)
 }
 
 #[tauri::command]

@@ -524,6 +524,7 @@ mod tests {
         ActionInvocation {
             action_id: "convert".to_owned(),
             context: context(vec![file.to_owned()]).unwrap(),
+            format: None,
         }
     }
 

@@ -1,10 +1,11 @@
 import type { ActionDescriptor } from '../../types/actions';
-import { fileDestination } from './output';
+import { fileDestination, withFirstFormat } from './output';
 
 export const VARIABLE_PILLS = [
   { token: '${input}', label: 'Input File', desc: 'Path to single input file' },
   { token: '${inputs}', label: 'All Input Files', desc: 'All selected input paths' },
   { token: '${output}', label: 'Output File', desc: 'Staged output target path' },
+  { token: '${format_args}', label: 'Format Arguments', desc: 'Arguments of the format chosen on the wheel' },
   { token: '${input_dir}', label: 'File Folder', desc: 'Directory containing input file' },
   { token: '${input_stem}', label: 'File Name (No Ext)', desc: 'Filename without extension' },
   { token: '${input_ext}', label: 'File Extension', desc: 'File extension (e.g. mp4)' },
@@ -36,7 +37,8 @@ export function VariablePills({
   );
 }
 
-export function CommandPreview({ action }: { action: ActionDescriptor }) {
+export function CommandPreview({ action: edited }: { action: ActionDescriptor }) {
+  const action = withFirstFormat(edited);
   const inputExt = action.matching.extensions.find(ext => ext && ext !== '*') ?? 'txt';
   const inputDir = '~/sample';
   const inputStem = 'file';

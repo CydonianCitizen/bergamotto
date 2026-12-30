@@ -341,6 +341,7 @@ mod tests {
             extension: Some("out".to_owned()),
             suffix: None,
             overwrite_original: false,
+            formats: Vec::new(),
         };
         let staged = StagedFile::new(&input, &config).unwrap();
         let staged_path = staged.path().to_path_buf();

@@ -1,6 +1,6 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { ChevronLeft, ChevronRight, FileStack, MousePointer2, Upload } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, FileStack, MousePointer2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { ActionDescriptor, WheelPresentation } from '../types/actions';
@@ -14,7 +14,11 @@ import { hitWedge, wheelPageSize as pageSize } from './wheelGeometry';
 const physicalDragCoordinates = navigator.userAgent.includes('Windows');
 const empty: WheelPresentation = { files: [], actions: [], dragSession: null, modifierKey: 'Shift' };
 type Point = { x: number; y: number };
-type WheelInvocation = { actionId: string; files: string[]; session: number | null };
+type WheelInvocation = { actionId: string; files: string[]; session: number | null; format?: string };
+/** An action that waits for one of its output formats. With a session, its drop is already claimed. */
+type Choice = { action: ActionDescriptor; files: string[]; session: number | null; openedAt: number };
+/** Ignores the second click of a double-click, which would land on a format. */
+const doubleClickGuard = 250;
 
 export default function RadialWheel() {
   const [selection, setSelection] = useState(empty);
@@ -24,16 +28,71 @@ export default function RadialWheel() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [consentTool, setConsentTool] = useState<{ id: string; request: WheelInvocation } | null>(null);
-  const model = useRef({ selection: empty, drag: null as WheelPresentation | null, page: 0 });
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const model = useRef({ selection: empty, drag: null as WheelPresentation | null, page: 0, choice: null as Choice | null });
+  const touch = useRef(() => {});
   const invoking = useRef<WheelInvocation | null>(null);
   const active = drag ?? selection;
   const dragSession = selection.dragSession;
   const dropRequired = dragSession !== null;
-  const pages = Math.max(1, Math.ceil(active.actions.length / pageSize));
+  const slices = choice ? formatSlices(choice.action) : active.actions;
+  const pages = Math.max(1, Math.ceil(slices.length / pageSize));
   const visiblePage = Math.min(page, pages - 1);
-  const actions = active.actions.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize);
+  const actions = slices.slice(visiblePage * pageSize, (visiblePage + 1) * pageSize);
   const hovered = point ? hitWedge(point.x, point.y, actions.length) : null;
   const extensions = new Set(active.files.map(extensionOf));
+
+  function changeChoice(next: Choice | null) {
+    model.current.choice = next;
+    setChoice(next);
+    turnPage(0);
+    touch.current();
+  }
+
+  /** Runs an action, or first shows its output formats when it has several. */
+  async function start(action: ActionDescriptor, files: string[], session: number | null) {
+    const formats = formatSlices(action);
+    if (formats.length < 2) {
+      await execute({ actionId: action.id, files, session, format: action.output.formats?.[0]?.label });
+      return;
+    }
+    if (invoking.current) return;
+    const request: WheelInvocation = { actionId: action.id, files, session };
+    if (session !== null) {
+      // The wheel cannot take the focus or a click until the drop is claimed.
+      invoking.current = request;
+      try {
+        await ipc.claimDragAction(action.id, files, session);
+        await ipc.prepareWheelConsent(session);
+      } catch (error) {
+        if (invoking.current === request) {
+          await dismissWheel(session).catch(() => {});
+          setNotice(errorText(error));
+        }
+        return;
+      }
+      if (invoking.current !== request) return;
+      invoking.current = null;
+    }
+    setNotice('');
+    changeChoice({ action, files, session, openedAt: performance.now() });
+  }
+
+  function select(slice: ActionDescriptor) {
+    const current = model.current.choice;
+    if (!current) {
+      void start(slice, (model.current.drag ?? model.current.selection).files, null);
+    } else if (performance.now() - current.openedAt >= doubleClickGuard) {
+      void execute({ actionId: current.action.id, files: current.files, session: current.session, format: slice.label });
+    }
+  }
+
+  /** Goes back from the formats to the actions. After a native drop there is nothing to go back to. */
+  function leave() {
+    const current = model.current.choice;
+    if (current && current.session === null && !invoking.current) changeChoice(null);
+    else void dismissWheel(model.current.selection.dragSession).catch(error => setNotice(errorText(error)));
+  }
 
   async function execute(request: WheelInvocation, accepted = false) {
     if (accepted ? invoking.current !== request : invoking.current !== null) return;
@@ -41,10 +100,10 @@ export default function RadialWheel() {
     setBusy(true);
     setNotice('');
     setConsentTool(null);
-    const { actionId, files, session } = request;
+    const { actionId, files, session, format } = request;
     let awaitingConsent = false;
     try {
-      if (!accepted && session !== null) {
+      if (!accepted && session !== null && !model.current.choice) {
         await ipc.claimDragAction(actionId, files, session);
         if (invoking.current !== request) return;
       }
@@ -61,7 +120,7 @@ export default function RadialWheel() {
         setConsentTool({ id: status.tool, request });
         return;
       }
-      await ipc.invokeAction(actionId, files, session);
+      await ipc.invokeAction(actionId, files, session, format);
       if (invoking.current === request) await hideWheel(session);
     } catch (error) {
       if (invoking.current === request) {
@@ -99,12 +158,13 @@ export default function RadialWheel() {
     let pendingMatch: Promise<ActionDescriptor[]> | null = null;
     const latest = model.current;
     const autoClose = wheelAutoClose({
-      nativeDrag: () => latest.selection.dragSession !== null,
+      nativeDrag: () => latest.selection.dragSession !== null && latest.choice === null,
       busy: () => invoking.current !== null || latest.drag !== null,
       hasFiles: () => latest.selection.files.length > 0,
       hasFocus: () => document.hasFocus(),
-      close: () => { void hideWheel(null).catch(fail); },
+      close: () => { void hideWheel(latest.choice?.session ?? null).catch(fail); },
     });
+    touch.current = autoClose.touch;
 
     function clearDrag() {
       dragRevision += 1;
@@ -122,6 +182,8 @@ export default function RadialWheel() {
       setBusy(false);
       latest.selection = payload;
       latest.page = 0;
+      latest.choice = null;
+      setChoice(null);
       setSelection(payload);
       setPage(0);
       setNotice('');
@@ -161,9 +223,12 @@ export default function RadialWheel() {
         }).catch(fail);
       }),
       getCurrentWindow().onDragDropEvent(({ payload }) => {
-        if (invoking.current) return;
+        // A claimed drop still needs its format, so it does not take another one.
+        if (invoking.current || (latest.choice && latest.choice.session !== null)) return;
         switch (payload.type) {
           case 'enter': {
+            latest.choice = null;
+            setChoice(null);
             const { files, actions } = latest.selection;
             const knownFiles = sameFiles(files, payload.paths);
             const request = ++dragRevision;
@@ -202,7 +267,7 @@ export default function RadialWheel() {
                 if (!alive || invoking.current || latest.selection.dragSession !== dragSession) return;
                 const target = actionAtDrop(actions, page, payloadPosition);
                 return target
-                  ? execute({ actionId: target.id, files: payload.paths, session: dragSession })
+                  ? start(target, payload.paths, dragSession)
                   : hideWheel(dragSession);
               }).catch(fail);
               break;
@@ -210,7 +275,7 @@ export default function RadialWheel() {
             const target = actionAtDrop(matched, page, payloadPosition);
             present({ ...latest.selection, files: payload.paths, actions: matched });
             if (target) {
-              void execute({ actionId: target.id, files: payload.paths, session: null });
+              void start(target, payload.paths, null);
             } else {
               const request = revision;
               void ipc.matchActions(payload.paths).then(actions => {
@@ -230,11 +295,11 @@ export default function RadialWheel() {
       autoClose.touch();
       if (document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') {
-        void dismissWheel(latest.selection.dragSession).catch(fail);
+        leave();
         return;
       }
-      const current = latest.drag ?? latest.selection;
-      const totalPages = Math.max(1, Math.ceil(current.actions.length / pageSize));
+      const slices = latest.choice ? formatSlices(latest.choice.action) : (latest.drag ?? latest.selection).actions;
+      const totalPages = Math.max(1, Math.ceil(slices.length / pageSize));
       if (event.key === 'ArrowLeft' && totalPages > 1) {
         event.preventDefault();
         turnPage((latest.page - 1 + totalPages) % totalPages);
@@ -242,18 +307,18 @@ export default function RadialWheel() {
         event.preventDefault();
         turnPage((latest.page + 1) % totalPages);
       } else if (
-        latest.selection.dragSession === null
+        (latest.selection.dragSession === null || latest.choice)
         && !event.ctrlKey
         && !event.metaKey
         && !event.altKey
         && /^[1-8]$/.test(event.key)
       ) {
         const index = Number(event.key) - 1;
-        const pageActions = current.actions.slice(latest.page * pageSize, (latest.page + 1) * pageSize);
+        const pageActions = slices.slice(latest.page * pageSize, (latest.page + 1) * pageSize);
         const target = pageActions[index];
         if (target) {
           event.preventDefault();
-          void execute({ actionId: target.id, files: current.files, session: null });
+          select(target);
         }
       }
     }
@@ -280,7 +345,9 @@ export default function RadialWheel() {
     setPoint(null);
   }
 
-  const captionText = actions.length
+  const captionText = choice
+    ? null
+    : actions.length
     ? (dropRequired ? (pages > 1 ? 'Drop or scroll for more' : 'Drop files on a slice') : null)
     : active.files.length
     ? 'No matching actions'
@@ -301,17 +368,17 @@ export default function RadialWheel() {
       <div className="wheel-disc" />
       <Wheel
         actions={actions}
-        ariaLabel="Matching actions"
+        ariaLabel={choice ? 'Output formats' : 'Matching actions'}
         activeIndex={hovered}
-        disabled={busy || dropRequired}
+        disabled={busy || (dropRequired && !choice)}
         onHover={setPoint}
-        onSelect={action => { void execute({ actionId: action.id, files: active.files, session: null }); }}
+        onSelect={select}
       >
-        <button type="button" className={`wheel-hub ${drag ? 'dragging' : ''}`} aria-label="Hide radial wheel"
-          onClick={() => { void dismissWheel(dragSession).catch(error => setNotice(errorText(error))); }}>
-          {active.files.length ? <FileStack size={22} /> : <Upload size={22} />}
+        <button type="button" className={`wheel-hub ${drag ? 'dragging' : ''}`} aria-label={choice?.session === null ? 'Back to actions' : 'Hide radial wheel'}
+          onClick={leave}>
+          {choice?.session === null ? <ArrowLeft size={22} /> : active.files.length ? <FileStack size={22} /> : <Upload size={22} />}
           <strong>{active.files.length ? describeFiles(active.files) : 'Drop files'}</strong>
-          <span>{active.files.length
+          <span>{choice ? 'Choose a format' : active.files.length
             ? (extensions.size > 1 ? 'Mixed types' : [...extensions][0]?.toUpperCase() || 'Selected')
             : dropRequired ? `Release ${selection.modifierKey.replace('+', ' + ')} to close` : 'Esc to close'}</span>
         </button>
@@ -353,6 +420,12 @@ export default function RadialWheel() {
       )}
     </main>
   );
+}
+
+/** The output formats of an action, drawn as slices of the wheel. */
+function formatSlices(action: ActionDescriptor): ActionDescriptor[] {
+  if (action.output.mode !== 'file') return [];
+  return (action.output.formats ?? []).map(({ label }) => ({ ...action, id: `${action.id}/${label}`, label }));
 }
 
 function actionAtDrop(actions: ActionDescriptor[], page: number, position: Point) {

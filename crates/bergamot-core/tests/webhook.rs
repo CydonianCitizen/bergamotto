@@ -256,6 +256,7 @@ fn setup_dispatcher(
             platform: Platform::current().unwrap(),
             files: vec![actions_directory.parent().unwrap().join("input.txt")],
         },
+        format: None,
     };
     (dispatcher, invocation)
 }

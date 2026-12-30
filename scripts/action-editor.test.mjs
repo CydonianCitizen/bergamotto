@@ -60,3 +60,32 @@ test('an empty webhook URL blocks saving without unrelated executor errors', () 
   assert.ok(errors.length > 0);
   assert.ok(errors.every(error => error.startsWith('executor.url')));
 });
+
+test('an action with several formats previews the first one and needs different names', () => {
+  const formats = [
+    { label: 'WebM', extension: 'webm', args: ['-c:v', 'vp9'] },
+    { label: 'GIF', extension: 'gif' },
+  ];
+  const convert = {
+    ...action,
+    executor: { ...action.executor, args: ['${input}', '${format_args}', '${output}'] },
+    output: { mode: 'file', formats },
+  };
+  const preview = render(CommandPreview, { action: convert });
+  assert.match(preview, /-c:v vp9 &lt;staged-output&gt;\.webm/);
+  assert.doesNotMatch(preview, /format_args/);
+  assert.match(render(OutputFields, { action: convert }), /Formats to choose from.*WebM.*GIF/);
+  assert.deepEqual(validateManifest(convert), []);
+  const twice = { ...convert, output: { mode: 'file', formats: [formats[0], { ...formats[1], label: 'WebM' }] } };
+  assert.match(validateManifest(twice)[0], /^output\.formats: /);
+});
+
+test('every recipe with a program starts as a valid action', async () => {
+  const { recipes } = await server.ssrLoadModule('/src/components/ActionStudio/recipes.ts');
+  const { newAction } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
+  for (const recipe of recipes.filter(({ id }) => !['webhook', 'pipeline'].includes(id))) {
+    assert.deepEqual(validateManifest({ ...newAction(), ...recipe.create() }), [], recipe.id);
+  }
+  const video = recipes.find(({ id }) => id === 'video-convert');
+  assert.notEqual(video.create().id, video.create().id);
+});

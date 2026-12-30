@@ -70,6 +70,11 @@ impl Dispatcher {
             if !action.matches(&invocation.context) {
                 return Err(ExecutionError::ActionUnavailable(action.id));
             }
+            let action = action
+                .with_format(invocation.format.as_deref())
+                .ok_or_else(|| {
+                    ExecutionError::InvalidConfig("the action does not offer this format".into())
+                })?;
 
             let files = &invocation.context.files;
             let job_size = match action.matching.cardinality {
@@ -141,6 +146,7 @@ impl Dispatcher {
                                     platform: invocation.context.platform,
                                     files: current_files.clone(),
                                 },
+                                format: None,
                             };
                             let step_res = self
                                 .dispatch_inner(&step_invocation, step_tx, cancel, visited)

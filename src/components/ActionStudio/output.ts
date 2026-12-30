@@ -1,5 +1,19 @@
 import type { ActionDescriptor } from '../../types/actions';
 
+/** The action as it runs for its first output format. */
+export function withFirstFormat(action: ActionDescriptor): ActionDescriptor {
+  const format = action.output.formats?.[0];
+  if (!format) return action;
+  const { executor } = action;
+  return {
+    ...action,
+    output: { ...action.output, extension: format.extension },
+    executor: executor.type === 'process'
+      ? { ...executor, args: executor.args?.flatMap(arg => (arg === '${format_args}' ? format.args ?? [] : [arg])) }
+      : executor,
+  };
+}
+
 const originalFiles = {
   single: 'the original file',
   each: 'each original file',

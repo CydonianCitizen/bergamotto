@@ -1,4 +1,6 @@
+import convertVideo from '../../../shared/starter-pack/ffmpeg-convert.json';
 import type { ActionDescriptor } from '../../types/actions';
+import { newAction } from './manifest';
 
 export const recipes: {
   id: string;
@@ -25,19 +27,11 @@ export const recipes: {
   {
     id: 'video-convert',
     title: 'Convert a video',
-    description: 'Turn other formats into MP4',
+    description: 'Choose MP4, MOV, MKV, WebM, AVI or GIF on the wheel',
     icon: 'video',
     create: () => ({
-      label: 'Convert to MP4',
-      icon: 'video',
-      matching: { extensions: ['mov', 'mkv', 'avi', 'webm'], cardinality: 'each' },
-      executor: {
-        type: 'process',
-        program: 'ffmpeg',
-        args: ['-i', '${input}', '-c:v', 'libx264', '-crf', '23', '${output}'],
-        timeoutSeconds: 600,
-      },
-      output: { mode: 'file', extension: 'mp4', suffix: '-converted', overwriteOriginal: false },
+      ...structuredClone(convertVideo) as ActionDescriptor,
+      id: newAction().id,
     }),
   },
   {

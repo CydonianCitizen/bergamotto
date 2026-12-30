@@ -1,6 +1,6 @@
 const kinds = [
   { one: 'image', many: 'images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', 'tiff', 'heic', 'avif'] },
-  { one: 'video', many: 'videos', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'] },
+  { one: 'video', many: 'videos', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'wmv', 'flv', 'mpg', 'mpeg', 'mts', 'm2ts', '3gp', 'ogv'] },
   { one: 'audio file', many: 'audio files', extensions: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'opus'] },
   { one: 'archive', many: 'archives', extensions: ['zip', 'tar', 'gz', '7z', 'bz2', 'xz', 'rar'] },
 ];

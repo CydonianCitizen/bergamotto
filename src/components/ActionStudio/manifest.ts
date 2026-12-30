@@ -2,7 +2,11 @@ import checkManifest from 'virtual:action-validator';
 import type { ActionDescriptor, ExecutorConfig, Platform } from '../../types/actions';
 
 export function validateManifest(value: unknown) {
-  if (checkManifest(value)) return [];
+  if (checkManifest(value)) {
+    // JSON Schema cannot compare one property across items.
+    const labels = ((value as ActionDescriptor).output.formats ?? []).map(format => format.label);
+    return new Set(labels).size < labels.length ? ['output.formats: Give each format a different name.'] : [];
+  }
   return [...new Set((checkManifest.errors ?? []).map(error => {
     if (error.instancePath === '/executor/url') {
       return 'executor.url: Enter a valid HTTP or HTTPS webhook URL.';
@@ -28,6 +32,8 @@ const advice: [prefix: string, text: string][] = [
   ['executor.scriptPath', 'Add the path of the script, under Advanced.'],
   ['matching.extensions', 'Use letters and numbers for file types, such as PNG.'],
   ['output.extension', 'Use letters and numbers for the format, such as webp.'],
+  ['output.formats: ', 'Give each format a different name.'],
+  ['output.formats', 'Give each format a name and a file type, such as MP4 and mp4.'],
   ['platforms', 'Choose at least one system, under Advanced.'],
 ];
 

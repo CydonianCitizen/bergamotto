@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "starter.ffmpeg-convert",
+  "label": "Convert video",
+  "description": "Requires FFmpeg. Asks for a format, then saves the converted video beside each input. Keeps the first video stream and every audio track, without subtitles. GIFs have no sound and are at most 640 pixels wide.",
+  "icon": "video",
+  "enabled": true,
+  "platforms": ["macos", "windows", "linux"],
+  "matching": {
+    "extensions": ["mp4", "mov", "mkv", "webm", "avi", "m4v", "wmv", "flv", "mpg", "mpeg", "mts", "m2ts", "3gp", "ogv", "gif"],
+    "cardinality": "each"
+  },
+  "executor": {
+    "type": "process",
+    "program": "ffmpeg",
+    "args": ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", "${input}", "-map", "0:v:0", "${format_args}", "${output}"],
+    "timeoutSeconds": 21600
+  },
+  "output": {
+    "mode": "file",
+    "formats": [
+      {
+        "label": "MP4",
+        "extension": "mp4",
+        "args": ["-map", "0:a?", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
+      },
+      {
+        "label": "MOV",
+        "extension": "mov",
+        "args": ["-map", "0:a?", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
+      },
+      {
+        "label": "MKV",
+        "extension": "mkv",
+        "args": ["-map", "0:a?", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k"]
+      },
+      {
+        "label": "WebM",
+        "extension": "webm",
+        "args": ["-map", "0:a?", "-c:v", "libvpx-vp9", "-crf", "32", "-b:v", "0", "-row-mt", "1", "-cpu-used", "4", "-pix_fmt", "yuv420p", "-c:a", "libopus", "-b:a", "128k", "-af", "aformat=channel_layouts=7.1|5.1|stereo|mono"]
+      },
+      {
+        "label": "AVI",
+        "extension": "avi",
+        "args": ["-map", "0:a?", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "mpeg4", "-vtag", "xvid", "-q:v", "3", "-pix_fmt", "yuv420p", "-c:a", "libmp3lame", "-q:a", "2"]
+      },
+      {
+        "label": "GIF",
+        "extension": "gif",
+        "args": ["-vf", "fps=12,scale='min(640,iw)':-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse", "-loop", "0"]
+      }
+    ]
+  }
+}
