@@ -1,7 +1,8 @@
-import { Check, Copy, Download, FileText, FolderPlus, Keyboard, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
+import { Download, FileText, FolderPlus, Keyboard, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
 import type { AppSettings, FileManagerMenuStatus, ManagedToolInfo, ModifierKey } from '../../types/actions';
+import { CopyButton } from '../CopyButton';
 import ToolConsentDialog from '../ToolConsentDialog';
 import { Field } from './Fields';
 
@@ -17,7 +18,6 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
   const [isRecording, setIsRecording] = useState(false);
   const [shortcutStatus, setShortcutStatus] = useState<'idle' | 'valid' | 'conflict' | 'checking'>('idle');
   const [shortcutMessage, setShortcutMessage] = useState('');
-  const [copiedHint, setCopiedHint] = useState(false);
   const [launchAtStartup, setLaunchAtStartup] = useState(Boolean(settings.launchAtStartup));
   const [launchSilently, setLaunchSilently] = useState(Boolean(settings.launchSilently));
 
@@ -31,7 +31,6 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
   const [fileMenuStatus, setFileMenuStatus] = useState<FileManagerMenuStatus | null>(null);
   const [activeConsentTool, setActiveConsentTool] = useState<string | null>(null);
   const [confirmUninstall, setConfirmUninstall] = useState<string | null>(null);
-  const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
   async function loadManagedTools() {
     try {
@@ -74,16 +73,6 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
       setError(errorText(err));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copyToolCmd(toolId: string, cmd: string) {
-    try {
-      await navigator.clipboard.writeText(cmd);
-      setCopiedCmd(toolId);
-      setTimeout(() => setCopiedCmd(null), 2000);
-    } catch {
-      // ignore
     }
   }
 
@@ -144,16 +133,6 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
     setGlobalShortcut(combination);
     setIsRecording(false);
     void checkShortcut(combination);
-  }
-
-  async function copyCliHint() {
-    try {
-      await navigator.clipboard.writeText('bergamot --radial-clipboard');
-      setCopiedHint(true);
-      setTimeout(() => setCopiedHint(false), 2000);
-    } catch {
-      // ignore
-    }
   }
 
   async function openThirdPartyLicenses() {
@@ -305,15 +284,11 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
                   </div>
                   <div className="tip-cli">
                     <code>bergamot --radial-clipboard</code>
-                    <button
-                      type="button"
-                      className="button secondary sm icon-text"
-                      onClick={copyCliHint}
+                    <CopyButton
+                      text="bergamot --radial-clipboard"
+                      label="Copy CLI Command"
                       title="Copy command for KDE/Hyprland shortcut binding"
-                    >
-                      {copiedHint ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedHint ? 'Copied!' : 'Copy CLI Command'}
-                    </button>
+                    />
                   </div>
                 </div>
               </div>
@@ -551,15 +526,7 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
                           <div className="tool-cmd-hint">
                             <span>System command:</span>
                             <code>{tool.manualInstructions}</code>
-                            <button
-                              type="button"
-                              className="button secondary sm icon-text"
-                              onClick={() => void copyToolCmd(tool.id, tool.manualInstructions!)}
-                              title="Copy command"
-                            >
-                              {copiedCmd === tool.id ? <Check size={12} /> : <Copy size={12} />}
-                              {copiedCmd === tool.id ? 'Copied' : 'Copy'}
-                            </button>
+                            <CopyButton text={tool.manualInstructions} title="Copy command" />
                           </div>
                         )}
                       </div>

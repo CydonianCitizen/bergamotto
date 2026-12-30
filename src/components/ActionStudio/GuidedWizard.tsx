@@ -10,10 +10,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { ActionDescriptor, Cardinality } from '../../types/actions';
-import { Arguments, Extensions, Field, OutputFields, ScriptFields, PipelineSteps } from './Fields';
+import type { ActionDescriptor, ExecutorConfig } from '../../types/actions';
+import { Extensions, Field, OutputFields, PipelineSteps, ProcessFields, ScriptFields, SelectionMode, WebhookFields } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
-import { CommandPreview, VariablePills } from './CommandPills';
+import { CommandPreview } from './CommandPills';
 
 export const FILE_CATEGORIES = [
   { id: 'images', label: 'Images', icon: Image, extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'] },
@@ -225,15 +225,10 @@ export function GuidedWizard({
     });
   }
 
-  function insertVariable(token: string) {
-    if (action.executor.type !== 'process') return;
-    update({
-      ...action,
-      executor: {
-        ...action.executor,
-        args: [...(action.executor.args ?? []), token],
-      },
-    });
+  const { executor } = action;
+
+  function changeExecutor(executor: ExecutorConfig) {
+    update({ ...action, executor });
   }
 
   return (
@@ -377,24 +372,10 @@ export function GuidedWizard({
                 }
               />
 
-              <Field label="Selection mode">
-                <select
-                  value={action.matching.cardinality}
-                  onChange={e =>
-                    update({
-                      ...action,
-                      matching: {
-                        ...action.matching,
-                        cardinality: e.target.value as Cardinality,
-                      },
-                    })
-                  }
-                >
-                  <option value="single">Single File Only (requires 1 file)</option>
-                  <option value="each">Each File Separately (runs once per dropped file)</option>
-                  <option value="batch">All Files in Batch (passes all files at once)</option>
-                </select>
-              </Field>
+              <SelectionMode
+                value={action.matching.cardinality}
+                update={cardinality => update({ ...action, matching: { ...action.matching, cardinality } })}
+              />
             </div>
           </div>
         )}
@@ -406,92 +387,20 @@ export function GuidedWizard({
               <p>Build the command line and see the real-time execution preview below.</p>
             </div>
 
-            {action.executor.type === 'process' && (() => {
-              const proc = action.executor;
-              return (
-                <div className="wizard-form-box">
-                  <Field label="Command / Program Executable">
-                    <input
-                      type="text"
-                      className="mono"
-                      placeholder="e.g. ffmpeg, imagemagick, pandoc"
-                      value={proc.program}
-                      onChange={e =>
-                        update({
-                          ...action,
-                          executor: { ...proc, program: e.target.value },
-                        })
-                      }
-                    />
-                  </Field>
-
-                  <VariablePills onInsert={insertVariable} />
-                  <Arguments
-                    values={proc.args ?? []}
-                    update={args =>
-                      update({
-                        ...action,
-                        executor: { ...proc, args },
-                      })
-                    }
-                  />
-                </div>
-              );
-            })()}
-
-            {action.executor.type === 'script' && (
-              <div className="wizard-form-box">
-                <ScriptFields executor={action.executor} changeExecutor={executor => update({ ...action, executor })} />
-              </div>
-            )}
-
-            {action.executor.type === 'webhook' && (
-              <div className="wizard-form-box">
-                <div className="field-grid">
-                  <Field label="Method">
-                    <input
-                      type="text"
-                      className="mono"
-                      value={action.executor.method}
-                      onChange={e =>
-                        update({
-                          ...action,
-                          executor: { ...action.executor, method: e.target.value.toUpperCase() } as typeof action.executor,
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="Webhook URL" hint="Selected files will be sent to this URL when enabled.">
-                    <input
-                      type="url"
-                      placeholder="https://your-server.example/upload"
-                      value={action.executor.url}
-                      onChange={e =>
-                        update({
-                          ...action,
-                          executor: { ...action.executor, url: e.target.value } as typeof action.executor,
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-              </div>
-            )}
-
-            {action.executor.type === 'pipeline' && (() => {
-              const pipe = action.executor;
-              return (
-                <div className="wizard-form-box">
-                  <PipelineSteps
-                    steps={pipe.steps}
-                    actions={actions}
-                    currentId={action.id}
-                    update={steps => update({ ...action, executor: { ...pipe, steps } })}
-                    onEditStep={onEditStep}
-                  />
-                </div>
-              );
-            })()}
+            <div className="wizard-form-box">
+              {executor.type === 'process' && <ProcessFields executor={executor} changeExecutor={changeExecutor} />}
+              {executor.type === 'script' && <ScriptFields executor={executor} changeExecutor={changeExecutor} />}
+              {executor.type === 'webhook' && <WebhookFields executor={executor} changeExecutor={changeExecutor} />}
+              {executor.type === 'pipeline' && (
+                <PipelineSteps
+                  steps={executor.steps}
+                  actions={actions}
+                  currentId={action.id}
+                  update={steps => changeExecutor({ ...executor, steps })}
+                  onEditStep={onEditStep}
+                />
+              )}
+            </div>
 
             <div className="wizard-form-box">
               <OutputFields action={action} update={update} />

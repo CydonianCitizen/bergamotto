@@ -597,8 +597,6 @@ input[type="checkbox"] { accent-color: #bddb89; }
 .icon-grid-item:hover { background: #2f4337; color: #fff; }
 .icon-grid-item.selected { border-color: var(--accent); background: #2b4430; color: var(--accent); font-weight: 700; }
 .icon-grid-label { font-size: 10px; max-width: 65px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.icon-picker-custom { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2f4035; font-size: 11px; }
-.icon-picker-custom input { flex: 1; padding: 4px 8px; font-size: 12px; border-radius: 6px; }
 
 /* Color Picker */
 .color-picker-field { display: grid; gap: 10px; }

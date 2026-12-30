@@ -1,28 +1,17 @@
 import { listen } from '@tauri-apps/api/event';
-import { AlertCircle, Check, Copy, LoaderCircle, Minus, X } from 'lucide-react';
+import { AlertCircle, Check, LoaderCircle, Minus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { JobProgress, JobSnapshot } from '../types/actions';
+import { CopyButton } from './CopyButton';
 
 function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean }) {
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
   const [output, setOutput] = useState<string | null>(null);
   const [loadingOutput, setLoadingOutput] = useState(false);
   const Icon = { running: LoaderCircle, cancelling: LoaderCircle, succeeded: Check, failed: AlertCircle, cancelled: Minus }[job.status];
   const active = job.status === 'running' || job.status === 'cancelling';
   const detail = error || (job.hasOutput && !showOutput ? 'Output available in Action Studio Jobs' : job.message);
-
-  async function copyError() {
-    try {
-      await navigator.clipboard.writeText(job.message);
-      setError('');
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch (reason) {
-      setError(errorText(reason));
-    }
-  }
 
   async function toggleOutput() {
     if (output !== null) {
@@ -47,10 +36,7 @@ function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean })
         <div className="hud-title-row">
           <strong>{job.label}</strong>
           {job.status === 'failed' && detail && (
-            <button type="button" className="hud-copy-btn" aria-label="Copy error details" onClick={() => void copyError()}>
-              {copied ? <Check size={12} /> : <Copy size={12} />}
-              {copied ? 'Copied' : 'Copy'}
-            </button>
+            <CopyButton text={job.message} className="hud-copy-btn" ariaLabel="Copy error details" onError={setError} />
           )}
         </div>
         <p title={detail} aria-live={error ? 'polite' : undefined}>{detail}</p>

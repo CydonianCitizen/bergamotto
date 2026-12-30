@@ -1,9 +1,9 @@
-import { Arguments, Extensions, Field, OutputFields, ScriptFields, PipelineSteps, Section, StringMap } from './Fields';
+import { Extensions, Field, OutputFields, PipelineSteps, ProcessFields, ScriptFields, Section, SelectionMode, StringMap, WebhookFields } from './Fields';
 import { ColorPicker, IconPicker } from './Pickers';
-import { CommandPreview, VariablePills } from './CommandPills';
+import { CommandPreview } from './CommandPills';
 import { TestSandbox } from './TestSandbox';
 import { executors, platformLabels, platforms } from './manifest';
-import type { ActionDescriptor, Cardinality, ExecutorConfig, ToolStatus } from '../../types/actions';
+import type { ActionDescriptor, ExecutorConfig, ToolStatus } from '../../types/actions';
 import WebhookSecret from './WebhookSecret';
 
 const optional = (value: string) => value || undefined;
@@ -43,11 +43,6 @@ export default function VisualEditor({
 
   function changeExecutor(executor: ExecutorConfig) {
     patch({ executor });
-  }
-
-  function insertVariable(token: string) {
-    if (executor.type !== 'process') return;
-    changeExecutor({ ...executor, args: [...(executor.args ?? []), token] });
   }
 
   return (
@@ -101,18 +96,10 @@ export default function VisualEditor({
           values={action.matching.extensions}
           update={extensions => patch({ matching: { ...action.matching, extensions } })}
         />
-        <Field label="Selection mode">
-          <select
-            value={action.matching.cardinality}
-            onChange={event =>
-              patch({ matching: { ...action.matching, cardinality: event.target.value as Cardinality } })
-            }
-          >
-            <option value="single">One file</option>
-            <option value="each">Each file separately</option>
-            <option value="batch">All files in one run</option>
-          </select>
-        </Field>
+        <SelectionMode
+          value={action.matching.cardinality}
+          update={cardinality => patch({ matching: { ...action.matching, cardinality } })}
+        />
         <fieldset className="field">
           <legend>Platforms</legend>
           <div className="platforms">
@@ -172,16 +159,7 @@ export default function VisualEditor({
 
         {executor.type === 'process' && (
           <>
-            <Field label="Program">
-              <input
-                className="mono"
-                value={executor.program}
-                placeholder="e.g. ffmpeg, imagemagick, pandoc"
-                onChange={event => changeExecutor({ ...executor, program: event.target.value })}
-              />
-            </Field>
-            <VariablePills onInsert={insertVariable} />
-            <Arguments values={executor.args ?? []} update={args => changeExecutor({ ...executor, args })} />
+            <ProcessFields executor={executor} changeExecutor={changeExecutor} />
             <Field label="Working directory">
               <input
                 className="mono"
@@ -202,23 +180,7 @@ export default function VisualEditor({
 
         {executor.type === 'webhook' && (
           <>
-            <div className="field-grid webhook-url">
-              <Field label="Method">
-                <input
-                  className="mono"
-                  value={executor.method}
-                  onChange={event => changeExecutor({ ...executor, method: event.target.value.toUpperCase() })}
-                />
-              </Field>
-              <Field label="URL">
-                <input
-                  type="url"
-                  value={executor.url}
-                  placeholder="https://"
-                  onChange={event => changeExecutor({ ...executor, url: event.target.value })}
-                />
-              </Field>
-            </div>
+            <WebhookFields executor={executor} changeExecutor={changeExecutor} />
             <div className="field-grid">
               <Field label="File field name">
                 <input

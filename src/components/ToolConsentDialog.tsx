@@ -1,8 +1,9 @@
 import { Channel } from '@tauri-apps/api/core';
-import { AlertCircle, Check, Copy, Download, ExternalLink, ShieldAlert, X } from 'lucide-react';
+import { AlertCircle, Download, ExternalLink, ShieldAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { ManagedToolInfo, ToolDownloadProgress } from '../types/actions';
+import { CopyButton } from './CopyButton';
 
 interface ToolConsentDialogProps {
   toolId: string;
@@ -23,7 +24,6 @@ export default function ToolConsentDialog({
   const [cancelling, setCancelling] = useState(false);
   const [progress, setProgress] = useState<ToolDownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copiedManual, setCopiedManual] = useState(false);
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
@@ -88,18 +88,6 @@ export default function ToolConsentDialog({
       if (installation.current === request) {
         setError(errorText(err));
         setCancelling(false);
-      }
-    }
-  }
-
-  async function copyManualInstruction() {
-    if (toolInfo?.manualInstructions) {
-      try {
-        await navigator.clipboard.writeText(toolInfo.manualInstructions);
-        setCopiedManual(true);
-        setTimeout(() => setCopiedManual(false), 2000);
-      } catch {
-        // ignore
       }
     }
   }
@@ -216,14 +204,7 @@ export default function ToolConsentDialog({
                 </p>
                 <div className="cli-snippet">
                   <code>{toolInfo.manualInstructions}</code>
-                  <button
-                    type="button"
-                    className="button secondary sm icon-text"
-                    onClick={copyManualInstruction}
-                  >
-                    {copiedManual ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedManual ? 'Copied' : 'Copy'}
-                  </button>
+                  <CopyButton text={toolInfo.manualInstructions} />
                 </div>
               </div>
             )}
