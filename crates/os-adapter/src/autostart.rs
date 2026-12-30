@@ -20,17 +20,8 @@ pub fn set_enabled(enabled: bool, silent: bool) -> io::Result<()> {
     {
         set_windows_autostart(enabled, silent)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-    {
-        let _ = (enabled, silent);
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Startup launch is not supported on this platform",
-        ))
-    }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(crate) fn current_executable() -> io::Result<PathBuf> {
     #[cfg(target_os = "linux")]
     if let Some(appimage) = std::env::var_os("APPIMAGE").filter(|value| !value.is_empty()) {

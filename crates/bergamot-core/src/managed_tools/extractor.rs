@@ -778,14 +778,6 @@ fn create_symlink(target: &Path, link: &Path, target_is_dir: bool) -> io::Result
             std::os::windows::fs::symlink_file(target, link)
         }
     }
-    #[cfg(not(any(unix, windows)))]
-    {
-        let _ = (target, link, target_is_dir);
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "symbolic links are not supported on this platform",
-        ))
-    }
 }
 
 fn ensure_safe_output_path(

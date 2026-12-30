@@ -13,7 +13,7 @@ use bergamot_core::{
 };
 use serde::Serialize;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Position, State};
+use tauri::{AppHandle, Emitter, Manager, Position, State};
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -127,11 +127,11 @@ pub fn get_settings(settings: State<'_, Arc<SettingsStore>>) -> AppSettings {
 pub async fn save_settings(
     app: AppHandle,
     modifier_key: ModifierKey,
-    global_shortcut: Option<String>,
+    global_shortcut: String,
     custom_paths: Vec<String>,
     tool_overrides: HashMap<String, String>,
-    launch_at_startup: Option<bool>,
-    launch_silently: Option<bool>,
+    launch_at_startup: bool,
+    launch_silently: bool,
 ) -> Result<(), String> {
     let handle = app.clone();
     let (send, receive) = tokio::sync::oneshot::channel();
@@ -140,41 +140,31 @@ pub async fn save_settings(
             let store = handle.state::<Arc<SettingsStore>>();
             let previous = store.snapshot();
             let old = crate::parse_shortcut(&previous.global_shortcut).ok().flatten();
-            let requested = global_shortcut
-                .as_deref()
-                .map(crate::parse_shortcut)
-                .transpose()?;
+            let requested = crate::parse_shortcut(&global_shortcut)?;
             let shortcuts = handle.global_shortcut();
-            let staged = requested.flatten().filter(|key| !shortcuts.is_registered(*key));
+            let staged = requested.filter(|key| !shortcuts.is_registered(*key));
             if let Some(key) = staged {
                 crate::register_shortcut(&handle, key)?;
             }
-            let next_launch_at_startup = launch_at_startup.unwrap_or(previous.launch_at_startup);
-            let next_launch_silently = launch_silently.unwrap_or(previous.launch_silently);
             let result = crate::global_drag::update_settings(&handle, |settings| {
                 settings.modifier_key = modifier_key;
-                if let Some(shortcut) = global_shortcut {
-                    settings.global_shortcut = shortcut;
-                }
+                settings.global_shortcut = global_shortcut;
                 settings.custom_paths = custom_paths;
                 settings.tool_overrides = tool_overrides;
-                settings.launch_at_startup = next_launch_at_startup;
-                settings.launch_silently = next_launch_silently;
+                settings.launch_at_startup = launch_at_startup;
+                settings.launch_silently = launch_silently;
             })
             .and_then(|()| {
-                if launch_at_startup.is_some() || launch_silently.is_some() {
-                    if let Err(error) = os_adapter::autostart::set_enabled(
-                        next_launch_at_startup,
-                        next_launch_silently,
-                    ) {
-                        crate::global_drag::update_settings(&handle, |settings| {
-                            *settings = previous;
-                        })
-                        .map_err(|rollback| format!(
-                            "Could not update startup configuration: {error}. Could not restore settings: {rollback}"
-                        ))?;
-                        return Err(format!("Could not update startup configuration: {error}"));
-                    }
+                if let Err(error) =
+                    os_adapter::autostart::set_enabled(launch_at_startup, launch_silently)
+                {
+                    crate::global_drag::update_settings(&handle, |settings| {
+                        *settings = previous;
+                    })
+                    .map_err(|rollback| format!(
+                        "Could not update startup configuration: {error}. Could not restore settings: {rollback}"
+                    ))?;
+                    return Err(format!("Could not update startup configuration: {error}"));
                 }
                 Ok(())
             });
@@ -836,17 +826,8 @@ pub fn present_wheel(
     app: AppHandle,
     state: State<'_, Actions>,
     files: Vec<String>,
-    x: Option<f64>,
-    y: Option<f64>,
 ) -> Result<(), String> {
-    let position = match (x, y) {
-        (Some(x), Some(y)) if x.is_finite() && y.is_finite() => {
-            Some(PhysicalPosition::new(x, y).into())
-        }
-        (None, None) => None,
-        _ => return Err("Provide both wheel coordinates in physical screen pixels".into()),
-    };
-    present_files(&app, &state, files, position, windows::WheelMode::Select)
+    present_files(&app, &state, files, None, windows::WheelMode::Select)
 }
 
 pub fn present_files(
