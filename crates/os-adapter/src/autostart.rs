@@ -54,8 +54,11 @@ pub(crate) fn escape_desktop_exec_arg(arg: &str) -> io::Result<String> {
     escaped.push('"');
     for ch in arg.chars() {
         match ch {
-            '\\' | '"' | '`' | '$' => {
-                escaped.push('\\');
+            // The Exec quoting adds one backslash. Desktop entry strings use the backslash
+            // as an escape character too, so each backslash is written twice.
+            '\\' => escaped.push_str(r"\\\\"),
+            '"' | '`' | '$' => {
+                escaped.push_str(r"\\");
                 escaped.push(ch);
             }
             '%' => escaped.push_str("%%"),
@@ -310,11 +313,16 @@ mod tests {
     fn desktop_entry_escapes_spaces_and_toggles_silent_flag() {
         let exe = Path::new("/opt/My Apps/bergamot$100%");
         let normal = desktop_entry(exe, false).unwrap();
-        assert!(normal.contains("Exec=\"/opt/My Apps/bergamot\\$100%%\"\n"));
+        assert!(normal.contains("Exec=\"/opt/My Apps/bergamot\\\\$100%%\"\n"));
         assert!(!normal.contains("--silent"));
 
         let silent = desktop_entry(exe, true).unwrap();
-        assert!(silent.contains("Exec=\"/opt/My Apps/bergamot\\$100%%\" --silent\n"));
+        assert!(silent.contains("Exec=\"/opt/My Apps/bergamot\\\\$100%%\" --silent\n"));
+
+        assert_eq!(
+            escape_desktop_exec_arg(r#"a\b"c`d"#).unwrap(),
+            r#""a\\\\b\\"c\\`d""#
+        );
     }
 
     #[test]
