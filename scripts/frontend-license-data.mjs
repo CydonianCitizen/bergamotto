@@ -43,14 +43,34 @@ const DIALOG_FALLBACK = {
   ],
 };
 
-const VERIFIED_DM_SANS_BINARY_NAMES = new Map([
-  ['9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543', {
-    family: 'DM Sans 9pt',
-    fontVersion: 262406,
+const VERIFIED_INTER_BINARY_NAMES = new Map([
+  ['3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe', {
+    family: 'Inter',
+    fontVersion: 262210,
   }],
-  ['a5d38fe99f930275684999b462c7123faa063d9e44e73b4b241723d884aa0f49', {
-    family: 'DM Sans 9pt',
-    fontVersion: 262406,
+  ['1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c', {
+    family: 'Inter',
+    fontVersion: 262210,
+  }],
+  ['9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798', {
+    family: 'Inter',
+    fontVersion: 262210,
+  }],
+  ['3200c2fa36ae1ea9bf3090889e9c3fb97cab4422df551400eb46c2dca3c93ae3', {
+    family: 'Inter',
+    fontVersion: 262210,
+  }],
+  ['b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be', {
+    family: 'Inter',
+    fontVersion: 262210,
+  }],
+  ['8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110', {
+    family: 'Inter',
+    fontVersion: 262210,
+  }],
+  ['7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90', {
+    family: 'Inter',
+    fontVersion: 262210,
   }],
 ]);
 
@@ -524,7 +544,7 @@ async function fontRecords(root, outputFiles, packageRecord, cssText) {
   const emittedFonts = outputFiles.filter(file => file.fileName.toLowerCase().endsWith('.woff2'));
   if (emittedFonts.length === 0) return [];
 
-  const fontPackageDirectory = path.join(root, 'node_modules', '@fontsource-variable', 'dm-sans');
+  const fontPackageDirectory = path.join(root, 'node_modules', '@fontsource-variable', 'inter');
   const metadata = JSON.parse(await readFile(path.join(fontPackageDirectory, 'metadata.json'), 'utf8'));
   const sourceFiles = [];
   const pending = [path.join(fontPackageDirectory, 'files')];
@@ -546,7 +566,7 @@ async function fontRecords(root, outputFiles, packageRecord, cssText) {
   }
 
   const licenseSource = packageRecord.licenseFiles.find(file => /license/i.test(path.basename(file.path)));
-  if (!licenseSource) throw new Error('DM Sans license file missing from package audit record');
+  if (!licenseSource) throw new Error('Inter license file missing from package audit record');
   const cssFamily = extractCssFamily(cssText);
   const reservedFontNames = reservedNamesFromMetadata(metadata, packageRecord.licenseText);
   const records = [];
@@ -557,9 +577,9 @@ async function fontRecords(root, outputFiles, packageRecord, cssText) {
       throw new Error(`Emitted font ${emitted.fileName} matches ${matches.length} source WOFF2 files by SHA-256; expected exactly one`);
     }
     const source = matches[0];
-    const binaryNameInspection = VERIFIED_DM_SANS_BINARY_NAMES.get(source.sha256);
+    const binaryNameInspection = VERIFIED_INTER_BINARY_NAMES.get(source.sha256);
     if (!binaryNameInspection) {
-      throw new Error(`DM Sans source font ${source.name} has no checked binary name metadata for SHA-256 ${source.sha256}`);
+      throw new Error(`Inter source font ${source.name} has no checked binary name metadata for SHA-256 ${source.sha256}`);
     }
     records.push({
       package: packageRecord.name,
@@ -574,7 +594,7 @@ async function fontRecords(root, outputFiles, packageRecord, cssText) {
       licenseChoice: packageRecord.licenseChoice,
       licenseText: packageRecord.licenseText,
       licenseSha256: licenseSource.sha256,
-      licenseSourcePath: `node_modules/@fontsource-variable/dm-sans/${licenseSource.path}`,
+      licenseSourcePath: `node_modules/@fontsource-variable/inter/${licenseSource.path}`,
       attribution: metadata.license?.attribution ?? null,
       metadata: {
         family: metadata.family,
@@ -583,7 +603,7 @@ async function fontRecords(root, outputFiles, packageRecord, cssText) {
         source: metadata.source,
         cssFamily,
         binaryNameInspection: {
-          tool: 'fontconfig 2.18.3 fc-query',
+          tool: 'fontconfig 2.18.4 fc-query',
           inspectedSha256: source.sha256,
           ...binaryNameInspection,
         },
@@ -716,12 +736,12 @@ export async function collectFrontendLicenses({ root = process.cwd() } = {}) {
     })
     .sort((left, right) => `${left.name}@${left.version}`.localeCompare(`${right.name}@${right.version}`));
 
-  const fontPackageEntry = lockProduction.find(record => record.name === '@fontsource-variable/dm-sans');
+  const fontPackageEntry = lockProduction.find(record => record.name === '@fontsource-variable/inter');
   const fontPackage = fontPackageEntry
     ? allAuditedByKey.get(`${fontPackageEntry.name}@${fontPackageEntry.version}`)
     : null;
   if (!fontPackage && generated.files.some(file => file.fileName.toLowerCase().endsWith('.woff2'))) {
-    throw new Error('Emitted fonts have no matching @fontsource-variable/dm-sans production package record');
+    throw new Error('Emitted fonts have no matching @fontsource-variable/inter production package record');
   }
   const allCssText = cssFiles.map(file => file.bytes.toString('utf8')).join('\n');
   const fonts = fontPackage ? await fontRecords(root, generated.files, fontPackage, allCssText) : [];
@@ -811,7 +831,7 @@ export function renderFrontendLicenseAudit(data) {
     '',
     `Runtime helpers observed in emitted module IDs: ${data.bundle.runtimeHelpers.length === 0 ? 'none' : data.bundle.runtimeHelpers.map(item => `${markdownCode(item.type)} (${markdownCode(item.id)})`).join(', ')}.`,
     '',
-    '## DM Sans font assets',
+    '## Inter font assets',
     '',
     data.fonts.length === 0
       ? 'No WOFF2 font assets were emitted.'

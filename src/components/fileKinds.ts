@@ -1,0 +1,24 @@
+const kinds = [
+  { one: 'image', many: 'images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'bmp', 'tiff', 'heic', 'avif'] },
+  { one: 'video', many: 'videos', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'] },
+  { one: 'audio file', many: 'audio files', extensions: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'opus'] },
+  { one: 'archive', many: 'archives', extensions: ['zip', 'tar', 'gz', '7z', 'bz2', 'xz', 'rar'] },
+];
+const anyFile = { one: 'file', many: 'files', extensions: [] };
+
+export function extensionOf(file: string) {
+  const name = file.split(/[/\\]/).at(-1) ?? '';
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+}
+
+/** Names a selection by what it holds, such as "3 images", or "3 files" when the kinds differ. */
+export function describeFiles(files: string[]) {
+  const extensions = files.map(extensionOf);
+  const kind = kinds.find(item => extensions.every(extension => item.extensions.includes(extension))) ?? anyFile;
+  return `${files.length} ${files.length === 1 ? kind.one : kind.many}`;
+}
+
+export function describeExtensions(extensions: string[]) {
+  return extensions.includes('*') ? 'Any file' : extensions.map(extension => extension.toUpperCase()).join(', ');
+}

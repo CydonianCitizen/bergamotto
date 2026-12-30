@@ -1,10 +1,13 @@
 export const center = 210;
 export const wheelPageSize = 8;
 const size = 420;
-const innerRadius = 68;
-const outerRadius = 165;
+export const innerRadius = 68;
+export const outerRadius = 165;
 const gap = 4;
 const rotation = -90;
+/** Corner rounding. Slices are drawn this much smaller, then stroked back to full size. */
+export const cornerRadius = 9;
+const spacing = 6;
 
 export function svgPoint(clientX: number, clientY: number, element: SVGSVGElement) {
   const bounds = element.getBoundingClientRect();
@@ -19,12 +22,26 @@ function point(radius: number, angle: number) {
   return [center + Math.cos(radians) * radius, center + Math.sin(radians) * radius];
 }
 
-export function wedge(index: number, count: number) {
-  const sweep = 360 / count;
-  const middle = rotation + index * sweep;
-  const start = middle - (sweep - gap) / 2;
-  const end = middle + (sweep - gap) / 2;
-  const largeArc = sweep - gap > 180 ? 1 : 0;
+/** The outline of a slice centered on the top of the wheel. Rotate it into place. */
+export function slicePath(count: number) {
+  const half = 180 / count;
+  const edge = (radius: number) =>
+    Math.max(0.1, half - Math.asin((spacing / 2 + cornerRadius) / radius) * 180 / Math.PI);
+  const inner = innerRadius + cornerRadius;
+  const outer = outerRadius - cornerRadius;
+  const innerEdge = edge(inner);
+  const outerEdge = edge(outer);
+  return [
+    'M', ...point(inner, rotation - innerEdge), 'L', ...point(outer, rotation - outerEdge),
+    'A', outer, outer, 0, outerEdge > 90 ? 1 : 0, 1, ...point(outer, rotation + outerEdge),
+    'L', ...point(inner, rotation + innerEdge),
+    'A', inner, inner, 0, innerEdge > 90 ? 1 : 0, 0, ...point(inner, rotation - innerEdge), 'Z',
+  ].join(' ');
+}
+
+/** Where the icon and the label of a slice go, in wheel units. */
+export function sliceLabel(index: number, count: number) {
+  const middle = rotation + index * 360 / count;
   const [x, y] = point(118, middle);
   const labelY = y + 3;
   const labelHeight = 28;
@@ -48,15 +65,16 @@ export function wedge(index: number, count: number) {
   const offset = Math.max(-10, Math.min(10, (right - left) / 2));
   const halfWidth = Math.min(left + offset, right - offset);
   return {
-    path: [
-      'M', ...point(innerRadius, start), 'L', ...point(outerRadius, start),
-      'A', outerRadius, outerRadius, 0, largeArc, 1, ...point(outerRadius, end),
-      'L', ...point(innerRadius, end),
-      'A', innerRadius, innerRadius, 0, largeArc, 0, ...point(innerRadius, start), 'Z',
-    ].join(' '),
     icon: [x + offset, y],
     labelBox: { x: x + offset - halfWidth, y: labelY, width: 2 * halfWidth, height: labelHeight },
   };
+}
+
+/** The slice whose sector contains a point, at any distance from the center. */
+export function sectorAt(x: number, y: number, count: number) {
+  const sweep = 360 / count;
+  const angle = Math.atan2(y - center, x - center) * 180 / Math.PI - rotation;
+  return Math.floor(((angle + sweep / 2 + 720) % 360) / sweep);
 }
 
 export function hitWedge(x: number, y: number, count: number): number | null {

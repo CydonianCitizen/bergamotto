@@ -1,0 +1,122 @@
+import type { ActionDescriptor } from '../../types/actions';
+
+export const recipes: {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  /** Opens the advanced settings, because the action does nothing useful until they are edited. */
+  advanced?: boolean;
+  create: () => Partial<ActionDescriptor>;
+}[] = [
+  {
+    id: 'image-convert',
+    title: 'Convert an image',
+    description: 'Change the format of pictures',
+    icon: 'image',
+    create: () => ({
+      label: 'Convert to WebP',
+      icon: 'image',
+      matching: { extensions: ['png', 'jpg', 'jpeg', 'gif', 'tiff'], cardinality: 'each' },
+      executor: { type: 'process', program: 'magick', args: ['${input}', '${output}'], timeoutSeconds: 300 },
+      output: { mode: 'file', extension: 'webp', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'video-convert',
+    title: 'Convert a video',
+    description: 'Turn other formats into MP4',
+    icon: 'video',
+    create: () => ({
+      label: 'Convert to MP4',
+      icon: 'video',
+      matching: { extensions: ['mov', 'mkv', 'avi', 'webm'], cardinality: 'each' },
+      executor: {
+        type: 'process',
+        program: 'ffmpeg',
+        args: ['-i', '${input}', '-c:v', 'libx264', '-crf', '23', '${output}'],
+        timeoutSeconds: 600,
+      },
+      output: { mode: 'file', extension: 'mp4', suffix: '-converted', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'video-compress',
+    title: 'Compress a video',
+    description: 'Make it smaller, keep it as MP4',
+    icon: 'video',
+    create: () => ({
+      label: 'Compress video',
+      icon: 'video',
+      matching: { extensions: ['mp4', 'mov', 'mkv'], cardinality: 'each' },
+      executor: {
+        type: 'process',
+        program: 'ffmpeg',
+        args: ['-i', '${input}', '-vcodec', 'libx264', '-crf', '28', '${output}'],
+        timeoutSeconds: 600,
+      },
+      output: { mode: 'file', extension: 'mp4', suffix: '-compressed', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'webhook',
+    title: 'Send to a web address',
+    description: 'Upload the files to a webhook',
+    icon: 'cloud-upload',
+    // Off until someone has checked the address, because running it sends files away.
+    create: () => ({
+      label: 'Send files',
+      enabled: false,
+      icon: 'cloud-upload',
+      matching: { extensions: ['*'], cardinality: 'batch' },
+      executor: { type: 'webhook', method: 'POST', url: '', fileFieldName: 'file', timeoutSeconds: 60 },
+      output: { mode: 'none', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'script',
+    title: 'Run a script',
+    description: 'Your own Python or shell script',
+    icon: 'code',
+    advanced: true,
+    create: () => ({
+      label: 'Run script',
+      icon: 'code',
+      matching: { extensions: ['*'], cardinality: 'batch' },
+      executor: {
+        type: 'script',
+        interpreter: 'python3',
+        scriptBody: 'import sys\n\nfor path in sys.argv[1:]:\n    print(f"Working on: {path}")\n',
+        timeoutSeconds: 120,
+      },
+      output: { mode: 'stdout', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'command',
+    title: 'Run a command',
+    description: 'Any program on this computer',
+    icon: 'terminal',
+    advanced: true,
+    create: () => ({
+      label: 'Run command',
+      icon: 'terminal',
+      matching: { extensions: ['*'], cardinality: 'single' },
+      executor: { type: 'process', program: 'echo', args: ['Selected file is:', '${input}'], timeoutSeconds: 30 },
+      output: { mode: 'stdout', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'pipeline',
+    title: 'Chain actions',
+    description: 'Run several actions, one after the other',
+    icon: 'merge',
+    create: () => ({
+      label: 'Chain',
+      icon: 'merge',
+      matching: { extensions: ['*'], cardinality: 'each' },
+      executor: { type: 'pipeline', steps: [], timeoutSeconds: 300 },
+      output: { mode: 'none', overwriteOriginal: false },
+    }),
+  },
+];

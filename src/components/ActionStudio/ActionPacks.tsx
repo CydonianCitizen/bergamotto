@@ -55,41 +55,41 @@ export default function ActionPacks({ selected, hasEnabled, onImport, close }: {
     });
   }
 
-  return <dialog ref={dialog} className="studio-dialog" aria-labelledby="packs-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+  return <dialog ref={dialog} className="sheet" aria-labelledby="packs-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <div className="packs-content">
-      <h2 id="packs-title">Action Packs</h2>
+      <h2 id="packs-title">Import or export</h2>
       <fieldset disabled={busy || !!incoming}>
         <legend>Export</legend>
         <Field label="Actions to export">
           <select value={scope} onChange={event => setScope(event.target.value)}>
             {selected && <option value="selected">{selected.label}</option>}
-            <option value="enabled">All enabled actions</option>
+            <option value="enabled">All actions on the wheel</option>
           </select>
         </Field>
-        <div className="footer-buttons">
-          <button type="button" className="button secondary" disabled={!canExport} onClick={() => exportPack(true)}>Copy JSON</button>
-          <button type="button" className="button secondary" disabled={!canExport} onClick={() => exportPack(false)}>Save JSON file</button>
+        <div className="button-row">
+          <button type="button" className="button" disabled={!canExport} onClick={() => exportPack(true)}>Copy</button>
+          <button type="button" className="button" disabled={!canExport} onClick={() => exportPack(false)}>Save to a file</button>
         </div>
       </fieldset>
       <fieldset disabled={busy}>
         <legend>Import</legend>
         {incoming ? <>
-          <p>{incoming.preview.count} {incoming.preview.count === 1 ? 'action' : 'actions'} ready to import. Review their commands and URLs in Studio before running them.</p>
-          {incoming.preview.collisions.length > 0 && <p className="pack-collisions">Existing IDs that match<br />{incoming.preview.collisions.join(', ')}</p>}
-          <div className="footer-buttons">
-            <button type="button" className="button secondary" onClick={() => { setIncoming(null); setNotice(null); }}>Cancel import</button>
+          <p>{incoming.preview.count} {incoming.preview.count === 1 ? 'action' : 'actions'} ready to import. Check their commands and web addresses before you run them.</p>
+          {incoming.preview.collisions.length > 0 && <p className="pack-collisions">You already have<br />{incoming.preview.collisions.join(', ')}</p>}
+          <div className="button-row">
+            <button type="button" className="button" onClick={() => { setIncoming(null); setNotice(null); }}>Cancel import</button>
             {incoming.preview.collisions.length > 0 ? <>
-              <button type="button" className="button secondary" onClick={() => importPack('overwrite')}>Overwrite matching IDs</button>
-              <button type="button" className="button accent" onClick={() => importPack('duplicate')}>Keep both</button>
-            </> : <button type="button" className="button accent" onClick={() => importPack('reject')}>Import actions</button>}
+              <button type="button" className="button" onClick={() => importPack('overwrite')}>Replace mine</button>
+              <button type="button" className="button primary" onClick={() => importPack('duplicate')}>Keep both</button>
+            </> : <button type="button" className="button primary" onClick={() => importPack('reject')}>Import actions</button>}
           </div>
-        </> : <div className="footer-buttons">
-          <button type="button" className="button secondary" onClick={() => read(true)}>Paste JSON</button>
-          <button type="button" className="button secondary" onClick={() => read(false)}>Open JSON file</button>
+        </> : <div className="button-row">
+          <button type="button" className="button" onClick={() => read(true)}>Paste</button>
+          <button type="button" className="button" onClick={() => read(false)}>Open a file</button>
         </div>}
       </fieldset>
-      {notice && <p className={`save-status ${notice.error ? 'invalid' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
-      <div className="footer-buttons"><button type="button" className="button secondary" onClick={close} disabled={busy}>Done</button></div>
+      {notice && <p className={notice.error ? 'error-text' : ''} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
+      <div className="sheet-actions"><button type="button" className="button primary" onClick={close} disabled={busy}>Done</button></div>
     </div>
   </dialog>;
 }

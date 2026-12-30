@@ -41,8 +41,8 @@ test('pipeline outputs show step requirements without ignored destination contro
   } };
   const fields = render(OutputFields, props);
   assert.match(fields, /At least one step must produce a file/);
-  assert.doesNotMatch(fields, /Filename suffix|Overwrite/);
-  assert.doesNotMatch(render(CommandPreview, props), /Target output/);
+  assert.doesNotMatch(fields, /Name ending|Replace the original/);
+  assert.doesNotMatch(render(CommandPreview, props), /Saves/);
 });
 
 test('script file fields and validation stay specific to the script executor', () => {

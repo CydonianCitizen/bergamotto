@@ -1,23 +1,16 @@
-import { fileDestination } from './output';
 import { ArrowDown, ArrowUp, Edit3, Plus, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ActionDescriptor, Cardinality, ExecutorConfig, OutputMode } from '../../types/actions';
 import { VariablePills } from './CommandPills';
+import { Row, Select, Switch } from './Controls';
+import { fileDestination } from './output';
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 }
 
-export function Section({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
-  return <section className="editor-section">
-    <div className="section-title"><h3>{title}</h3><p>{detail}</p></div>
-    <div className="section-fields">{children}</div>
-  </section>;
-}
-
 export function Extensions({ values, update }: { values: string[]; update: (next: string[]) => void }) {
-  const id = useId();
   const [text, setText] = useState('');
   function add() {
     const additions = text.split(/[\s,]+/).map(value => value.replace(/^\./, '').toLowerCase()).filter(Boolean);
@@ -26,22 +19,22 @@ export function Extensions({ values, update }: { values: string[]; update: (next
     else update([...new Set([...values.filter(value => value !== '*'), ...additions])]);
     setText('');
   }
-  return <div className="field">
-    <label htmlFor={id}>File extensions</label>
-    <div className="chip-input">
-      {values.map(value => <button type="button" className="chip" key={value} aria-label={`Remove ${value === '*' ? 'any extension' : value}`}
-        onClick={() => update(values.filter(extension => extension !== value))}>
-        {value === '*' ? 'Any extension' : value}<X size={12} />
-      </button>)}
-      <input id={id} value={text} spellCheck={false} placeholder="Add extension" onChange={event => setText(event.target.value)}
-        onBlur={add} onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ',') {
-            event.preventDefault();
-            add();
-          }
-        }} />
-    </div>
-    <small>Press Enter to add an extension. Use * for any file type.</small>
+  const any = values.includes('*');
+  return <div className="tokens">
+    {any ? <span className="token any">Any file</span> : values.map(value => <span className="token" key={value}>
+      {value.toUpperCase()}
+      <button type="button" aria-label={`Remove ${value}`} onClick={() => {
+        const rest = values.filter(extension => extension !== value);
+        update(rest.length ? rest : ['*']);
+      }}><X size={13} /></button>
+    </span>)}
+    <input aria-label="Add a file type" value={text} spellCheck={false} placeholder={any ? 'Limit to a type' : 'Add type'}
+      onChange={event => setText(event.target.value)} onBlur={add} onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ',') {
+          event.preventDefault();
+          add();
+        }
+      }} />
   </div>;
 }
 
@@ -73,7 +66,7 @@ export function Arguments({ values, update }: { values: string[]; update: (next:
       <button className="icon-button" type="button" aria-label={`Remove argument ${index + 1}`}
         onClick={() => commit(rows.filter(item => item.uid !== row.uid))}><X size={16} /></button>
     </div>)}
-    <button type="button" className="button secondary" aria-describedby={id}
+    <button type="button" className="button" aria-describedby={id}
       onClick={() => commit([...rows, { uid: ++nextUid.current, value: '' }])}>
       <Plus size={15} /> Add argument
     </button>
@@ -158,7 +151,7 @@ export function StringMap({ label, value, onChange, onError }: {
       ))}
       <button
         type="button"
-        className="button secondary"
+        className="button"
         onClick={() => setRows([...rows, { uid: ++nextUid.current, key: '', val: '' }])}
       >
         <Plus size={15} /> Add entry
@@ -199,13 +192,13 @@ export function PipelineSteps({
 
   return (
     <fieldset className="field pipeline-steps">
-      <legend>Workflow steps</legend>
+      <legend>Steps</legend>
       {steps.map((stepId, index) => {
         const target = actions.find(a => a.id === stepId);
         const label = target?.label || stepId;
         return (
           <div className="pipeline-step-row" key={`${index}-${stepId}`}>
-            <span className="slice-index-badge">#{index + 1}</span>
+            <span className="pipeline-step-index">{index + 1}</span>
             <span className="pipeline-step-label" title={label}>{label}</span>
             {!target ? (
               <span className="step-badge missing" title="Action manifest not found">Missing</span>
@@ -241,11 +234,11 @@ export function PipelineSteps({
         <select aria-label="Choose action step" value={selectedStep || choices[0]?.id || ''} onChange={e => setSelectedStep(e.target.value)} disabled={!choices.length}>
           {choices.length ? choices.map(a => <option key={a.id} value={a.id}>{a.label || a.id} ({a.id})</option>) : <option value="">No other actions available</option>}
         </select>
-        <button type="button" className="button secondary" disabled={!choices.length} onClick={addStep}>
+        <button type="button" className="button" disabled={!choices.length} onClick={addStep}>
           <Plus size={15} /> Add step
         </button>
       </div>
-      <small>Each step runs in order; output files produced by a step feed directly into the next step.</small>
+      <small>Each step works on the files made by the one before it.</small>
     </fieldset>
   );
 }
@@ -256,13 +249,13 @@ type WebhookExecutor = Extract<ExecutorConfig, { type: 'webhook' }>;
 
 export function SelectionMode({ value, update }: { value: Cardinality; update: (next: Cardinality) => void }) {
   return (
-    <Field label="Selection mode">
-      <select value={value} onChange={event => update(event.target.value as Cardinality)}>
-        <option value="single">One file</option>
-        <option value="each">Each file separately</option>
-        <option value="batch">All files in one run</option>
-      </select>
-    </Field>
+    <Row label="Several files">
+      <Select value={value} onChange={update} options={[
+        ['each', 'One at a time'],
+        ['batch', 'All together'],
+        ['single', 'Not allowed'],
+      ]} />
+    </Row>
   );
 }
 
@@ -292,23 +285,14 @@ export function WebhookFields({ executor, changeExecutor }: {
   changeExecutor: (executor: WebhookExecutor) => void;
 }) {
   return (
-    <div className="field-grid webhook-url">
-      <Field label="Method">
-        <input
-          className="mono"
-          value={executor.method}
-          onChange={event => changeExecutor({ ...executor, method: event.target.value.toUpperCase() })}
-        />
-      </Field>
-      <Field label="URL" hint="Selected files will be sent to this URL when enabled.">
-        <input
-          type="url"
-          value={executor.url}
-          placeholder="https://your-server.example/upload"
-          onChange={event => changeExecutor({ ...executor, url: event.target.value })}
-        />
-      </Field>
-    </div>
+    <Field label="Web address" hint="Your files are sent here.">
+      <input
+        type="url"
+        value={executor.url}
+        placeholder="https://your-server.example/upload"
+        onChange={event => changeExecutor({ ...executor, url: event.target.value })}
+      />
+    </Field>
   );
 }
 
@@ -373,50 +357,46 @@ export function OutputFields({ action, update }: {
   const { output } = action;
   const pipeline = action.executor.type === 'pipeline';
   const destination = fileDestination(action);
+  const modes: [OutputMode, string][] = [
+    ['none', pipeline ? 'What the steps make' : 'Nothing'],
+    ['file', pipeline ? 'A file from the steps' : 'A new file'],
+    ['clipboard', 'Text to the clipboard'],
+    ['stdout', 'Text to Recent jobs'],
+  ];
   return <>
-    <Field label="Output mode">
-      <select
-        value={output.mode}
-        onChange={event => update({ ...action, output: { ...output, mode: event.target.value as OutputMode, overwriteOriginal: false } })}
-      >
-        <option value="none">{pipeline ? 'Use step outputs' : 'None'}</option>
-        <option value="file">{pipeline ? 'Require file output from steps' : 'File'}</option>
-        <option value="clipboard">Clipboard</option>
-        <option value="stdout">Standard output</option>
-      </select>
-    </Field>
+    <Row label="Save">
+      <Select value={output.mode} options={modes}
+        onChange={mode => update({ ...action, output: { ...output, mode, overwriteOriginal: false } })} />
+    </Row>
     {pipeline && output.mode === 'file' && (
-      <small>Steps control filenames and overwriting. At least one step must produce a file.</small>
+      <p className="card-note">The steps choose the file names. At least one step must produce a file.</p>
     )}
     {destination && (
       <>
-        <div className="field-grid">
-          <Field label={output.overwriteOriginal ? 'Temporary file extension' : 'Output extension'}>
+        <Row label="Format">
+          <input
+            className="row-input"
+            value={output.extension ?? ''}
+            placeholder="Same as the original"
+            onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
+          />
+        </Row>
+        {!destination.overwrite && (
+          <Row label="Name ending">
             <input
-              value={output.extension ?? ''}
-              placeholder="Same as input"
-              onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
-            />
-          </Field>
-          <Field label="Filename suffix">
-            <input
-              disabled={output.overwriteOriginal}
-              value={destination.overwrite ? '' : output.suffix ?? ''}
-              placeholder={destination.overwrite ? 'Original name retained' : 'e.g. -out'}
+              className="row-input"
+              value={output.suffix ?? ''}
+              placeholder="None"
               onChange={event => update({ ...action, output: { ...output, suffix: event.target.value || undefined } })}
             />
-          </Field>
-        </div>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={output.overwriteOriginal ?? false}
-            onChange={event => update({ ...action, output: { ...output, overwriteOriginal: event.target.checked } })}
-          />{' '}
-          Overwrite {destination.original}
-        </label>
-        {output.overwriteOriginal && (
-          <p className="schema-status invalid" role="alert">
+          </Row>
+        )}
+        <Row label="Replace the original">
+          <Switch checked={destination.overwrite}
+            onChange={overwriteOriginal => update({ ...action, output: { ...output, overwriteOriginal } })} />
+        </Row>
+        {destination.overwrite && (
+          <p className="card-note warning" role="alert">
             This replaces {destination.original} and keeps its name and extension.
           </p>
         )}

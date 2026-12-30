@@ -1,6 +1,5 @@
-import { fileDestination } from './output';
-import { Terminal } from 'lucide-react';
 import type { ActionDescriptor } from '../../types/actions';
+import { fileDestination } from './output';
 
 export const VARIABLE_PILLS = [
   { token: '${input}', label: 'Input File', desc: 'Path to single input file' },
@@ -19,7 +18,7 @@ export function VariablePills({
 }) {
   return (
     <div className="variable-pills-bar">
-      <span className="pills-title">Insert Variable:</span>
+      <span className="pills-title">Insert</span>
       <div className="pills-container">
         {VARIABLE_PILLS.map(pill => (
           <button
@@ -29,9 +28,7 @@ export function VariablePills({
             title={`${pill.token} — ${pill.desc}`}
             onClick={() => onInsert(pill.token)}
           >
-            <span className="pill-plus">+</span>
-            <span className="pill-label">{pill.label}</span>
-            <code className="pill-code">{pill.token}</code>
+            {pill.label}
           </button>
         ))}
       </div>
@@ -95,16 +92,16 @@ export function CommandPreview({ action }: { action: ActionDescriptor }) {
     <div className="command-preview-card">
       <div className="preview-header">
         <span className="preview-label">
-          <Terminal size={14} /> Live Command Preview
+          What runs
         </span>
         <span className="preview-sample">
-          Sample: <code>{fileName}</code>
+          with <code>{fileName}</code>
         </span>
       </div>
       <pre className="preview-code mono">{previewText || '(Incomplete configuration)'}</pre>
       {destination && (
         <div className="preview-output-target">
-          <span>{destination.overwrite ? `Replaces ${destination.original}` : 'Target output'}</span> <code>{outputPath}</code>
+          <span>{destination.overwrite ? `Replaces ${destination.original}` : 'Saves'}</span> <code>{outputPath}</code>
         </div>
       )}
     </div>

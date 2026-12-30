@@ -1,18 +1,25 @@
-import { Download, FileText, FolderPlus, Keyboard, Power, RefreshCw, Trash2, Wrench } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
-import type { AppSettings, FileManagerMenuStatus, ManagedToolInfo, ModifierKey } from '../../types/actions';
+import { APP_VERSION, type AppSettings, type FileManagerMenuStatus, type ManagedToolInfo, type ModifierKey } from '../../types/actions';
 import { CopyButton } from '../CopyButton';
 import ToolConsentDialog from '../ToolConsentDialog';
+import { Group, Row, Select, Switch } from './Controls';
 import { Field } from './Fields';
 
-type SettingsTab = 'triggers' | 'paths' | 'tools';
+const tabs = [['general', 'General'], ['tools', 'Tools'], ['paths', 'Paths']] as const;
+const modifierKeys: ModifierKey[] = ['Shift', 'Ctrl', 'Alt', 'Alt+Shift', 'Ctrl+Shift', 'Ctrl+Alt'];
+const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
-export default function SettingsPanel({ settings, close }: { settings: AppSettings; close: () => void }) {
+export default function SettingsPanel({ settings, dragSupported, close }: {
+  settings: AppSettings;
+  dragSupported: boolean;
+  close: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const recorderRef = useRef<HTMLDivElement>(null);
   const nextRowId = useRef(0);
-  const [activeTab, setActiveTab] = useState<SettingsTab>('triggers');
+  const [activeTab, setActiveTab] = useState<typeof tabs[number][0]>('general');
   const [modifierKey, setModifierKey] = useState<ModifierKey>(settings.modifierKey);
   const [globalShortcut, setGlobalShortcut] = useState(settings.globalShortcut || 'Alt+Shift+Space');
   const [isRecording, setIsRecording] = useState(false);
@@ -83,11 +90,11 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
       return;
     }
     setShortcutStatus('checking');
-    setShortcutMessage('Checking with operating system for conflicts...');
+    setShortcutMessage('Checking whether the shortcut is free');
     try {
       await ipc.testGlobalShortcut(candidate);
       setShortcutStatus('valid');
-      setShortcutMessage('Shortcut available. Save settings to activate it.');
+      setShortcutMessage('The shortcut is free. Save to use it.');
     } catch (reason) {
       setShortcutStatus('conflict');
       setShortcutMessage(errorText(reason));
@@ -135,10 +142,10 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
     void checkShortcut(combination);
   }
 
-  async function openThirdPartyLicenses() {
+  async function run(operation: () => Promise<void>) {
     setError('');
     try {
-      await ipc.openThirdPartyLicenses();
+      await operation();
     } catch (reason) {
       setError(errorText(reason));
     }
@@ -171,7 +178,7 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
   return (
     <dialog
       ref={dialog}
-      className="studio-dialog"
+      className="sheet settings-sheet"
       aria-labelledby="settings-title"
       onCancel={event => {
         event.preventDefault();
@@ -184,377 +191,219 @@ export default function SettingsPanel({ settings, close }: { settings: AppSettin
           void save();
         }}
       >
-        <h2 id="settings-title">Settings &amp; Hotkeys</h2>
-        <div className="settings-tabs" role="tablist" aria-label="Settings categories">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'triggers'}
-            className={activeTab === 'triggers' ? 'selected' : ''}
-            onClick={() => setActiveTab('triggers')}
-          >
-            Triggers &amp; Startup
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'paths'}
-            className={activeTab === 'paths' ? 'selected' : ''}
-            onClick={() => setActiveTab('paths')}
-          >
-            Paths &amp; Overrides
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'tools'}
-            className={activeTab === 'tools' ? 'selected' : ''}
-            onClick={() => setActiveTab('tools')}
-          >
-            Tools &amp; Licenses
-          </button>
+        <h2 id="settings-title">Settings</h2>
+        <div className="segments" role="tablist" aria-label="Settings">
+          {tabs.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)}>
+              {label}
+            </button>
+          ))}
         </div>
         <fieldset disabled={busy}>
-          {activeTab === 'triggers' && (
+          {activeTab === 'general' && (
             <>
-              <div className="settings-section">
-                <h3 className="settings-subtitle">
-                  <Keyboard size={18} /> Global Activation Shortcut (Wayland &amp; Desktop)
-                </h3>
-                <p className="field-hint">
-                  Press this keyboard combination from anywhere to open the radial wheel with the files you copied.
-                </p>
-
-                <div
-                  ref={recorderRef}
-                  className={`shortcut-recorder-box ${isRecording ? 'recording' : ''}`}
-                  tabIndex={isRecording ? -1 : undefined}
-                  onKeyDown={handleKeyDown}
-                >
-                  <div className="shortcut-keys-display">
-                    {isRecording ? (
-                      <span className="recording-prompt">
-                        <span className="recording-dot" /> Press combination on your keyboard (e.g. Alt + Shift + Space)...
+              <Group title="Open the wheel">
+                <div className="row" ref={recorderRef} tabIndex={isRecording ? -1 : undefined} onKeyDown={handleKeyDown}>
+                  <span>
+                    Keyboard shortcut
+                    <small>{isRecording ? 'Press the new keys, or Esc to cancel' : 'Uses the files you copied'}</small>
+                  </span>
+                  {isRecording ? (
+                    <button type="button" className="button small" onClick={() => setIsRecording(false)}>Cancel</button>
+                  ) : (
+                    <span className="shortcut">
+                      <span className="keys">
+                        {globalShortcut.split('+').map((key, index) => <kbd key={index}>{key}</kbd>)}
                       </span>
-                    ) : (
-                      globalShortcut.split('+').map((key, i) => (
-                        <span key={i} className="kbd-wrap">
-                          {i > 0 && <span className="kbd-plus">+</span>}
-                          <kbd className="key-badge">{key}</kbd>
-                        </span>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="recorder-actions">
-                    {isRecording ? (
                       <button
                         type="button"
-                        className="button secondary sm"
-                        onClick={() => setIsRecording(false)}
-                      >
-                        Cancel (Esc)
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="button accent sm"
+                        className="button small"
+                        aria-label="Change keyboard shortcut"
                         onClick={() => {
                           setIsRecording(true);
                           setShortcutStatus('idle');
                           setShortcutMessage('');
                         }}
                       >
-                        Change Shortcut
+                        Change
                       </button>
-                    )}
-                  </div>
-                </div>
-
-                {shortcutStatus !== 'idle' && (
-                  <div className={`shortcut-status-banner ${shortcutStatus}`}>
-                    {shortcutMessage}
-                  </div>
-                )}
-
-                <div className="wayland-tip-box">
-                  <div className="tip-header">
-                    <strong>Wayland Integration:</strong>
-                    <span>Copy any file in your file manager (<kbd>Ctrl+C</kbd>), then press your shortcut to open the wheel.</span>
-                  </div>
-                  <div className="tip-cli">
-                    <code>bergamot --radial-clipboard</code>
-                    <CopyButton
-                      text="bergamot --radial-clipboard"
-                      label="Copy CLI Command"
-                      title="Copy command for KDE/Hyprland shortcut binding"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <Field
-                label="X11 / Windows / macOS Drag Modifier"
-                hint="Modifier to hold while dragging files in OS file manager (X11, macOS, Windows)."
-              >
-                <select value={modifierKey} onChange={event => setModifierKey(event.target.value as ModifierKey)}>
-                  <option value="Shift">Shift</option>
-                  <option value="Ctrl">Ctrl</option>
-                  <option value="Alt">Alt</option>
-                  <option value="Alt+Shift">Alt + Shift</option>
-                  <option value="Ctrl+Shift">Ctrl + Shift</option>
-                  <option value="Ctrl+Alt">Ctrl + Alt</option>
-                </select>
-              </Field>
-
-              <div className="settings-section">
-                <h3 className="settings-subtitle">
-                  <Power size={18} /> Startup Behavior
-                </h3>
-                <div className="settings-option">
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={launchAtStartup}
-                      onChange={event => setLaunchAtStartup(event.target.checked)}
-                    />
-                    <span>Launch Bergamotto at system startup</span>
-                  </label>
-                  <small className="settings-option-hint">
-                    Automatically start Bergamotto when you log in to your computer.
-                  </small>
-                </div>
-                <div className={`settings-option settings-suboption ${!launchAtStartup ? 'disabled' : ''}`}>
-                  <label className={`checkbox ${!launchAtStartup ? 'disabled' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={launchSilently}
-                      disabled={!launchAtStartup}
-                      onChange={event => setLaunchSilently(event.target.checked)}
-                    />
-                    <span>Start silently in system tray</span>
-                  </label>
-                  <small className="settings-option-hint">
-                    Keep Action Studio hidden at startup and show only the system tray icon.
-                  </small>
-                </div>
-              </div>
-
-              {fileMenuStatus?.supported && (
-                <div className="settings-section">
-                  <div className="managed-tool-header">
-                    <h3 className="settings-subtitle">
-                      <FolderPlus size={18} /> KDE Dolphin Context Menu
-                    </h3>
-                    <span className={`status-badge ${fileMenuStatus.installed ? 'status-system' : 'status-missing'}`}>
-                      {fileMenuStatus.installed ? 'Installed' : 'Not installed'}
                     </span>
-                  </div>
-                  <p className="field-hint">
-                    Adds &ldquo;Open in Bergamotto&rdquo; to Dolphin&apos;s right-click menu on Wayland &amp; X11 (<code>--radial-here</code>).
-                  </p>
-                  <div className="managed-tool-actions">
-                    {fileMenuStatus.installed ? (
-                      <button
-                        type="button"
-                        className="button secondary sm icon-text danger"
-                        onClick={() => void toggleFileManagerMenu(false)}
-                      >
-                        <Trash2 size={13} /> Remove Dolphin Action
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="button accent sm icon-text"
-                        onClick={() => void toggleFileManagerMenu(true)}
-                      >
-                        <FolderPlus size={13} /> Install Dolphin Action
-                      </button>
-                    )}
-                  </div>
+                  )}
                 </div>
-              )}
-            </>
-          )}
-
-          {activeTab === 'paths' && (
-            <>
-              <Field label="Custom executable directories" hint="One absolute directory per line, searched in order before system PATH.">
-                <textarea className="mono" rows={4} spellCheck={false} value={paths} onChange={event => setPaths(event.target.value)} />
-              </Field>
-
-              <fieldset className="field">
-                <legend>Tool overrides</legend>
-                {overrides.map(({ id, tool, path }) => (
-                  <div className="tool-override" key={id}>
-                    <input
-                      className="mono"
-                      placeholder="Tool name"
-                      aria-label="Tool name"
-                      required
-                      value={tool}
-                      onChange={event =>
-                        setOverrides(
-                          overrides.map(entry => (entry.id === id ? { ...entry, tool: event.target.value } : entry)),
-                        )
-                      }
-                    />
-                    <input
-                      className="mono"
-                      placeholder="Absolute executable path"
-                      aria-label="Absolute executable path"
-                      required
-                      value={path}
-                      onChange={event =>
-                        setOverrides(
-                          overrides.map(entry => (entry.id === id ? { ...entry, path: event.target.value } : entry)),
-                        )
-                      }
-                    />
-                    <button type="button" className="button secondary" onClick={() => setOverrides(overrides.filter(entry => entry.id !== id))}>
-                      Remove
-                    </button>
-                  </div>
-                ))}
-                <button
-                  className="button secondary"
-                  type="button"
-                  onClick={() => setOverrides([...overrides, { id: ++nextRowId.current, tool: '', path: '' }])}
+                {shortcutStatus !== 'idle' && (
+                  <p className={`card-note ${shortcutStatus === 'conflict' ? 'warning' : ''}`} role="status">{shortcutMessage}</p>
+                )}
+                <Row
+                  label="Hold a key while dragging"
+                  hint={dragSupported ? 'Opens the wheel under the files you drag' : 'Not available on Wayland'}
                 >
-                  Add override
-                </button>
-              </fieldset>
+                  <Switch
+                    checked={dragSupported && settings.globalHookEnabled}
+                    disabled={!dragSupported}
+                    onChange={() => void run(ipc.toggleGlobalDrag)}
+                  />
+                </Row>
+                {dragSupported && (
+                  <Row label="Key to hold">
+                    <Select
+                      value={modifierKey}
+                      options={modifierKeys.map(key => [key, key.replace('+', ' + ')])}
+                      onChange={setModifierKey}
+                    />
+                  </Row>
+                )}
+                {fileMenuStatus?.supported && (
+                  <Row label="Show in Dolphin" hint="Adds “Open in Bergamotto” to the right-click menu">
+                    <Switch checked={fileMenuStatus.installed} onChange={enabled => void toggleFileManagerMenu(enabled)} />
+                  </Row>
+                )}
+                <div className="row">
+                  <span>Command<small className="mono">bergamot --radial-clipboard</small></span>
+                  <CopyButton
+                    text="bergamot --radial-clipboard"
+                    title="For a shortcut that you set in your system"
+                    ariaLabel="Copy the command"
+                  />
+                </div>
+              </Group>
+
+              <Group title="Startup">
+                <Row label="Open at login">
+                  <Switch checked={launchAtStartup} onChange={setLaunchAtStartup} />
+                </Row>
+                <Row label="Start in the tray" hint="Without opening this window">
+                  <Switch checked={launchSilently} disabled={!launchAtStartup} onChange={setLaunchSilently} />
+                </Row>
+              </Group>
+
+              <Group title="About">
+                <div className="row">
+                  <span>Version</span>
+                  <span className="row-value">{APP_VERSION}</span>
+                </div>
+                <div className="row">
+                  <span>Open source licenses</span>
+                  <button type="button" className="button small" onClick={() => void run(ipc.openThirdPartyLicenses)}>Open</button>
+                </div>
+              </Group>
             </>
           )}
 
           {activeTab === 'tools' && (
             <>
-              <div className="settings-section managed-tools-section">
-                <h3 className="settings-subtitle">
-                  <Wrench size={18} /> Managed Tools (Fallback Tooling)
-                </h3>
-                <p className="field-hint">
-                  Required by starter actions. Overrides, custom paths, and system PATH are prioritized first; Bergamotto falls back to managed tools only if missing.
-                </p>
-
-                <div className="managed-tools-list">
-                  {managedTools.map(tool => (
-                    <div key={tool.id} className="managed-tool-card">
-                      <div className="managed-tool-header">
-                        <div className="managed-tool-title">
-                          <strong>{tool.name}</strong>
-                          <span className={`status-badge status-${tool.status}`}>
-                            {tool.status === 'system'
-                              ? 'System'
-                              : tool.status === 'managed'
-                              ? 'Managed'
-                              : 'Missing'}
+              <Group title="Programs that actions can use">
+                {managedTools.map(tool => (
+                  <div key={tool.id} className="tool">
+                    <div className="row">
+                      <span>
+                        {tool.name}
+                        <small title={tool.installedPath ?? undefined}>
+                          {tool.status === 'system' ? 'Found on this computer'
+                            : tool.status === 'managed'
+                            ? `Installed by Bergamotto${tool.installedSizeBytes ? `, ${megabytes(tool.installedSizeBytes)}` : ''}`
+                            : `Not installed${tool.estimatedSizeBytes > 0 ? `, about ${megabytes(tool.estimatedSizeBytes)}` : ''}`}
+                        </small>
+                        <small>{tool.licenseName}{tool.isCopyleft ? ' (copyleft)' : ''}</small>
+                      </span>
+                      {tool.status === 'managed' ? (
+                        confirmUninstall === tool.id ? (
+                          <span className="button-row">
+                            <button type="button" className="button small" onClick={() => setConfirmUninstall(null)}>Cancel</button>
+                            <button type="button" className="button small danger" onClick={() => void handleUninstall(tool.id)}>Confirm removal</button>
                           </span>
-                        </div>
-                        <div className="managed-tool-meta">
-                          <span className="meta-item">
-                            License: {tool.licenseName}
-                            {tool.isCopyleft ? ' (Copyleft)' : ''}
+                        ) : (
+                          <span className="button-row">
+                            <button type="button" className="button small" onClick={() => setActiveConsentTool(tool.id)}>Reinstall</button>
+                            <button type="button" className="button small danger" onClick={() => setConfirmUninstall(tool.id)}>Remove</button>
                           </span>
-                          {tool.status === 'managed' && tool.installedSizeBytes && (
-                            <span className="meta-item">
-                              Disk: {(tool.installedSizeBytes / (1024 * 1024)).toFixed(1)} MB
-                            </span>
-                          )}
-                          {tool.status === 'missing' && tool.estimatedSizeBytes > 0 && (
-                            <span className="meta-item">
-                              Download: ~{(tool.estimatedSizeBytes / (1024 * 1024)).toFixed(1)} MB
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {tool.installedPath && (
-                        <div className="managed-tool-path">
-                          <code>{tool.installedPath}</code>
-                        </div>
+                        )
+                      ) : tool.supportedOnCurrentPlatform && (
+                        <button
+                          type="button"
+                          className="button small"
+                          title={tool.status === 'system' ? 'Adds a copy that Bergamotto uses if yours goes missing' : undefined}
+                          onClick={() => setActiveConsentTool(tool.id)}
+                        >
+                          {tool.status === 'system' ? 'Install a copy' : 'Install'}
+                        </button>
                       )}
-
-                      <div className="managed-tool-actions">
-                        {tool.status === 'managed' ? (
-                          confirmUninstall === tool.id ? (
-                            <>
-                              <button
-                                type="button"
-                                className="button destructive sm"
-                                onClick={() => void handleUninstall(tool.id)}
-                              >
-                                Confirm Remove
-                              </button>
-                              <button
-                                type="button"
-                                className="button secondary sm"
-                                onClick={() => setConfirmUninstall(null)}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="button secondary sm icon-text"
-                                onClick={() => setActiveConsentTool(tool.id)}
-                              >
-                                <RefreshCw size={13} /> Reinstall
-                              </button>
-                              <button
-                                type="button"
-                                className="button secondary sm icon-text danger"
-                                onClick={() => setConfirmUninstall(tool.id)}
-                              >
-                                <Trash2 size={13} /> Remove
-                              </button>
-                            </>
-                          )
-                        ) : tool.supportedOnCurrentPlatform ? (
-                          <button
-                            type="button"
-                            className="button accent sm icon-text"
-                            onClick={() => setActiveConsentTool(tool.id)}
-                          >
-                            <Download size={13} /> Install Managed Tool
-                          </button>
-                        ) : null}
-
-                        {tool.manualInstructions && (
-                          <div className="tool-cmd-hint">
-                            <span>System command:</span>
-                            <code>{tool.manualInstructions}</code>
-                            <CopyButton text={tool.manualInstructions} title="Copy command" />
-                          </div>
-                        )}
+                    </div>
+                    {tool.manualInstructions && tool.status !== 'system' && (
+                      <div className="command-line">
+                        <code>{tool.manualInstructions}</code>
+                        <CopyButton text={tool.manualInstructions} ariaLabel={`Copy the install command for ${tool.name}`} />
                       </div>
+                    )}
+                  </div>
+                ))}
+              </Group>
+              <p className="group-note">
+                Bergamotto looks in your own paths first, then in the system. It uses its own copy only when it finds nothing there.
+              </p>
+            </>
+          )}
+
+          {activeTab === 'paths' && (
+            <Group title="Where to look for programs">
+              <div className="card-body">
+                <Field label="Folders" hint="One absolute path per line. They come before the system folders.">
+                  <textarea className="mono" rows={3} spellCheck={false} value={paths} onChange={event => setPaths(event.target.value)} />
+                </Field>
+                <fieldset className="field">
+                  <legend>Exact programs</legend>
+                  {overrides.map(({ id, tool, path }) => (
+                    <div className="kv-row" key={id}>
+                      <input
+                        className="mono"
+                        placeholder="ffmpeg"
+                        aria-label="Tool name"
+                        required
+                        value={tool}
+                        onChange={event =>
+                          setOverrides(
+                            overrides.map(entry => (entry.id === id ? { ...entry, tool: event.target.value } : entry)),
+                          )
+                        }
+                      />
+                      <input
+                        className="mono"
+                        placeholder="/usr/bin/ffmpeg"
+                        aria-label="Absolute executable path"
+                        required
+                        value={path}
+                        onChange={event =>
+                          setOverrides(
+                            overrides.map(entry => (entry.id === id ? { ...entry, path: event.target.value } : entry)),
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Remove ${tool || 'program'}`}
+                        onClick={() => setOverrides(overrides.filter(entry => entry.id !== id))}
+                      >
+                        <X size={16} />
+                      </button>
                     </div>
                   ))}
-                </div>
+                  <button
+                    className="button"
+                    type="button"
+                    onClick={() => setOverrides([...overrides, { id: ++nextRowId.current, tool: '', path: '' }])}
+                  >
+                    <Plus size={15} /> Add program
+                  </button>
+                </fieldset>
               </div>
-              <div className="settings-section">
-                <button className="button secondary sm icon-text" type="button" onClick={() => void openThirdPartyLicenses()}>
-                  <FileText size={15} /> Open source licenses
-                </button>
-              </div>
-            </>
+            </Group>
           )}
         </fieldset>
 
-        {error && (
-          <p className="save-status invalid" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="footer-buttons">
-          <button className="button secondary" type="button" onClick={close} disabled={busy}>
-            Cancel
-          </button>
-          <button className="button accent" type="submit" disabled={busy || isRecording}>
-            Save settings
-          </button>
+        {error && <p className="error-text" role="alert">{error}</p>}
+        <div className="sheet-actions">
+          <button className="button" type="button" onClick={close} disabled={busy}>Cancel</button>
+          <button className="button primary" type="submit" disabled={busy || isRecording}>Save</button>
         </div>
       </form>
 

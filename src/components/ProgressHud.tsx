@@ -11,7 +11,7 @@ function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean })
   const [loadingOutput, setLoadingOutput] = useState(false);
   const Icon = { running: LoaderCircle, cancelling: LoaderCircle, succeeded: Check, failed: AlertCircle, cancelled: Minus }[job.status];
   const active = job.status === 'running' || job.status === 'cancelling';
-  const detail = error || (job.hasOutput && !showOutput ? 'Output available in Action Studio Jobs' : job.message);
+  const detail = error || (job.hasOutput && !showOutput ? 'Its output is in Recent jobs' : job.message);
 
   async function toggleOutput() {
     if (output !== null) {
@@ -43,7 +43,7 @@ function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean })
         <progress value={job.fraction} max={1} aria-label={`${job.label} progress`} />
         {showOutput && job.hasOutput && (
           <div className="job-output">
-            <button type="button" className="button secondary sm" aria-expanded={output !== null}
+            <button type="button" className="button small" aria-expanded={output !== null}
               disabled={loadingOutput} onClick={() => void toggleOutput()}>
               {loadingOutput ? 'Loading output…' : output === null ? 'View output' : 'Hide output'}
             </button>
@@ -79,9 +79,9 @@ function Jobs({ inStudio = false }: { inStudio?: boolean }) {
   }, []);
 
   return <>
-    {error && <p className="save-status invalid" role="alert">{error}</p>}
+    {error && <p className="error-text" role="alert">{error}</p>}
     {inStudio && !error && !snapshot.jobs.length &&
-      <p className="field-hint">{snapshot.revision < 0 ? 'Loading jobs…' : 'No jobs to show.'}</p>}
+      <p className="list-empty">{snapshot.revision < 0 ? 'Loading jobs' : 'Nothing yet. Drop files on the wheel to start one.'}</p>}
     {snapshot.jobs.filter(job => inStudio || job.showInHud)
       .map(job => <JobPill key={job.jobId} job={job} showOutput={inStudio} />)}
   </>;
@@ -95,10 +95,10 @@ export function JobDialog({ close }: { close: () => void }) {
     close();
   }
   return (
-    <dialog ref={dialog} className="studio-dialog job-dialog" aria-labelledby="job-dialog-title"
+    <dialog ref={dialog} className="sheet job-dialog" aria-labelledby="job-dialog-title"
       onCancel={event => { event.preventDefault(); dismiss(); }}>
       <header>
-        <h2 id="job-dialog-title">Jobs</h2>
+        <h2 id="job-dialog-title">Recent jobs</h2>
         <button type="button" className="icon-button" aria-label="Close jobs" onClick={dismiss}><X size={18} /></button>
       </header>
       <div className="job-list"><Jobs inStudio /></div>

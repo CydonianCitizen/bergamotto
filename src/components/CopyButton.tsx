@@ -2,7 +2,7 @@ import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { errorText } from '../ipc';
 
-export function CopyButton({ text, label = 'Copy', title, ariaLabel, className = 'button secondary sm icon-text', onError }: {
+export function CopyButton({ text, label = 'Copy', title, ariaLabel, className = 'button small', onError }: {
   text: string;
   label?: string;
   title?: string;
