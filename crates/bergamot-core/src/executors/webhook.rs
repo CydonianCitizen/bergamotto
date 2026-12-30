@@ -209,10 +209,7 @@ impl WebhookExecutor {
 
         let stdout = consume_response(response, target).await?;
 
-        Ok(ExecutionOutput {
-            stdout,
-            stderr: Vec::new(),
-        })
+        Ok(ExecutionOutput { stdout })
     }
 
     async fn get_secret(&self, key: &str) -> Result<String, ExecutionError> {

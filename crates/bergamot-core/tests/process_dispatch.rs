@@ -453,7 +453,7 @@ async fn process_stdout_overflow_kills_descendant() {
 }
 
 #[tokio::test]
-async fn dispatcher_drains_large_stderr_and_keeps_its_exact_tail() {
+async fn dispatcher_drains_large_stderr() {
     let temp = tempdir().unwrap();
     let input = temp.path().join("input.txt");
     fs::write(&input, b"input").unwrap();
@@ -478,8 +478,45 @@ async fn dispatcher_drains_large_stderr_and_keeps_its_exact_tail() {
         .await
         .unwrap();
 
-    assert_eq!(result.stderr, expected_stderr_tail());
+    assert_eq!(result.completed, 1);
     assert!(result.stdout.is_empty());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn stderr_from_many_jobs_does_not_reach_the_output_limit() {
+    let temp = tempdir().unwrap();
+    // Each job writes more than the retained tail, so 257 tails exceed the aggregate limit.
+    let files: Vec<PathBuf> = (0..257)
+        .map(|index| temp.path().join(format!("{index}.txt")))
+        .collect();
+    for file in &files {
+        fs::write(file, b"input").unwrap();
+    }
+    let registry = Arc::new(ActionRegistry::open(temp.path().join("actions")).unwrap());
+    let dispatcher = Dispatcher::new(Arc::clone(&registry)).unwrap();
+    let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
+    action.matching.cardinality = Cardinality::Each;
+    action.output.mode = OutputMode::None;
+    action.executor = ExecutorConfig::Script {
+        interpreter: "/bin/sh".to_owned(),
+        script_body: Some("head -c 65536 /dev/zero >&2\n".to_owned()),
+        script_path: None,
+        timeout_seconds: 5,
+    };
+    registry.save_action(&action).unwrap();
+
+    let (progress, events) = mpsc::channel(1);
+    drop(events);
+    let result = dispatcher
+        .dispatch(
+            &invocation(&action.id, files),
+            progress,
+            &CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(result.completed, 257);
 }
 
 #[tokio::test]
@@ -573,7 +610,6 @@ async fn none_output_discards_stdout_above_capture_limit() {
         .unwrap();
 
     assert!(result.stdout.is_empty());
-    assert!(result.stderr.is_empty());
 }
 
 #[cfg(unix)]
@@ -605,7 +641,6 @@ async fn script_none_output_discards_stdout_above_capture_limit() {
         .unwrap();
 
     assert!(result.stdout.is_empty());
-    assert!(result.stderr.is_empty());
 }
 
 #[tokio::test]

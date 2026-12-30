@@ -9,7 +9,7 @@ pub const MAX_CAPTURED_OUTPUT_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_STDERR_DIAGNOSTIC_BYTES: usize = 64 * 1024;
 /// Maximum webhook response bytes streamed to a staged file.
 pub const MAX_WEBHOOK_FILE_BYTES: u64 = 1024 * 1024 * 1024;
-/// Maximum stdout and stderr bytes retained for one dispatched action result.
+/// Maximum text output bytes retained for one dispatched action result.
 pub const MAX_AGGREGATE_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Error)]
@@ -39,5 +39,4 @@ pub enum ExecutionError {
 #[derive(Debug)]
 pub struct ExecutionOutput {
     pub stdout: Vec<u8>,
-    pub stderr: Vec<u8>,
 }

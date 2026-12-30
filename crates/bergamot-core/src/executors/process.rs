@@ -173,7 +173,6 @@ pub(crate) async fn execute_with_settings_and_policy(
 
     Ok(ExecutionOutput {
         stdout: output.stdout,
-        stderr: output.stderr,
     })
 }
 
