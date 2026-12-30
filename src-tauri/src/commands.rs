@@ -426,17 +426,14 @@ async fn build_managed_tool_info(
             env: BTreeMap::new(),
             timeout_seconds: 30,
         };
-        let mut sys_settings = settings.clone();
-        sys_settings.managed_tools_dir = None;
         let cancel = CancellationToken::new();
         if let Ok(Some(dep)) = bergamot_core::executors::process::resolve_dependency_detailed(
-            &executor,
-            &sys_settings,
-            &cancel,
+            &executor, settings, &cancel,
         )
         .await
         {
-            status = ToolSource::System;
+            // An older managed version can still be in use here.
+            status = dep.source;
             installed_path = Some(dep.path.to_string_lossy().into_owned());
         }
     }
@@ -617,8 +614,46 @@ fn targeted_dependencies_follow_only_enabled_reachable_steps_once() {
 }
 
 #[cfg(test)]
-mod managed_tool_uninstall_tests {
-    use super::{validate_managed_tool_id, DownloadRegistry, ManagedToolsManifest};
+mod managed_tool_tests {
+    use super::{
+        build_managed_tool_info, validate_managed_tool_id, AppSettings, DownloadRegistry,
+        ManagedToolsManifest, ToolSource,
+    };
+
+    // A copy of ffmpeg on the PATH has priority. The test then checks the system case.
+    #[test]
+    fn an_older_managed_version_is_not_reported_as_a_system_tool() {
+        let temp = tempfile::tempdir().unwrap();
+        let manifest = ManagedToolsManifest::load_embedded().unwrap();
+        let platform = ManagedToolsManifest::current_platform_key().unwrap();
+        let definition = &manifest.tools["ffmpeg"];
+        let binary = temp
+            .path()
+            .join("ffmpeg/0.0.1")
+            .join(&definition.platforms[platform].binary_path);
+        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
+        std::fs::write(&binary, "").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let settings = AppSettings {
+            managed_tools_dir: Some(temp.path().to_path_buf()),
+            ..Default::default()
+        };
+
+        let info = tauri::async_runtime::block_on(build_managed_tool_info(
+            manifest, &settings, "ffmpeg", definition,
+        ));
+        let path = std::path::PathBuf::from(info.installed_path.unwrap());
+        let expected = if path.starts_with(temp.path()) {
+            ToolSource::Managed
+        } else {
+            ToolSource::System
+        };
+        assert_eq!(info.status, expected);
+    }
 
     #[test]
     fn managed_tool_operation_remains_reserved_through_cancellation() {
