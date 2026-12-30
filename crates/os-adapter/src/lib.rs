@@ -2,6 +2,8 @@
 
 pub mod autostart;
 pub mod context_menu;
+#[cfg(target_os = "windows")]
+pub mod taskbar;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};

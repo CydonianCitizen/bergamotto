@@ -11,6 +11,7 @@ use tauri::{
 };
 
 const WHEEL_RADIUS: f64 = 210.0;
+const TRAY_ID: &str = "bergamotto";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WheelMode {
@@ -414,10 +415,11 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit Bergamotto", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&version_info, &studio, &wheel, &hook, &quit])?;
     app.manage(hook);
-    TrayIconBuilder::with_id("bergamotto")
+    let icon = tauri::include_image!("icons/tray-icon.png");
+    TrayIconBuilder::with_id(TRAY_ID)
         // White on transparent, drawn in icons/tray-icon.svg. macOS recolors
         // template icons to match a light or dark menu bar.
-        .icon(tauri::include_image!("icons/tray-icon.png"))
+        .icon(icon.clone())
         .icon_as_template(true)
         .menu(&menu)
         .tooltip("Bergamotto")
@@ -439,7 +441,30 @@ pub fn create_tray(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(app)?;
+    #[cfg(target_os = "windows")]
+    follow_taskbar_theme(app.clone(), icon)?;
     Ok(())
+}
+
+/// Shows the tray icon in black on a light taskbar and in white on a dark one.
+#[cfg(target_os = "windows")]
+fn follow_taskbar_theme(app: AppHandle, icon: tauri::image::Image<'static>) -> std::io::Result<()> {
+    os_adapter::taskbar::watch(move |light| {
+        let Some(tray) = app.tray_by_id(TRAY_ID) else {
+            return;
+        };
+        let mut rgba = icon.rgba().to_vec();
+        if light {
+            // Recolor only. The transparency stays as drawn.
+            for pixel in rgba.chunks_exact_mut(4) {
+                pixel[..3].fill(0);
+            }
+        }
+        let themed = tauri::image::Image::new_owned(rgba, icon.width(), icon.height());
+        if let Err(error) = tray.set_icon(Some(themed)) {
+            eprintln!("Could not update the tray icon: {error}");
+        }
+    })
 }
 
 #[cfg(test)]
