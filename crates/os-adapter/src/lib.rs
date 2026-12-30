@@ -4,8 +4,7 @@ pub mod autostart;
 pub mod context_menu;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 #[cfg(target_os = "linux")]
@@ -37,30 +36,6 @@ pub enum ModifierKey {
     AltShift,
     CtrlShift,
     CtrlAlt,
-}
-
-impl ModifierKey {
-    pub fn from_generation(generation: u64) -> Self {
-        match (generation >> 1) & 7 {
-            1 => Self::Ctrl,
-            2 => Self::Alt,
-            3 => Self::AltShift,
-            4 => Self::CtrlShift,
-            5 => Self::CtrlAlt,
-            _ => Self::Shift,
-        }
-    }
-
-    pub fn to_bits(self) -> u64 {
-        match self {
-            Self::Shift => 0,
-            Self::Ctrl => 1,
-            Self::Alt => 2,
-            Self::AltShift => 3,
-            Self::CtrlShift => 4,
-            Self::CtrlAlt => 5,
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -166,41 +141,43 @@ impl DragStateMachine {
     }
 }
 
-/// The low bits store enabled and modifier. A new generation invalidates queued events.
-#[derive(Clone)]
-pub struct MonitorControl(Arc<AtomicU64>);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct MonitorConfig {
+    enabled: bool,
+    modifier: ModifierKey,
+    /// Each change starts a new generation, which invalidates queued events.
+    generation: u64,
+}
+
+pub struct MonitorControl(Arc<Mutex<MonitorConfig>>);
 
 impl Default for MonitorControl {
     fn default() -> Self {
-        Self(Arc::new(AtomicU64::new(1)))
+        Self(Arc::new(Mutex::new(MonitorConfig {
+            enabled: true,
+            modifier: ModifierKey::default(),
+            generation: 0,
+        })))
     }
 }
 
 impl MonitorControl {
-    pub fn enabled(&self) -> bool {
-        self.0.load(Ordering::Relaxed) % 2 == 1
-    }
-
+    /// Returns whether the configuration changed.
     pub fn configure(&self, enabled: bool, modifier: ModifierKey) -> bool {
-        let flags = (modifier.to_bits() << 1) | u64::from(enabled);
-        let mut current = self.0.load(Ordering::Relaxed);
-        loop {
-            if current & 15 == flags {
-                return false;
-            }
-            let next = (current & !15).wrapping_add(16) | flags;
-            match self
-                .0
-                .compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed)
-            {
-                Ok(_) => return true,
-                Err(actual) => current = actual,
-            }
+        let mut config = lock(&self.0);
+        if config.enabled == enabled && config.modifier == modifier {
+            return false;
         }
+        *config = MonitorConfig {
+            enabled,
+            modifier,
+            generation: config.generation + 1,
+        };
+        true
     }
 
     pub fn accepts(&self, generation: u64) -> bool {
-        self.0.load(Ordering::Relaxed) == generation
+        lock(&self.0).generation == generation
     }
 
     pub fn start(
@@ -219,6 +196,10 @@ impl MonitorControl {
     }
 }
 
+fn lock(config: &Mutex<MonitorConfig>) -> MutexGuard<'_, MonitorConfig> {
+    config.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 type PollError = Box<dyn std::error::Error>;
 
 trait NativePoller {
@@ -231,7 +212,7 @@ trait NativePoller {
 }
 
 fn monitor(
-    control: Weak<AtomicU64>,
+    control: Weak<Mutex<MonitorConfig>>,
     send: impl Fn(DragSessionEvent, u64),
 ) -> Result<(), PollError> {
     let Some(mut poller) = Poller::new()? else {
@@ -240,13 +221,17 @@ fn monitor(
     let mut state = DragStateMachine::default();
     let mut previous = None;
     while let Some(control) = control.upgrade() {
-        let generation = control.load(Ordering::Relaxed);
+        let MonitorConfig {
+            enabled,
+            modifier,
+            generation,
+        } = *lock(&control);
         drop(control);
-        if generation.is_multiple_of(2) {
+        if !enabled {
             std::thread::sleep(poller.interval(false));
             continue;
         }
-        let poll = poller.poll(ModifierKey::from_generation(generation))?;
+        let poll = poller.poll(modifier)?;
         if previous != Some(generation) {
             state.suspend(poll);
         } else if let Some(event) = state.update(poll, || poller.drag_files()) {

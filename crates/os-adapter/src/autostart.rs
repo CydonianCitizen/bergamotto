@@ -103,24 +103,18 @@ fn apply_desktop_autostart(
 }
 
 #[cfg(target_os = "linux")]
-fn linux_autostart_dir() -> io::Result<PathBuf> {
-    let config_dir = std::env::var_os("XDG_CONFIG_HOME")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
-        .ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                "Could not determine XDG config directory",
-            )
-        })?;
-    Ok(config_dir.join("autostart"))
+pub(crate) fn base_dirs() -> io::Result<directories::BaseDirs> {
+    directories::BaseDirs::new().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "Could not determine the home directory",
+        )
+    })
 }
 
 #[cfg(target_os = "linux")]
 fn set_linux_autostart(enabled: bool, silent: bool) -> io::Result<()> {
-    let autostart_dir = linux_autostart_dir()?;
+    let autostart_dir = base_dirs()?.config_dir().join("autostart");
     let exe = if enabled {
         current_executable()?
     } else {

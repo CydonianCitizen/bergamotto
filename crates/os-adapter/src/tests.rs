@@ -6,25 +6,26 @@ use super::{DragPoll, DragSessionEvent, DragStateMachine, ModifierKey, MonitorCo
 #[test]
 fn changing_modifier_or_enabled_state_invalidates_events_from_previous_configuration() {
     let control = MonitorControl::default();
-    assert!(control.enabled());
-    assert!(control.accepts(1));
+    let generation = || super::lock(&control.0).generation;
+    let first = generation();
+    assert!(control.accepts(first));
     assert!(!control.configure(true, ModifierKey::Shift));
-    assert!(control.configure(true, ModifierKey::Ctrl));
-    assert!(!control.accepts(1));
-    let ctrl = control.0.load(std::sync::atomic::Ordering::Relaxed);
-    assert_eq!(ModifierKey::from_generation(ctrl), ModifierKey::Ctrl);
-    assert!(control.configure(false, ModifierKey::Alt));
-    assert!(!control.enabled());
-    assert!(!control.accepts(ctrl));
-    let alt = control.0.load(std::sync::atomic::Ordering::Relaxed);
-    assert_eq!(ModifierKey::from_generation(alt), ModifierKey::Alt);
-    assert!(control.configure(true, ModifierKey::AltShift));
-    let alt_shift = control.0.load(std::sync::atomic::Ordering::Relaxed);
-    assert_eq!(
-        ModifierKey::from_generation(alt_shift),
-        ModifierKey::AltShift
-    );
-    assert!(control.enabled());
+    assert!(control.accepts(first));
+
+    for (enabled, modifier) in [
+        (true, ModifierKey::Ctrl),
+        (false, ModifierKey::Ctrl),
+        (true, ModifierKey::Shift),
+    ] {
+        let previous = generation();
+        assert!(control.configure(enabled, modifier));
+        assert!(!control.accepts(previous));
+        assert!(control.accepts(generation()));
+        let config = *super::lock(&control.0);
+        assert_eq!((config.enabled, config.modifier), (enabled, modifier));
+    }
+    // The first configuration is active again, but its old events stay invalid.
+    assert!(!control.accepts(first));
 }
 
 #[test]

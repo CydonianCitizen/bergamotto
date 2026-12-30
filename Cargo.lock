@@ -3181,6 +3181,7 @@ name = "os-adapter"
 version = "0.0.5-alpha"
 dependencies = [
  "core-graphics",
+ "directories",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",

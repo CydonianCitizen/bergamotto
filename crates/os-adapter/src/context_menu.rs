@@ -46,20 +46,8 @@ pub fn set_installed(enabled: bool) -> io::Result<()> {
 
 #[cfg(target_os = "linux")]
 fn service_menu_path() -> io::Result<PathBuf> {
-    let data_dir = std::env::var_os("XDG_DATA_HOME")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .filter(|path| path.is_absolute())
-        .or_else(|| {
-            std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("share"))
-        })
-        .ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                "Could not determine XDG data directory",
-            )
-        })?;
-    Ok(data_dir
+    Ok(crate::autostart::base_dirs()?
+        .data_dir()
         .join("kio")
         .join("servicemenus")
         .join(format!("{APP_IDENTIFIER}.desktop")))
