@@ -25,6 +25,10 @@ const STARTER_PACK: &[(&str, &[u8])] = &[
         include_bytes!("../../../shared/starter-pack/ffmpeg-convert.json"),
     ),
     (
+        "ffmpeg-convert-audio.json",
+        include_bytes!("../../../shared/starter-pack/ffmpeg-convert-audio.json"),
+    ),
+    (
         "ffmpeg-extract-audio.json",
         include_bytes!("../../../shared/starter-pack/ffmpeg-extract-audio.json"),
     ),

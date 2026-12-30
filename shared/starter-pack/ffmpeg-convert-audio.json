@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "starter.ffmpeg-convert-audio",
+  "label": "Convert audio",
+  "description": "Requires FFmpeg. Asks for a format, then saves the converted audio beside each input. Keeps the tags, and the cover in MP3, FLAC and M4A. WAV files are 16-bit.",
+  "icon": "audio",
+  "enabled": true,
+  "platforms": ["macos", "windows", "linux"],
+  "matching": {
+    "extensions": ["mp3", "wav", "flac", "m4a", "aac", "ogg", "oga", "opus", "wma", "aif", "aiff", "ac3", "amr", "mka", "m4b"],
+    "cardinality": "each"
+  },
+  "executor": {
+    "type": "process",
+    "program": "ffmpeg",
+    "args": ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", "${input}", "-map", "0:a:0", "-map_metadata", "0", "-map_metadata", "0:s:a:0", "-metadata", "handler_name=", "-metadata", "vendor_id=", "${format_args}", "${output}"],
+    "timeoutSeconds": 21600
+  },
+  "output": {
+    "mode": "file",
+    "formats": [
+      {
+        "label": "MP3",
+        "extension": "mp3",
+        "args": ["-map", "0:v:0?", "-c:v", "mjpeg", "-vf", "trim=end_frame=1", "-disposition:v", "attached_pic", "-c:a", "libmp3lame", "-q:a", "0"]
+      },
+      {
+        "label": "WAV",
+        "extension": "wav",
+        "args": ["-c:a", "pcm_s16le"]
+      },
+      {
+        "label": "FLAC",
+        "extension": "flac",
+        "args": ["-map", "0:v:0?", "-c:v", "mjpeg", "-vf", "trim=end_frame=1", "-disposition:v", "attached_pic", "-c:a", "flac"]
+      },
+      {
+        "label": "M4A",
+        "extension": "m4a",
+        "args": ["-map", "0:v:0?", "-c:v", "mjpeg", "-vf", "trim=end_frame=1", "-disposition:v", "attached_pic", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart"]
+      },
+      {
+        "label": "OGG",
+        "extension": "ogg",
+        "args": ["-c:a", "libvorbis", "-q:a", "6"]
+      },
+      {
+        "label": "Opus",
+        "extension": "opus",
+        "args": ["-c:a", "libopus", "-b:a", "160k", "-af", "aformat=channel_layouts=7.1|5.1|stereo|mono"]
+      }
+    ]
+  }
+}

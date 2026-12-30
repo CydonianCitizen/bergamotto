@@ -1,3 +1,4 @@
+import convertAudio from '../../../shared/starter-pack/ffmpeg-convert-audio.json';
 import convertVideo from '../../../shared/starter-pack/ffmpeg-convert.json';
 import type { ActionDescriptor } from '../../types/actions';
 import { newAction } from './manifest';
@@ -31,6 +32,16 @@ export const recipes: {
     icon: 'video',
     create: () => ({
       ...structuredClone(convertVideo) as ActionDescriptor,
+      id: newAction().id,
+    }),
+  },
+  {
+    id: 'audio-convert',
+    title: 'Convert audio',
+    description: 'Choose MP3, WAV, FLAC, M4A, OGG or Opus on the wheel',
+    icon: 'audio',
+    create: () => ({
+      ...structuredClone(convertAudio) as ActionDescriptor,
       id: newAction().id,
     }),
   },
