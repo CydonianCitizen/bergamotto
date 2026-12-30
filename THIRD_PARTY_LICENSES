@@ -10,17 +10,17 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | Crate | Version | Selected SPDX license IDs | Targets | Authors / copyright metadata | Source |
 | --- | --- | --- | --- | --- | --- |
 | adler2 | 2.0.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Jonas Schievink <jonasschievink@gmail.com>; oyvindln <oyvindln@users.noreply.github.com> | [source](https://github.com/oyvindln/adler2) |
-| aes | 0.8.4 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/block-ciphers) |
+| aes | 0.9.4 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/block-ciphers) |
 | ahash | 0.8.12 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Tom Kaitchuck <Tom.Kaitchuck@gmail.com> | [source](https://github.com/tkaitchuck/ahash) |
 | aho-corasick | 1.1.5 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Andrew Gallant <jamslam@gmail.com> | [source](https://github.com/BurntSushi/aho-corasick) |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Daniel Reiter Horn <danielrh@dropbox.com> | [source](https://github.com/dropbox/rust-alloc-no-stdlib) |
 | alloc-stdlib | 0.3.0 | BSD-3-Clause | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Daniel Reiter Horn <danielrh@dropbox.com> | [source](https://github.com/dropbox/rust-alloc-no-stdlib) |
 | anyhow | 1.0.104 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | David Tolnay <dtolnay@gmail.com> | [source](https://github.com/dtolnay/anyhow) |
+| apple-native-keyring-store | 1.0.3 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Daniel Brotsky <dev@brotsky.com> | [source](https://github.com/open-source-cooperative/apple-native-keyring-store.git) |
 | arboard | 3.7.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/1Password/arboard) |
 | async-broadcast | 0.7.2 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com>; Yoshua Wuyts <yoshuawuyts@gmail.com>; Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/smol-rs/async-broadcast) |
 | async-channel | 2.5.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com> | [source](https://github.com/smol-rs/async-channel) |
 | async-executor | 1.14.1 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com>; John Nunley <dev@notgull.net> | [source](https://github.com/smol-rs/async-executor) |
-| async-fs | 2.2.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com> | [source](https://github.com/smol-rs/async-fs) |
 | async-io | 2.6.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com> | [source](https://github.com/smol-rs/async-io) |
 | async-lock | 3.5.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com> | [source](https://github.com/smol-rs/async-lock) |
 | async-process | 2.5.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com> | [source](https://github.com/smol-rs/async-process) |
@@ -40,7 +40,8 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | bitflags | 1.3.2 | MIT | x86_64-unknown-linux-gnu | The Rust Project Developers | [source](https://github.com/bitflags/bitflags) |
 | bitflags | 2.13.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The Rust Project Developers | [source](https://github.com/bitflags/bitflags) |
 | block-buffer | 0.10.4 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
-| block-padding | 0.3.3 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
+| block-buffer | 0.12.3 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
+| block-padding | 0.4.2 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
 | block2 | 0.6.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Mads Marquart <mads@marquart.dk> | [source](https://github.com/madsmtm/objc2) |
 | blocking | 1.7.0 | MIT | x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/smol-rs/blocking) |
 | borrow-or-share | 0.2.4 | MIT-0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Scallop Ye <yescallop@gmail.com> | [source](https://github.com/yescallop/borrow-or-share) |
@@ -58,32 +59,38 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | cargo_metadata | 0.19.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Oliver Schneider <git-spam-no-reply9815368754983@oli-obk.de> | [source](https://github.com/oli-obk/cargo_metadata) |
 | cargo_toml | 1.0.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Kornel <kornel@geekhood.net> | [source](https://gitlab.com/lib.rs/cargo_toml) |
 | cargo-platform | 0.1.9 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/rust-lang/cargo) |
-| cbc | 0.1.2 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/block-modes) |
+| cbc | 0.2.1 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/block-modes) |
 | cc | 1.11.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/rust-lang/cc-rs) |
 | cfb | 0.14.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Matthew D. Steele <mdsteele@alum.mit.edu> | [source](https://github.com/mdsteele/rust-cfb) |
-| cfg_aliases | 0.2.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu | Zicklag <zicklag@katharostech.com> | [source](https://github.com/katharostech/cfg_aliases) |
+| cfg_aliases | 0.2.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Zicklag <zicklag@katharostech.com> | [source](https://github.com/katharostech/cfg_aliases) |
 | cfg-expr | 0.15.8 | MIT | x86_64-unknown-linux-gnu | Embark <opensource@embark-studios.com>; Jake Shadle <jake.shadle@embark-studios.com> | [source](https://github.com/EmbarkStudios/cfg-expr) |
 | cfg-if | 1.0.5 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Alex Crichton <alex@alexcrichton.com> | [source](https://github.com/rust-lang/cfg-if) |
-| cipher | 0.4.4 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/traits) |
+| cipher | 0.5.3 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/traits) |
 | clipboard-win | 5.4.3 | BSL-1.0 | x86_64-pc-windows-msvc | Douman <douman@gmx.se> | [source](https://github.com/DoumanAsh/clipboard-win) |
+| cmov | 0.5.4 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
 | command-group | 5.0.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Félix Saparelli <felix@passcod.name> | [source](https://github.com/watchexec/command-group) |
 | concurrent-queue | 2.5.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com>; Taiki Endo <te316e89@gmail.com>; John Nunley <dev@notgull.net> | [source](https://github.com/smol-rs/concurrent-queue) |
+| const-oid | 0.10.3 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/formats) |
 | constant_time_eq | 0.6.1 | Apache-2.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Cesar Eduardo Barros <cesarb@cesarb.eti.br> | [source](https://codeberg.org/cesarb/constant_time_eq) |
 | cookie | 0.18.3 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Sergio Benitez <sb@sergio.bz>; Alex Crichton <alex@alexcrichton.com> | [source](https://github.com/SergioBenitez/cookie-rs) |
 | core-foundation-sys | 0.8.7 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | The Servo Project Developers | [source](https://github.com/servo/core-foundation-rs) |
 | core-foundation | 0.10.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | The Servo Project Developers | [source](https://github.com/servo/core-foundation-rs) |
 | core-graphics-types | 0.2.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | The Servo Project Developers | [source](https://github.com/servo/core-foundation-rs) |
 | core-graphics | 0.25.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | The Servo Project Developers | [source](https://github.com/servo/core-foundation-rs) |
+| cpubits | 0.1.1 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
 | cpufeatures | 0.2.17 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
+| cpufeatures | 0.3.1 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
 | crc-catalog | 2.5.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Akhil Velagapudi <akhilvelagapudi@gmail.com> | [source](https://github.com/akhilles/crc-catalog.git) |
 | crc | 3.4.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Rui Hu <code@mrhooray.com>; Akhil Velagapudi <4@4khil.com> | [source](https://github.com/mrhooray/crc-rs.git) |
 | crc32fast | 1.5.5 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Sam Rijs <srijs@airpost.net>; Alex Crichton <alex@alexcrichton.com> | [source](https://github.com/srijs/rust-crc32fast) |
 | crossbeam-channel | 0.5.17 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/crossbeam-rs/crossbeam) |
 | crossbeam-utils | 0.8.23 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/crossbeam-rs/crossbeam) |
 | crypto-common | 0.1.7 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/traits) |
+| crypto-common | 0.2.2 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/traits) |
 | cssparser-macros | 0.7.1 | MPL-2.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Simon Sapin <simon.sapin@exyr.org> | [source](https://github.com/servo/rust-cssparser) |
 | cssparser | 0.37.0 | MPL-2.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Simon Sapin <simon.sapin@exyr.org> | [source](https://github.com/servo/rust-cssparser) |
 | ctor | 1.0.14 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Matt Mastracci <matthew@mastracci.com> | [source](https://github.com/mmastrac/linktime) |
+| ctutils | 0.4.9 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
 | darling_core | 0.24.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Ted Driggs <ted.driggs@outlook.com> | [source](https://github.com/TedDriggs/darling) |
 | darling_macro | 0.24.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Ted Driggs <ted.driggs@outlook.com> | [source](https://github.com/TedDriggs/darling) |
 | darling | 0.24.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Ted Driggs <ted.driggs@outlook.com> | [source](https://github.com/TedDriggs/darling) |
@@ -92,6 +99,7 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | derive_more-impl | 2.1.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Jelte Fennema <github-tech@jeltef.nl> | [source](https://github.com/JelteF/derive_more) |
 | derive_more | 2.1.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Jelte Fennema <github-tech@jeltef.nl> | [source](https://github.com/JelteF/derive_more) |
 | digest | 0.10.7 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/traits) |
+| digest | 0.11.3 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/traits) |
 | directories | 6.0.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Simon Ochsenreither <simon@ochsenreither.de> | [source](https://github.com/soc/directories-rs) |
 | dirs-sys | 0.5.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Simon Ochsenreither <simon@ochsenreither.de> | [source](https://github.com/dirs-dev/dirs-sys-rs) |
 | dirs | 7.0.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Simon Ochsenreither <simon@ochsenreither.de> | [source](https://codeberg.org/dirs/dirs-rs) |
@@ -122,7 +130,7 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | fastrand | 2.5.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com> | [source](https://github.com/smol-rs/fastrand) |
 | fax | 0.2.7 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Sebastian K <s3bk@protonmail.com> | [source](https://github.com/pdf-rs/fax) |
 | fdeflate | 0.3.7 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The image-rs Developers | [source](https://github.com/image-rs/fdeflate) |
-| field-offset | 0.3.6 | MIT | x86_64-unknown-linux-gnu | Diggory Blake <diggsey@googlemail.com> | [source](https://github.com/Diggsey/rust-field-offset) |
+| field-offset | 0.3.8 | MIT | x86_64-unknown-linux-gnu | Diggory Blake <diggsey@googlemail.com> | [source](https://github.com/Diggsey/rust-field-offset) |
 | filetime | 0.2.29 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Alex Crichton <alex@alexcrichton.com> | [source](https://github.com/alexcrichton/filetime) |
 | find-msvc-tools | 0.1.15 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/rust-lang/cc-rs) |
 | fixedbitset | 0.5.9 | MIT | x86_64-unknown-linux-gnu | bluss | [source](https://github.com/petgraph/fixedbitset) |
@@ -175,13 +183,14 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | heck | 0.4.1 | MIT | x86_64-unknown-linux-gnu | Without Boats <woboats@gmail.com> | [source](https://github.com/withoutboats/heck) |
 | heck | 0.5.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/withoutboats/heck) |
 | hex | 0.4.3 | MIT | x86_64-unknown-linux-gnu | KokaKiwi <kokakiwi@kokakiwi.net> | [source](https://github.com/KokaKiwi/rust-hex) |
-| hkdf | 0.12.4 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/KDFs/) |
-| hmac | 0.12.1 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/MACs) |
+| hkdf | 0.13.0 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/KDFs/) |
+| hmac | 0.13.0 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/MACs) |
 | html5ever | 0.39.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The html5ever Project Developers | [source](https://github.com/servo/html5ever) |
 | http-body-util | 0.1.5 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Carl Lerche <me@carllerche.com>; Lucio Franco <luciofranco14@gmail.com>; Sean McArthur <sean@seanmonstar.com> | [source](https://github.com/hyperium/http-body) |
 | http-body | 1.1.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Carl Lerche <me@carllerche.com>; Lucio Franco <luciofranco14@gmail.com>; Sean McArthur <sean@seanmonstar.com> | [source](https://github.com/hyperium/http-body) |
 | http | 1.5.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Alex Crichton <alex@alexcrichton.com>; Carl Lerche <me@carllerche.com>; Sean McArthur <sean@seanmonstar.com> | [source](https://github.com/hyperium/http) |
 | httparse | 1.10.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Sean McArthur <sean@seanmonstar.com> | [source](https://github.com/seanmonstar/httparse) |
+| hybrid-array | 0.4.16 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/hybrid-array) |
 | hyper-rustls | 0.27.10 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/rustls/hyper-rustls) |
 | hyper-util | 0.1.21 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Sean McArthur <sean@seanmonstar.com> | [source](https://github.com/hyperium/hyper-util) |
 | hyper | 1.12.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Sean McArthur <sean@seanmonstar.com> | [source](https://github.com/hyperium/hyper) |
@@ -202,7 +211,7 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | infer | 0.22.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Bojan <dbojan@gmail.com> | [source](https://github.com/bojand/infer) |
 | inotify-sys | 0.1.8 | ISC | x86_64-unknown-linux-gnu | Hanno Braun <hb@hannobraun.de> | [source](https://github.com/hannobraun/inotify-sys) |
 | inotify | 0.11.5 | ISC | x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/hannobraun/inotify-rs) |
-| inout | 0.1.4 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
+| inout | 0.2.6 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/utils) |
 | ipnet | 2.12.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Kris Price <kris@krisprice.nz> | [source](https://github.com/krisprice/ipnet) |
 | is-docker | 0.2.0 | MIT | x86_64-unknown-linux-gnu | Sean Larkin <TheLarkInn@users.noreply.github.com> | [source](https://github.com/TheLarkInn/is-docker) |
 | is-wsl | 0.4.0 | MIT | x86_64-unknown-linux-gnu | Sean Larkin <TheLarkInn@users.noreply.github.com> | [source](https://github.com/TheLarkInn/is-wsl) |
@@ -214,7 +223,8 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | jsonschema | 0.33.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Dmitry Dygalo <dmitry@dygalo.dev> | [source](https://github.com/Stranger6667/jsonschema) |
 | keyboard-types | 0.7.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Pyfisch <pyfisch@posteo.org> | [source](https://github.com/pyfisch/keyboard-types) |
 | keyboard-types | 0.8.3 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Pyfisch <pyfisch@posteo.org> | [source](https://github.com/rust-windowing/keyboard-types) |
-| keyring | 3.6.3 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Walther Chen <walther.chen@gmail.com>; Daniel Brotsky <dev@brotsky.com> | [source](https://github.com/hwchen/keyring-rs.git) |
+| keyring-core | 1.1.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Daniel Brotsky <dev@brotsky.com> | [source](https://github.com/open-source-cooperative/keyring-core.git) |
+| keyring | 4.2.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Daniel Brotsky <dev@brotsky.com> | [source](https://github.com/open-source-cooperative/keyring-rs) |
 | lazy_static | 1.5.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Marvin Löbel <loebel.marvin@gmail.com> | [source](https://github.com/rust-lang-nursery/lazy-static.rs) |
 | libappindicator-sys | 0.9.0 | MIT | x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | registry+https://github.com/rust-lang/crates.io-index |
 | libappindicator | 0.9.0 | MIT | x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | registry+https://github.com/rust-lang/crates.io-index |
@@ -239,7 +249,6 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | muda | 0.20.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/tauri-apps/muda) |
 | new_debug_unreachable | 1.0.6 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Matt Brubeck <mbrubeck@limpet.net>; Jonathan Reem <jonathan.reem@gmail.com> | [source](https://github.com/mbrubeck/rust-debug-unreachable) |
 | nix | 0.27.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu | The nix-rust Project Developers | [source](https://github.com/nix-rust/nix) |
-| nix | 0.29.0 | MIT | x86_64-unknown-linux-gnu | The nix-rust Project Developers | [source](https://github.com/nix-rust/nix) |
 | nix | 0.32.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/nix-rust/nix) |
 | nom | 8.0.0 | MIT | x86_64-unknown-linux-gnu | contact@geoffroycouprie.com | [source](https://github.com/rust-bakery/nom) |
 | notify-types | 2.3.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Daniel Faust <hessijames@gmail.com> | [source](https://github.com/notify-rs/notify.git) |
@@ -289,7 +298,6 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | polling | 3.11.0 | MIT | x86_64-unknown-linux-gnu | Stjepan Glavina <stjepang@gmail.com>; John Nunley <dev@notgull.net> | [source](https://github.com/smol-rs/polling) |
 | potential_utf | 0.1.6 | Unicode-3.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The ICU4X Project Developers | [source](https://github.com/unicode-org/icu4x) |
 | powerfmt | 0.2.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Jacob Pratt <jacob@jhpratt.dev> | [source](https://github.com/jhpratt/powerfmt) |
-| ppv-lite86 | 0.2.21 | MIT | x86_64-unknown-linux-gnu | The CryptoCorrosion Contributors | [source](https://github.com/cryptocorrosion/cryptocorrosion) |
 | precomputed-hash | 0.1.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Emilio Cobos Álvarez <emilio@crisal.io> | [source](https://github.com/emilio/precomputed-hash) |
 | proc-macro-crate | 1.3.1 | MIT | x86_64-unknown-linux-gnu | Bastian Köcher <git@kchr.de> | [source](https://github.com/bkchr/proc-macro-crate) |
 | proc-macro-crate | 2.0.2 | MIT | x86_64-unknown-linux-gnu | Bastian Köcher <git@kchr.de> | [source](https://github.com/bkchr/proc-macro-crate) |
@@ -302,9 +310,6 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | quick-xml | 0.41.0 | MIT | x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/tafia/quick-xml) |
 | quick-xml | 0.42.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/tafia/quick-xml) |
 | quote | 1.0.47 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | David Tolnay <dtolnay@gmail.com> | [source](https://github.com/dtolnay/quote) |
-| rand_chacha | 0.3.1 | MIT | x86_64-unknown-linux-gnu | The Rand Project Developers; The Rust Project Developers; The CryptoCorrosion Contributors | [source](https://github.com/rust-random/rand) |
-| rand_core | 0.6.4 | MIT | x86_64-unknown-linux-gnu | The Rand Project Developers; The Rust Project Developers | [source](https://github.com/rust-random/rand) |
-| rand | 0.8.8 | MIT | x86_64-unknown-linux-gnu | The Rand Project Developers; The Rust Project Developers | [source](https://github.com/rust-random/rand) |
 | raw-window-handle | 0.6.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Osspial <osspial@gmail.com> | [source](https://github.com/rust-windowing/raw-window-handle) |
 | ref-cast-impl | 1.0.27 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | David Tolnay <dtolnay@gmail.com> | [source](https://github.com/dtolnay/ref-cast) |
 | ref-cast | 1.0.27 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | David Tolnay <dtolnay@gmail.com> | [source](https://github.com/dtolnay/ref-cast) |
@@ -327,7 +332,9 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | schemars_derive | 0.8.22 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Graham Esau <gesau@hotmail.co.uk> | [source](https://github.com/GREsau/schemars) |
 | schemars | 0.8.22 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Graham Esau <gesau@hotmail.co.uk> | [source](https://github.com/GREsau/schemars) |
 | scopeguard | 1.2.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | bluss | [source](https://github.com/bluss/scopeguard) |
-| secret-service | 4.0.0 | MIT | x86_64-unknown-linux-gnu | Walther Chen <walther.chen@gmail.com> | [source](https://github.com/hwchen/secret-service-rs.git) |
+| secret-service | 5.2.0 | MIT | x86_64-unknown-linux-gnu | Walther Chen <walther.chen@gmail.com> | [source](https://github.com/hwchen/secret-service-rs.git) |
+| security-framework-sys | 2.17.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Steven Fackler <sfackler@gmail.com>; Kornel <kornel@geekhood.net> | [source](https://github.com/kornelski/rust-security-framework) |
+| security-framework | 3.7.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Steven Fackler <sfackler@gmail.com>; Kornel <kornel@geekhood.net> | [source](https://github.com/kornelski/rust-security-framework) |
 | selectors | 0.38.0 | MPL-2.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The Servo Project Developers | [source](https://github.com/servo/stylo) |
 | semver | 1.0.28 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | David Tolnay <dtolnay@gmail.com> | [source](https://github.com/dtolnay/semver) |
 | serde_core | 1.0.230 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Erick Tryzelaar <erick.tryzelaar@gmail.com>; David Tolnay <dtolnay@gmail.com> | [source](https://github.com/serde-rs/serde) |
@@ -346,8 +353,8 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | serialize-to-javascript | 0.1.2 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Chip Reed <chip@chip.sh> | [source](https://github.com/chippers/serialize-to-javascript) |
 | servo_arc | 0.4.3 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The Servo Project Developers | [source](https://github.com/servo/stylo) |
 | sevenz-rust2 | 0.25.0 | Apache-2.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/hasenbanck/sevenz-rust) |
-| sha1 | 0.10.7 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/hashes) |
 | sha2 | 0.10.9 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/hashes) |
+| sha2 | 0.11.3 | MIT | x86_64-unknown-linux-gnu | RustCrypto Developers | [source](https://github.com/RustCrypto/hashes) |
 | shlex | 2.0.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | comex <comexk@gmail.com>; Fenhl <fenhl@fenhl.net>; Adrian Taylor <adetaylor@chromium.org>; Alex Touchet <alextouchet@outlook.com>; Daniel Parks <dp+git@oxidized.org>; Garrett Berg <googberg@gmail.com> | [source](https://github.com/comex/rust-shlex) |
 | signal-hook-registry | 1.4.8 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu | Michal 'vorner' Vaner <vorner@vorner.cz>; Masaki Hara <ackie.h.gmai@gmail.com> | [source](https://github.com/vorner/signal-hook) |
 | simd-adler32 | 0.3.10 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Marvin Countryman <me@maar.vin> | [source](https://github.com/mcountryman/simd-adler32) |
@@ -359,7 +366,6 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | soup3-sys | 0.5.0 | MIT | x86_64-unknown-linux-gnu | The Gtk-rs Project Developers | [source](https://gitlab.gnome.org/World/Rust/soup3-rs) |
 | soup3 | 0.5.0 | MIT | x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://gitlab.gnome.org/World/Rust/soup3-rs) |
 | stable_deref_trait | 1.2.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Robert Grosse <n210241048576@gmail.com> | [source](https://github.com/storyyeller/stable_deref_trait) |
-| static_assertions | 1.1.0 | MIT | x86_64-unknown-linux-gnu | Nikolai Vazquez | [source](https://github.com/nvzqz/static-assertions-rs) |
 | static_vcruntime | 3.0.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/ChrisDenton/static_vcruntime) |
 | string_cache_codegen | 0.6.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The Servo Project Developers | [source](https://github.com/servo/string-cache) |
 | string_cache | 0.9.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | The Servo Project Developers | [source](https://github.com/servo/string-cache) |
@@ -463,21 +469,19 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | winapi | 0.3.9 | MIT | x86_64-pc-windows-msvc | Peter Atashian <retep998@gmail.com> | [source](https://github.com/retep998/winapi-rs) |
 | window-vibrancy | 0.8.1 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc | Tauri Programme within The Commons Conservancy | [source](https://github.com/tauri-apps/tauri-plugin-vibrancy) |
 | windows_x86_64_msvc | 0.52.6 | MIT | x86_64-pc-windows-msvc | Microsoft | [source](https://github.com/microsoft/windows-rs) |
-| windows_x86_64_msvc | 0.53.1 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-collections | 0.3.2 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-core | 0.62.2 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-future | 0.3.2 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-implement | 0.60.2 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-interface | 0.59.3 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-link | 0.2.1 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
+| windows-native-keyring-store | 1.1.0 | MIT | x86_64-pc-windows-msvc | Daniel Brotsky <dev@brotsky.com> | [source](https://github.com/open-source-cooperative/windows-native-keyring-store.git) |
 | windows-numerics | 0.3.1 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-result | 0.4.1 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-strings | 0.5.1 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-sys | 0.59.0 | MIT | x86_64-pc-windows-msvc | Microsoft | [source](https://github.com/microsoft/windows-rs) |
-| windows-sys | 0.60.2 | MIT | x86_64-pc-windows-msvc | Microsoft | [source](https://github.com/microsoft/windows-rs) |
 | windows-sys | 0.61.2 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-targets | 0.52.6 | MIT | x86_64-pc-windows-msvc | Microsoft | [source](https://github.com/microsoft/windows-rs) |
-| windows-targets | 0.53.5 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-threading | 0.2.1 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows-version | 0.1.7 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
 | windows | 0.62.2 | MIT | x86_64-pc-windows-msvc | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/microsoft/windows-rs) |
@@ -492,16 +496,13 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | x11rb-protocol | 0.13.2 | MIT | x86_64-unknown-linux-gnu | Uli Schlachter <psychon@znc.in>; Eduardo Sánchez Muñoz <eduardosm-dev@e64.io>; notgull <jtnunley01@gmail.com> | [source](https://github.com/psychon/x11rb) |
 | x11rb | 0.13.2 | MIT | x86_64-unknown-linux-gnu | Uli Schlachter <psychon@znc.in>; Eduardo Sánchez Muñoz <eduardosm-dev@e64.io>; notgull <jtnunley01@gmail.com> | [source](https://github.com/psychon/x11rb) |
 | xattr | 1.7.0 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu | Steven Allen <steven@stebalien.com> | [source](https://github.com/Stebalien/xattr) |
-| xdg-home | 1.3.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/zeenix/xdg-home) |
 | xkeysym | 0.2.1 | MIT | x86_64-unknown-linux-gnu | John Nunley <jtnunley01@gmail.com> | [source](https://github.com/notgull/xkeysym) |
 | yoke-derive | 0.8.4 | Unicode-3.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Manish Goregaokar <manishsmail@gmail.com> | [source](https://github.com/unicode-org/icu4x) |
 | yoke | 0.8.4 | Unicode-3.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Manish Goregaokar <manishsmail@gmail.com> | [source](https://github.com/unicode-org/icu4x) |
-| zbus_macros | 4.4.0 | MIT | x86_64-unknown-linux-gnu | Marc-André Lureau <marcandre.lureau@redhat.com>; Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/dbus2/zbus/) |
-| zbus_macros | 5.19.0 | MIT | x86_64-unknown-linux-gnu | Marc-André Lureau <marcandre.lureau@redhat.com>; Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
-| zbus_names | 3.0.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/dbus2/zbus/) |
+| zbus_macros | 5.19.2 | MIT | x86_64-unknown-linux-gnu | Marc-André Lureau <marcandre.lureau@redhat.com>; Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
 | zbus_names | 4.3.5 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
-| zbus | 4.4.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/dbus2/zbus/) |
-| zbus | 5.19.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
+| zbus-secret-service-keyring-store | 1.0.1 | MIT | x86_64-unknown-linux-gnu | Daniel Brotsky <dev@brotsky.com> | [source](https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git) |
+| zbus | 5.19.2 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
 | zcheapstr | 1.2.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zcheapstr/) |
 | zerocopy-derive | 0.8.63 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/google/zerocopy) |
 | zerocopy | 0.8.63 | MIT | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/google/zerocopy) |
@@ -518,26 +519,23 @@ The checked-in about.hbs template is rendered by cargo-about for: x86_64-unknown
 | zopfli | 0.8.4 | Apache-2.0 | aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/zopfli-rs/zopfli) |
 | zune-core | 0.5.3 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | Not listed in Cargo metadata; copyright notices remain verbatim in the license text. | [source](https://github.com/etemesi254/zune-image) |
 | zune-jpeg | 0.5.15 | MIT | aarch64-apple-darwin, x86_64-apple-darwin | caleb <etemesicaleb@gmail.com> | [source](https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg) |
-| zvariant_derive | 4.2.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/dbus2/zbus/) |
 | zvariant_derive | 5.15.1 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
-| zvariant_utils | 2.1.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org>; turbocooler <turbocooler@cocaine.ninja> | [source](https://github.com/dbus2/zbus/) |
-| zvariant_utils | 4.2.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org>; turbocooler <turbocooler@cocaine.ninja> | [source](https://github.com/z-galaxy/zbus/) |
-| zvariant | 4.2.0 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/dbus2/zbus/) |
-| zvariant | 5.15.1 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
+| zvariant_utils | 4.2.1 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org>; turbocooler <turbocooler@cocaine.ninja> | [source](https://github.com/z-galaxy/zbus/) |
+| zvariant | 5.15.2 | MIT | x86_64-unknown-linux-gnu | Zeeshan Ali Khan <zeeshanak@gnome.org> | [source](https://github.com/z-galaxy/zbus/) |
 
 ### Resolved Rust license alternatives
 
 For crates declaring alternatives, the listed SPDX IDs are the branch or branches cargo-about resolved from actual source license files for the listed target set:
 - `adler2@2.0.1`: declared `0BSD OR MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `aes@0.8.4`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `aes@0.9.4`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `ahash@0.8.12`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `aho-corasick@1.1.5`: declared `Unlicense OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `anyhow@1.0.104`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `apple-native-keyring-store@1.0.3`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `arboard@3.7.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `async-broadcast@0.7.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `async-channel@2.5.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `async-executor@1.14.1`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
-- `async-fs@2.2.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `async-io@2.6.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `async-lock@3.5.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `async-process@2.5.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
@@ -555,7 +553,8 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `bitflags@1.3.2`: declared `MIT/Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `bitflags@2.13.2`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `block-buffer@0.10.4`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `block-padding@0.3.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `block-buffer@0.12.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `block-padding@0.4.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `blocking@1.7.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `brotli-decompressor@6.3.1`: declared `BSD-3-Clause/MIT`; selected `BSD-3-Clause` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `bumpalo@3.20.4`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -566,30 +565,37 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `camino@1.2.6`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `cargo_toml@1.0.1`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `cargo-platform@0.1.9`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `cbc@0.1.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `cbc@0.2.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `cc@1.11.2`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `cfg-expr@0.15.8`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `cfg-if@1.0.5`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `cipher@0.4.4`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `cipher@0.5.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `cmov@0.5.4`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `command-group@5.0.1`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `concurrent-queue@2.5.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `const-oid@0.10.3`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `constant_time_eq@0.6.1`: declared `CC0-1.0 OR MIT-0 OR Apache-2.0`; selected `Apache-2.0` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `cookie@0.18.3`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `core-foundation-sys@0.8.7`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `core-foundation@0.10.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `core-graphics-types@0.2.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `core-graphics@0.25.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
+- `cpubits@0.1.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `cpufeatures@0.2.17`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `cpufeatures@0.3.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `crc-catalog@2.5.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `crc@3.4.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `crc32fast@1.5.5`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `crossbeam-channel@0.5.17`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `crossbeam-utils@0.8.23`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `crypto-common@0.1.7`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `crypto-common@0.2.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `ctor@1.0.14`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `ctutils@0.4.9`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `dbus@0.9.12`: declared `Apache-2.0/MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `deranged@0.5.9`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `digest@0.10.7`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `digest@0.11.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `directories@6.0.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `dirs-sys@0.5.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `dirs@7.0.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -609,7 +615,7 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `event-listener@5.4.2`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `fastrand@2.5.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `fdeflate@0.3.7`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `field-offset@0.3.6`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `field-offset@0.3.8`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `filetime@0.2.29`: declared `MIT/Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `find-msvc-tools@0.1.15`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `fixedbitset@0.5.9`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
@@ -640,11 +646,12 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `heck@0.4.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `heck@0.5.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `hex@0.4.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
-- `hkdf@0.12.4`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
-- `hmac@0.12.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `hkdf@0.13.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `hmac@0.13.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `html5ever@0.39.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `http@1.5.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `httparse@1.10.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `hybrid-array@0.4.16`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `hyper-rustls@0.27.10`: declared `Apache-2.0 OR ISC OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `ident_case@1.0.1`: declared `MIT/Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `idna_adapter@1.2.2`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -652,14 +659,15 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `image@0.25.10`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `indexmap@1.9.3`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `indexmap@2.14.2`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `inout@0.1.4`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `inout@0.2.6`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `ipnet@2.12.2`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `itoa@1.0.19`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `json-patch@4.2.0`: declared `MIT/Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `jsonptr@0.7.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `keyboard-types@0.7.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `keyboard-types@0.8.3`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `keyring@3.6.3`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `keyring-core@1.1.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `keyring@4.2.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `lazy_static@1.5.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `libappindicator-sys@0.9.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `libappindicator@0.9.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
@@ -705,7 +713,6 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `png@0.18.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `polling@3.11.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `powerfmt@0.2.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `ppv-lite86@0.2.21`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `proc-macro-crate@1.3.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `proc-macro-crate@2.0.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `proc-macro-crate@3.5.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
@@ -715,9 +722,6 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `pxfm@0.1.30`: declared `BSD-3-Clause OR Apache-2.0`; selected `Apache-2.0` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `quick-error@2.0.1`: declared `MIT/Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `quote@1.0.47`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `rand_chacha@0.3.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
-- `rand_core@0.6.4`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
-- `rand@0.8.8`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `raw-window-handle@0.6.2`: declared `MIT OR Apache-2.0 OR Zlib`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `ref-cast-impl@1.0.27`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `ref-cast@1.0.27`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -734,7 +738,9 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `ryu@1.0.23`: declared `Apache-2.0 OR BSL-1.0`; selected `Apache-2.0` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `same-file@1.0.6`: declared `Unlicense/MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `scopeguard@1.2.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `secret-service@4.0.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `secret-service@5.2.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `security-framework-sys@2.17.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
+- `security-framework@3.7.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `semver@1.0.28`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `serde_core@1.0.230`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `serde_derive_internals@0.29.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -751,8 +757,8 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `serialize-to-javascript-impl@0.1.2`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `serialize-to-javascript@0.1.2`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `servo_arc@0.4.3`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `sha1@0.10.7`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `sha2@0.10.9`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
+- `sha2@0.11.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `shlex@2.0.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `signal-hook-registry@1.4.8`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu.
 - `siphasher@1.0.4`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -760,7 +766,6 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `socket2@0.6.5`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `softbuffer@0.4.8`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `stable_deref_trait@1.2.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
-- `static_assertions@1.1.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `static_vcruntime@3.0.0`: declared `MIT OR Apache-2.0 OR Zlib`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `string_cache_codegen@0.6.1`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `string_cache@0.9.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -823,21 +828,19 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `winapi@0.3.9`: declared `MIT/Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `window-vibrancy@0.8.1`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc.
 - `windows_x86_64_msvc@0.52.6`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
-- `windows_x86_64_msvc@0.53.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-collections@0.3.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-core@0.62.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-future@0.3.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-implement@0.60.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-interface@0.59.3`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-link@0.2.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
+- `windows-native-keyring-store@1.1.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-numerics@0.3.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-result@0.4.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-strings@0.5.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-sys@0.59.0`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
-- `windows-sys@0.60.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-sys@0.61.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-targets@0.52.6`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
-- `windows-targets@0.53.5`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-threading@0.2.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows-version@0.1.7`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
 - `windows@0.62.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-pc-windows-msvc.
@@ -847,6 +850,7 @@ For crates declaring alternatives, the listed SPDX IDs are the branch or branche
 - `x11rb@0.13.2`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `xattr@1.7.0`: declared `MIT OR Apache-2.0`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-unknown-linux-gnu.
 - `xkeysym@0.2.1`: declared `MIT OR Apache-2.0 OR Zlib`; selected `MIT` for x86_64-unknown-linux-gnu.
+- `zbus-secret-service-keyring-store@1.0.1`: declared `MIT OR Apache-2.0`; selected `MIT` for x86_64-unknown-linux-gnu.
 - `zerocopy-derive@0.8.63`: declared `BSD-2-Clause OR Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin.
 - `zerocopy@0.8.63`: declared `BSD-2-Clause OR Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
 - `zeroize_derive@1.5.0`: declared `Apache-2.0 OR MIT`; selected `MIT` for aarch64-apple-darwin, x86_64-apple-darwin, x86_64-pc-windows-msvc, x86_64-unknown-linux-gnu.
@@ -7546,6 +7550,42 @@ Repository: https://github.com/websockets/ws
 
 ### MIT
 
+Source text SHA-256 (raw file bytes): `003736bc98408b53511b9cc8ff5d1af3bf0a8f17d53841cc39d8ab1b96a195b0`.
+
+Applies to:
+- [Rust crate cpubits](https://github.com/RustCrypto/utils); versions: [0.1.1](https://crates.io/api/v1/crates/cpubits/0.1.1/download); license text file: `cpubits@0.1.1/LICENSE-MIT`
+
+````text
+Copyright (c) 2023-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
 Source text SHA-256 (raw file bytes): `025436edff4cfcdde17a5811fdea78892d8482efd1abdec5a17872d07a4f2112`.
 
 Applies to:
@@ -7703,6 +7743,42 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `074585dbaf488db540c26f7b20f36053a157d7580bb1c390dc9f6afdb017c83a`.
+
+Applies to:
+- [Rust crate secret-service](https://github.com/hwchen/secret-service-rs.git); versions: [5.2.0](https://crates.io/api/v1/crates/secret-service/5.2.0/download); license text file: `secret-service@5.2.0/LICENSE-MIT`
+
+````text
+Copyright (c) 2025 secret-service Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -7873,42 +7949,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-````
-
-### MIT
-
-Source text SHA-256 (raw file bytes): `0d13fdf5615ccc7e7123b58b5c88b0d2bbabe345cd70b94e094ee44034db5be6`.
-
-Applies to:
-- [Rust crate secret-service](https://github.com/hwchen/secret-service-rs.git); versions: [4.0.0](https://crates.io/api/v1/crates/secret-service/4.0.0/download); license text file: `secret-service@4.0.0/LICENSE-MIT`
-
-````text
-Copyright (c) 2016 secret-service Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -8085,7 +8125,10 @@ DEALINGS IN THE SOFTWARE.
 Source text SHA-256 (raw file bytes): `157cc607717b1b372a69f6b4526f6ad18c1279af9f3267835cca2943f37bc07d`.
 
 Applies to:
-- [Rust crate keyring](https://github.com/hwchen/keyring-rs.git); versions: [3.6.3](https://crates.io/api/v1/crates/keyring/3.6.3/download); license text file: `keyring@3.6.3/LICENSE-MIT`
+- [Rust crate apple-native-keyring-store](https://github.com/open-source-cooperative/apple-native-keyring-store.git); versions: [1.0.3](https://crates.io/api/v1/crates/apple-native-keyring-store/1.0.3/download)
+- [Rust crate keyring](https://github.com/open-source-cooperative/keyring-rs); versions: [4.2.0](https://crates.io/api/v1/crates/keyring/4.2.0/download)
+- [Rust crate keyring-core](https://github.com/open-source-cooperative/keyring-core.git); versions: [1.1.1](https://crates.io/api/v1/crates/keyring-core/1.1.1/download)
+- [Rust crate zbus-secret-service-keyring-store](https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git); versions: [1.0.1](https://crates.io/api/v1/crates/zbus-secret-service-keyring-store/1.0.1/download)
 
 ````text
 Copyright (c) 2016 keyring Developers
@@ -8215,6 +8258,42 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `1b9916aeb17b63b74372d5493b6c6ce828eef2853e1dc48ac2bba701f148920c`.
+
+Applies to:
+- [Rust crate windows-native-keyring-store](https://github.com/open-source-cooperative/windows-native-keyring-store.git); versions: [1.1.0](https://crates.io/api/v1/crates/windows-native-keyring-store/1.1.0/download); license text file: `windows-native-keyring-store@1.1.0/LICENSE-MIT`
+
+````text
+Copyright (c) 2016 keyring Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -8373,45 +8452,6 @@ DBUS_END_DECLS
 
 ### MIT
 
-Source text SHA-256 (raw file bytes): `209fbbe0ad52d9235e37badf9cadfe4dbdc87203179c0899e738b39ade42177b`.
-
-Applies to:
-- [Rust crate rand](https://github.com/rust-random/rand); versions: [0.8.8](https://crates.io/api/v1/crates/rand/0.8.8/download)
-- [Rust crate rand_chacha](https://github.com/rust-random/rand); versions: [0.3.1](https://crates.io/api/v1/crates/rand_chacha/0.3.1/download)
-- [Rust crate rand_core](https://github.com/rust-random/rand); versions: [0.6.4](https://crates.io/api/v1/crates/rand_core/0.6.4/download)
-
-````text
-Copyright 2018 Developers of the Rand project
-Copyright (c) 2014 The Rust Project Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-````
-
-### MIT
-
 Source text SHA-256 (raw file bytes): `20c097d0de27e2adc179140a3d542091951a030699c7e1c78655f2a2d08d4e3e`.
 
 Applies to:
@@ -8535,7 +8575,6 @@ Applies to:
 - [Rust crate anyhow](https://github.com/dtolnay/anyhow); versions: [1.0.104](https://crates.io/api/v1/crates/anyhow/1.0.104/download)
 - [Rust crate async-channel](https://github.com/smol-rs/async-channel); versions: [2.5.0](https://crates.io/api/v1/crates/async-channel/2.5.0/download)
 - [Rust crate async-executor](https://github.com/smol-rs/async-executor); versions: [1.14.1](https://crates.io/api/v1/crates/async-executor/1.14.1/download)
-- [Rust crate async-fs](https://github.com/smol-rs/async-fs); versions: [2.2.0](https://crates.io/api/v1/crates/async-fs/2.2.0/download)
 - [Rust crate async-io](https://github.com/smol-rs/async-io); versions: [2.6.0](https://crates.io/api/v1/crates/async-io/2.6.0/download)
 - [Rust crate async-lock](https://github.com/smol-rs/async-lock); versions: [3.5.0](https://crates.io/api/v1/crates/async-lock/3.5.0/download)
 - [Rust crate async-process](https://github.com/smol-rs/async-process); versions: [2.5.0](https://crates.io/api/v1/crates/async-process/2.5.0/download)
@@ -8592,11 +8631,8 @@ Applies to:
 - [Rust crate unicode-ident](https://github.com/dtolnay/unicode-ident); versions: [1.0.27](https://crates.io/api/v1/crates/unicode-ident/1.0.27/download)
 - [Rust crate x11](https://github.com/AltF02/x11-rs.git); versions: [2.21.0](https://crates.io/api/v1/crates/x11/2.21.0/download)
 - [Rust crate x11-dl](https://github.com/AltF02/x11-rs.git); versions: [2.21.0](https://crates.io/api/v1/crates/x11-dl/2.21.0/download)
-- [Rust crate xdg-home](https://github.com/zeenix/xdg-home); versions: [1.3.0](https://crates.io/api/v1/crates/xdg-home/1.3.0/download)
-- [Rust crate zbus_names](https://github.com/dbus2/zbus/); versions: [3.0.0](https://crates.io/api/v1/crates/zbus_names/3.0.0/download)
 - [Rust crate zmij](https://github.com/dtolnay/zmij); versions: [1.0.23](https://crates.io/api/v1/crates/zmij/1.0.23/download)
-- [Rust crate zvariant_utils](https://github.com/dbus2/zbus/); versions: [2.1.0](https://crates.io/api/v1/crates/zvariant_utils/2.1.0/download)
-- [Rust crate zvariant_utils](https://github.com/z-galaxy/zbus/); versions: [4.2.0](https://crates.io/api/v1/crates/zvariant_utils/4.2.0/download)
+- [Rust crate zvariant_utils](https://github.com/z-galaxy/zbus/); versions: [4.2.1](https://crates.io/api/v1/crates/zvariant_utils/4.2.1/download)
 
 ````text
 Permission is hereby granted, free of charge, to any
@@ -8761,17 +8797,50 @@ SOFTWARE.
 
 ### MIT
 
+Source text SHA-256 (raw file bytes): `25f77efa393854f7c15eaf6a2589a2071db2d7337642742763adb12bdecf0445`.
+
+Applies to:
+- [Rust crate aes](https://github.com/RustCrypto/block-ciphers); versions: [0.9.4](https://crates.io/api/v1/crates/aes/0.9.4/download); license text file: `aes@0.9.4/LICENSE-MIT`
+
+````text
+Copyright (c) 2018-2024 The RustCrypto Project Developers
+Copyright (c) 2018 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
 Source text SHA-256 (raw file bytes): `260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad`.
 
 Applies to:
-- [Rust crate zbus](https://github.com/dbus2/zbus/); versions: [4.4.0](https://crates.io/api/v1/crates/zbus/4.4.0/download)
-- [Rust crate zbus](https://github.com/z-galaxy/zbus/); versions: [5.19.0](https://crates.io/api/v1/crates/zbus/5.19.0/download)
-- [Rust crate zbus_macros](https://github.com/dbus2/zbus/); versions: [4.4.0](https://crates.io/api/v1/crates/zbus_macros/4.4.0/download)
-- [Rust crate zbus_macros](https://github.com/z-galaxy/zbus/); versions: [5.19.0](https://crates.io/api/v1/crates/zbus_macros/5.19.0/download)
+- [Rust crate zbus](https://github.com/z-galaxy/zbus/); versions: [5.19.2](https://crates.io/api/v1/crates/zbus/5.19.2/download)
+- [Rust crate zbus_macros](https://github.com/z-galaxy/zbus/); versions: [5.19.2](https://crates.io/api/v1/crates/zbus_macros/5.19.2/download)
 - [Rust crate zbus_names](https://github.com/z-galaxy/zbus/); versions: [4.3.5](https://crates.io/api/v1/crates/zbus_names/4.3.5/download)
-- [Rust crate zvariant](https://github.com/dbus2/zbus/); versions: [4.2.0](https://crates.io/api/v1/crates/zvariant/4.2.0/download)
-- [Rust crate zvariant](https://github.com/z-galaxy/zbus/); versions: [5.15.1](https://crates.io/api/v1/crates/zvariant/5.15.1/download)
-- [Rust crate zvariant_derive](https://github.com/dbus2/zbus/); versions: [4.2.0](https://crates.io/api/v1/crates/zvariant_derive/4.2.0/download)
+- [Rust crate zvariant](https://github.com/z-galaxy/zbus/); versions: [5.15.2](https://crates.io/api/v1/crates/zvariant/5.15.2/download)
 - [Rust crate zvariant_derive](https://github.com/z-galaxy/zbus/); versions: [5.15.1](https://crates.io/api/v1/crates/zvariant_derive/5.15.1/download)
 
 ````text
@@ -9042,43 +9111,6 @@ Applies to:
 
 ````text
 Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-````
-
-### MIT
-
-Source text SHA-256 (raw file bytes): `304b898acad7f02e03d6d8832d682a3b43ee729ab5d3a069af5a36979083b6b4`.
-
-Applies to:
-- [Rust crate inout](https://github.com/RustCrypto/utils); versions: [0.1.4](https://crates.io/api/v1/crates/inout/0.1.4/download); license text file: `inout@0.1.4/LICENSE-MIT`
-
-````text
-Copyright (c) 2022 The RustCrypto Project Developers
-Copyright (c) 2022 Artyom Pavlov
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -10320,42 +10352,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ### MIT
 
-Source text SHA-256 (raw file bytes): `4cada0bd02ea3692eee6f16400d86c6508bbd3bafb2b65fed0419f36d4f83e8f`.
-
-Applies to:
-- [Rust crate ppv-lite86](https://github.com/cryptocorrosion/cryptocorrosion); versions: [0.2.21](https://crates.io/api/v1/crates/ppv-lite86/0.2.21/download); license text file: `ppv-lite86@0.2.21/LICENSE-MIT`
-
-````text
-Copyright (c) 2019 The CryptoCorrosion Contributors
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-````
-
-### MIT
-
 Source text SHA-256 (raw file bytes): `4dbda04344456f09a7a588140455413a9ac59b6b26a1ef7cdf9c800c012d87f0`.
 
 Applies to:
@@ -10827,42 +10823,6 @@ THE SOFTWARE.
 
 ### MIT
 
-Source text SHA-256 (raw file bytes): `5c7bd92d1f096f12203dc1b601e3cb17484fa1b023e30b6b8edcc80e416237ec`.
-
-Applies to:
-- [Rust crate cipher](https://github.com/RustCrypto/traits); versions: [0.4.4](https://crates.io/api/v1/crates/cipher/0.4.4/download); license text file: `cipher@0.4.4/LICENSE-MIT`
-
-````text
-Copyright (c) 2016-2020 RustCrypto Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-````
-
-### MIT
-
 Source text SHA-256 (raw file bytes): `5cf1c9dc617e4cad7fa03181ff893601ad5243aa3be527ef39034e1cd6377676`.
 
 Applies to:
@@ -11196,7 +11156,7 @@ DEALINGS IN THE SOFTWARE.
 Source text SHA-256 (raw file bytes): `63af4bea227c94d021e99427f6ca3a4b8efddadcca93ab6130f708cf6138cf68`.
 
 Applies to:
-- [Rust crate cbc](https://github.com/RustCrypto/block-modes); versions: [0.1.2](https://crates.io/api/v1/crates/cbc/0.1.2/download); license text file: `cbc@0.1.2/LICENSE-MIT`
+- [Rust crate cbc](https://github.com/RustCrypto/block-modes); versions: [0.2.1](https://crates.io/api/v1/crates/cbc/0.2.1/download); license text file: `cbc@0.2.1/LICENSE-MIT`
 
 ````text
 Copyright (c) 2018-2022 RustCrypto Developers
@@ -11430,7 +11390,7 @@ DEALINGS IN THE SOFTWARE.
 Source text SHA-256 (raw file bytes): `66e3ee1fa7f909ad3c612d556f2a0cdabcd809ad6e66f3b0605015ac64841b70`.
 
 Applies to:
-- [Rust crate nix](https://github.com/nix-rust/nix); versions: [0.27.1](https://crates.io/api/v1/crates/nix/0.27.1/download), [0.29.0](https://crates.io/api/v1/crates/nix/0.29.0/download), [0.32.0](https://crates.io/api/v1/crates/nix/0.32.0/download)
+- [Rust crate nix](https://github.com/nix-rust/nix); versions: [0.27.1](https://crates.io/api/v1/crates/nix/0.27.1/download), [0.32.0](https://crates.io/api/v1/crates/nix/0.32.0/download)
 
 ````text
 The MIT License (MIT)
@@ -11533,6 +11493,43 @@ Applies to:
 
 ````text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9`.
+
+Applies to:
+- [Rust crate cmov](https://github.com/RustCrypto/utils); versions: [0.5.4](https://crates.io/api/v1/crates/cmov/0.5.4/download)
+- [Rust crate hybrid-array](https://github.com/RustCrypto/hybrid-array); versions: [0.4.16](https://crates.io/api/v1/crates/hybrid-array/0.4.16/download)
+
+````text
+Copyright (c) 2022-2026 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -11677,6 +11674,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa`.
+
+Applies to:
+- [Rust crate const-oid](https://github.com/RustCrypto/formats); versions: [0.10.3](https://crates.io/api/v1/crates/const-oid/0.10.3/download)
+- [Rust crate cpufeatures](https://github.com/RustCrypto/utils); versions: [0.3.1](https://crates.io/api/v1/crates/cpufeatures/0.3.1/download)
+
+````text
+Copyright (c) 2020-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -11975,6 +12009,45 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `831e0f43ad0bf014c1c4fec5767aae470434c1d66d6e671be2d823e729063e25`.
+
+Applies to:
+- [Rust crate sha2](https://github.com/RustCrypto/hashes); versions: [0.11.3](https://crates.io/api/v1/crates/sha2/0.11.3/download); license text file: `sha2@0.11.3/LICENSE-MIT`
+
+````text
+Copyright (c) 2016-2026 The RustCrypto Project Developers
+Copyright (c) 2016 Artyom Pavlov
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2006-2009 Graydon Hoare
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -12554,6 +12627,147 @@ DEALINGS IN THE SOFTWARE.
 
 ### MIT
 
+Source text SHA-256 (raw file bytes): `91585c36e4fb9ab4ca0d3dfac5d66d3c0c62cc51f640a0e1196542daf2267eae`.
+
+Applies to:
+- [Rust crate ctutils](https://github.com/RustCrypto/utils); versions: [0.4.9](https://crates.io/api/v1/crates/ctutils/0.4.9/download); license text file: `ctutils@0.4.9/LICENSE-MIT`
+
+````text
+Copyright (c) 2025-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `91e934255ba3b2f21103d68c5581c23ef34aa95c4628e4405b8c901935e11c69`.
+
+Applies to:
+- [Rust crate security-framework](https://github.com/kornelski/rust-security-framework); versions: [3.7.0](https://crates.io/api/v1/crates/security-framework/3.7.0/download)
+- [Rust crate security-framework-sys](https://github.com/kornelski/rust-security-framework); versions: [2.17.0](https://crates.io/api/v1/crates/security-framework-sys/2.17.0/download)
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2015 Steven Fackler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `950d712c518a02fcb7cff96950aee304a1cc5283361712c980ea21e8d6d669a5`.
+
+Applies to:
+- [Rust crate cipher](https://github.com/RustCrypto/traits); versions: [0.5.3](https://crates.io/api/v1/crates/cipher/0.5.3/download); license text file: `cipher@0.5.3/LICENSE-MIT`
+
+````text
+Copyright (c) 2016-2025 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `98181e7249d0c01737645ec982499ce99a0f07eb8f7d625b8840d799d10dbc01`.
+
+Applies to:
+- [Rust crate block-buffer](https://github.com/RustCrypto/utils); versions: [0.12.3](https://crates.io/api/v1/crates/block-buffer/0.12.3/download)
+- [Rust crate block-padding](https://github.com/RustCrypto/utils); versions: [0.4.2](https://crates.io/api/v1/crates/block-padding/0.4.2/download)
+
+````text
+Copyright (c) 2018-2025 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
 Source text SHA-256 (raw file bytes): `9c5a80639a57c1c945570e7ebbca0706305849ce3c098021325cca9db2f7acc4`.
 
 Applies to:
@@ -12629,7 +12843,7 @@ SOFTWARE.
 Source text SHA-256 (raw file bytes): `9dd44491b4cf95dcfa2963943b3ae91bff9a78d13049a9e0b53e0d0b0a9c8f4e`.
 
 Applies to:
-- [Rust crate field-offset](https://github.com/Diggsey/rust-field-offset); versions: [0.3.6](https://crates.io/api/v1/crates/field-offset/0.3.6/download); license text file: `field-offset@0.3.6/LICENSE-MIT`
+- [Rust crate field-offset](https://github.com/Diggsey/rust-field-offset); versions: [0.3.8](https://crates.io/api/v1/crates/field-offset/0.3.8/download); license text file: `field-offset@0.3.8/LICENSE-MIT`
 
 ````text
 MIT License
@@ -12744,7 +12958,7 @@ Source text SHA-256 (raw file bytes): `9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7
 
 Applies to:
 - [Rust crate digest](https://github.com/RustCrypto/traits); versions: [0.10.7](https://crates.io/api/v1/crates/digest/0.10.7/download)
-- [Rust crate hmac](https://github.com/RustCrypto/MACs); versions: [0.12.1](https://crates.io/api/v1/crates/hmac/0.12.1/download)
+- [Rust crate hmac](https://github.com/RustCrypto/MACs); versions: [0.13.0](https://crates.io/api/v1/crates/hmac/0.13.0/download)
 
 ````text
 Copyright (c) 2017 Artyom Pavlov
@@ -12930,6 +13144,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `a07fcacc3c60de4dc0fab10ac9d6aaba7379974e28451c99da7f7df09c25b28c`.
+
+Applies to:
+- [Rust crate inout](https://github.com/RustCrypto/utils); versions: [0.2.6](https://crates.io/api/v1/crates/inout/0.2.6/download); license text file: `inout@0.2.6/LICENSE-MIT`
+
+````text
+Copyright (c) 2022-2025 The RustCrypto Project Developers
+Copyright (c) 2022 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -13232,6 +13483,43 @@ Applies to:
 
 ````text
 Copyright (c) 2020-2025 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad`.
+
+Applies to:
+- [Rust crate digest](https://github.com/RustCrypto/traits); versions: [0.11.3](https://crates.io/api/v1/crates/digest/0.11.3/download); license text file: `digest@0.11.3/LICENSE-MIT`
+
+````text
+Copyright (c) 2017-2025 RustCrypto Developers
+Copyright (c) 2017 Artyom Pavlov
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -13906,8 +14194,7 @@ DEALINGS IN THE SOFTWARE.
 Source text SHA-256 (raw file bytes): `b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1`.
 
 Applies to:
-- [Rust crate sha1](https://github.com/RustCrypto/hashes); versions: [0.10.7](https://crates.io/api/v1/crates/sha1/0.10.7/download)
-- [Rust crate sha2](https://github.com/RustCrypto/hashes); versions: [0.10.9](https://crates.io/api/v1/crates/sha2/0.10.9/download)
+- [Rust crate sha2](https://github.com/RustCrypto/hashes); versions: [0.10.9](https://crates.io/api/v1/crates/sha2/0.10.9/download); license text file: `sha2@0.10.9/LICENSE-MIT`
 
 ````text
 Copyright (c) 2006-2009 Graydon Hoare
@@ -14237,7 +14524,7 @@ Source text SHA-256 (raw file bytes): `c2cfccb812fe482101a8f04597dfc5a9991a6b274
 
 Applies to:
 - [Rust crate windows](https://github.com/microsoft/windows-rs); versions: [0.62.2](https://crates.io/api/v1/crates/windows/0.62.2/download)
-- [Rust crate windows_x86_64_msvc](https://github.com/microsoft/windows-rs); versions: [0.52.6](https://crates.io/api/v1/crates/windows_x86_64_msvc/0.52.6/download), [0.53.1](https://crates.io/api/v1/crates/windows_x86_64_msvc/0.53.1/download)
+- [Rust crate windows_x86_64_msvc](https://github.com/microsoft/windows-rs); versions: [0.52.6](https://crates.io/api/v1/crates/windows_x86_64_msvc/0.52.6/download)
 - [Rust crate windows-collections](https://github.com/microsoft/windows-rs); versions: [0.3.2](https://crates.io/api/v1/crates/windows-collections/0.3.2/download)
 - [Rust crate windows-core](https://github.com/microsoft/windows-rs); versions: [0.62.2](https://crates.io/api/v1/crates/windows-core/0.62.2/download)
 - [Rust crate windows-future](https://github.com/microsoft/windows-rs); versions: [0.3.2](https://crates.io/api/v1/crates/windows-future/0.3.2/download)
@@ -14247,8 +14534,8 @@ Applies to:
 - [Rust crate windows-numerics](https://github.com/microsoft/windows-rs); versions: [0.3.1](https://crates.io/api/v1/crates/windows-numerics/0.3.1/download)
 - [Rust crate windows-result](https://github.com/microsoft/windows-rs); versions: [0.4.1](https://crates.io/api/v1/crates/windows-result/0.4.1/download)
 - [Rust crate windows-strings](https://github.com/microsoft/windows-rs); versions: [0.5.1](https://crates.io/api/v1/crates/windows-strings/0.5.1/download)
-- [Rust crate windows-sys](https://github.com/microsoft/windows-rs); versions: [0.59.0](https://crates.io/api/v1/crates/windows-sys/0.59.0/download), [0.60.2](https://crates.io/api/v1/crates/windows-sys/0.60.2/download), [0.61.2](https://crates.io/api/v1/crates/windows-sys/0.61.2/download)
-- [Rust crate windows-targets](https://github.com/microsoft/windows-rs); versions: [0.52.6](https://crates.io/api/v1/crates/windows-targets/0.52.6/download), [0.53.5](https://crates.io/api/v1/crates/windows-targets/0.53.5/download)
+- [Rust crate windows-sys](https://github.com/microsoft/windows-rs); versions: [0.59.0](https://crates.io/api/v1/crates/windows-sys/0.59.0/download), [0.61.2](https://crates.io/api/v1/crates/windows-sys/0.61.2/download)
+- [Rust crate windows-targets](https://github.com/microsoft/windows-rs); versions: [0.52.6](https://crates.io/api/v1/crates/windows-targets/0.52.6/download)
 - [Rust crate windows-threading](https://github.com/microsoft/windows-rs); versions: [0.2.1](https://crates.io/api/v1/crates/windows-threading/0.2.1/download)
 - [Rust crate windows-version](https://github.com/microsoft/windows-rs); versions: [0.1.7](https://crates.io/api/v1/crates/windows-version/0.1.7/download)
 
@@ -14653,11 +14940,47 @@ DEALINGS IN THE SOFTWARE.
 Source text SHA-256 (raw file bytes): `d288f9c9b4590446ec18c22ead8f8b5a12a3d4025b68f62dc9015063eb9cca69`.
 
 Applies to:
-- [Rust crate hkdf](https://github.com/RustCrypto/KDFs/); versions: [0.12.4](https://crates.io/api/v1/crates/hkdf/0.12.4/download); license text file: `hkdf@0.12.4/LICENSE-MIT`
+- [Rust crate hkdf](https://github.com/RustCrypto/KDFs/); versions: [0.13.0](https://crates.io/api/v1/crates/hkdf/0.13.0/download); license text file: `hkdf@0.13.0/LICENSE-MIT`
 
 ````text
 Copyright (c) 2015-2018 Vlad Filippov
 Copyright (c) 2018-2021 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+````
+
+### MIT
+
+Source text SHA-256 (raw file bytes): `d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963`.
+
+Applies to:
+- [Rust crate crypto-common](https://github.com/RustCrypto/traits); versions: [0.2.2](https://crates.io/api/v1/crates/crypto-common/0.2.2/download); license text file: `crypto-common@0.2.2/LICENSE-MIT`
+
+````text
+Copyright (c) 2021-2026 RustCrypto Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -14723,8 +15046,7 @@ SOFTWARE.
 Source text SHA-256 (raw file bytes): `d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef`.
 
 Applies to:
-- [Rust crate block-buffer](https://github.com/RustCrypto/utils); versions: [0.10.4](https://crates.io/api/v1/crates/block-buffer/0.10.4/download)
-- [Rust crate block-padding](https://github.com/RustCrypto/utils); versions: [0.3.3](https://crates.io/api/v1/crates/block-padding/0.3.3/download)
+- [Rust crate block-buffer](https://github.com/RustCrypto/utils); versions: [0.10.4](https://crates.io/api/v1/crates/block-buffer/0.10.4/download); license text file: `block-buffer@0.10.4/LICENSE-MIT`
 
 ````text
 Copyright (c) 2018-2019 The RustCrypto Project Developers
@@ -15119,38 +15441,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-````
-
-### MIT
-
-Source text SHA-256 (raw file bytes): `ea084a2373ebc1f0902c09266e7bf25a05ab3814c1805bb017ffa7308f90c061`.
-
-Applies to:
-- [Rust crate static_assertions](https://github.com/nvzqz/static-assertions-rs); versions: [1.1.0](https://crates.io/api/v1/crates/static_assertions/1.1.0/download); license text file: `static_assertions@1.1.0/LICENSE-MIT`
-
-````text
-MIT License
-
-Copyright (c) 2017 Nikolai Vazquez
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ````
 
@@ -15912,42 +16202,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-````
-
-### MIT
-
-Source text SHA-256 (raw file bytes): `f7e8ab639afef15573680c97f796166835cbeb3865175882fea41c60d106b733`.
-
-Applies to:
-- [Rust crate aes](https://github.com/RustCrypto/block-ciphers); versions: [0.8.4](https://crates.io/api/v1/crates/aes/0.8.4/download); license text file: `aes@0.8.4/LICENSE-MIT`
-
-````text
-Copyright (c) 2018 Artyom Pavlov
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 
 ````
 

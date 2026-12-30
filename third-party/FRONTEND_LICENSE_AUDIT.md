@@ -49,8 +49,8 @@ Production-but-not-bundled packages were audited for a supported license express
 | assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2 | asset | 25988 | 3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe | byte-for-byte match |
 | assets/inter-cyrillic-wght-normal-2agz58b6.woff2 | asset | 18780 | 1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c | byte-for-byte match |
 | assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2 | asset | 11332 | 9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798 | byte-for-byte match |
-| assets/inter-vietnamese-wght-normal-DhWuCktV.woff2 | asset | 10300 | b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be | byte-for-byte match |
 | assets/inter-greek-wght-normal-Cya7PFu9.woff2 | asset | 18908 | 3200c2fa36ae1ea9bf3090889e9c3fb97cab4422df551400eb46c2dca3c93ae3 | byte-for-byte match |
+| assets/inter-vietnamese-wght-normal-DhWuCktV.woff2 | asset | 10300 | b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be | byte-for-byte match |
 | assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2 | asset | 85164 | 8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110 | byte-for-byte match |
 | assets/inter-latin-wght-normal-B-_oQOMI.woff2 | asset | 48368 | 7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90 | byte-for-byte match |
 | assets/bergamotto-squircle-CNPard2P.svg | asset | 8011 | 181b0e8acaa7d0d493b9ad888ee8296bba0eecf5402ed1b1debae546decdfb4a | byte-for-byte match |
