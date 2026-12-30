@@ -115,6 +115,13 @@ fn registry_persists_crud_and_does_not_restore_deleted_starters() {
 }
 
 #[test]
+fn an_existing_empty_directory_gets_no_starters() {
+    let temp = tempdir().unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    assert!(registry.list_actions().is_empty());
+}
+
+#[test]
 fn reload_handler_sees_external_manifest_changes() {
     let temp = tempdir().unwrap();
     let (updated, changes) = std::sync::mpsc::channel();
@@ -143,7 +150,6 @@ fn registry_watches_external_create_replace_and_delete() {
     assert!(registry.list_actions().is_empty());
     assert!(registry
         .snapshot()
-        .unwrap()
         .diagnostics
         .iter()
         .any(|error| error.contains("invalid.json")));
@@ -220,7 +226,7 @@ fn diagnostics_identify_every_unloaded_manifest() {
     }
     fs::write(temp.path().join("malformed.json"), "not JSON").unwrap();
     let registry = ActionRegistry::open(temp.path()).unwrap();
-    let snapshot = registry.snapshot().unwrap();
+    let snapshot = registry.snapshot();
     assert!(snapshot.actions.is_empty());
 
     for filename in ["first.json", "second.json", "malformed.json"] {
@@ -229,16 +235,13 @@ fn diagnostics_identify_every_unloaded_manifest() {
             .iter()
             .any(|message| message.contains(filename)));
     }
-    assert_eq!(
-        registry.snapshot().unwrap().diagnostics,
-        snapshot.diagnostics
-    );
+    assert_eq!(registry.snapshot().diagnostics, snapshot.diagnostics);
 
     for filename in ["second.json", "malformed.json"] {
         fs::remove_file(temp.path().join(filename)).unwrap();
     }
     wait_until(|| {
-        let snapshot = registry.snapshot().unwrap();
+        let snapshot = registry.snapshot();
         snapshot.diagnostics.is_empty() && snapshot.actions.len() == 1
     });
 }
@@ -380,7 +383,7 @@ fn snapshot_lists_actions_in_wheel_order() {
     }
 
     let context: DragContext = serde_json::from_str(DRAG).unwrap();
-    let actions = registry.snapshot().unwrap().actions;
+    let actions = registry.snapshot().actions;
     assert_eq!(actions, registry.available_actions(&context));
     let ids: Vec<_> = actions.iter().map(|action| action.id.as_str()).collect();
     assert_eq!(ids, ["test.c", "test.b", "test.a"]);

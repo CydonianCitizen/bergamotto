@@ -675,8 +675,8 @@ mod managed_tool_tests {
 }
 
 #[tauri::command]
-pub fn list_actions(state: State<'_, Actions>) -> Result<ActionSnapshot, String> {
-    state.registry.snapshot().map_err(|error| error.to_string())
+pub fn list_actions(state: State<'_, Actions>) -> ActionSnapshot {
+    state.registry.snapshot()
 }
 
 #[tauri::command]
