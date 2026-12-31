@@ -103,6 +103,39 @@ test('format arguments always have a format, and the last format becomes a fixed
   assert.deepEqual(validateManifest(fixed), []);
 });
 
+test('Archive files and its copies need a supported file format, including in the JSON editor', async () => {
+  const { inspectManifest, adviseOn } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
+  const { default: starter } = await server.ssrLoadModule('/shared/starter-pack/zip-files.json');
+  const copy = { ...starter, id: 'user.archive' };
+  for (const output of [
+    { mode: 'file' }, { mode: 'file', extension: 'txt' }, { mode: 'none', extension: 'zip' },
+    { mode: 'file', formats: [...starter.output.formats, { label: 'Text', extension: 'txt' }] },
+  ]) {
+    const invalid = { ...copy, output };
+    const issues = validateManifest(invalid);
+    assert.equal(issues.length, 1);
+    assert.match(adviseOn(issues[0]), /ZIP/);
+    assert.deepEqual(inspectManifest(JSON.stringify(invalid)).issues, issues);
+  }
+  for (const extension of ['zip', 'tar', 'tar.gz', 'tar.xz', 'tar.bz2', 'tgz', 'txz', 'tbz2']) {
+    assert.deepEqual(validateManifest({ ...copy, output: { mode: 'file', extension } }), []);
+  }
+  assert.deepEqual(validateManifest({ ...starter, executor: { ...starter.executor, scriptBody: 'print(1)' },
+    output: { mode: 'file', extension: 'txt' } }), []);
+});
+
+test('dependency checks ignore wheel order and unrelated environment variables', async () => {
+  const { dependencyKey } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
+  const { default: archive } = await server.ssrLoadModule('/shared/starter-pack/zip-files.json');
+  const settings = { customPaths: [], toolOverrides: {} };
+  const key = (env, windows = false) => dependencyKey([archive, { ...action, executor: { ...action.executor, env } }], settings, windows);
+  assert.equal(key(), dependencyKey([action, archive], settings, false));
+  assert.equal(key({ LANG: 'it_IT' }), key());
+  assert.equal(key({ Path: '/other' }), key());
+  assert.notEqual(key({ Path: '/other' }, true), key({}, true));
+  assert.equal(key({ Path: '/other' }, true), key({ PATH: '/other', LANG: 'it_IT' }, true));
+});
+
 test('programs are looked up again only when an edit can change them', async () => {
   const { dependencyKey } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
   const { default: convert } = await server.ssrLoadModule('/shared/starter-pack/ffmpeg-convert.json');

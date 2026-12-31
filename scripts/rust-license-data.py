@@ -162,15 +162,21 @@ def cargo_about_version() -> str:
     return version
 
 
-def cargo_about_data(config: Path, target: str) -> dict[str, Any]:
-    print(f"cargo-about JSON: {target}", file=sys.stderr, flush=True)
-    output = run_cargo(
-        [
+def generate_about(config: Path, *args: str) -> str:
+    # cargo-about refuses redirected stdout when PowerShell is an ancestor process.
+    with tempfile.TemporaryDirectory(prefix="bergamotto-licenses-") as directory:
+        output = Path(directory) / "report"
+        run_cargo([
             "cargo", "about", "generate", "--config", str(config), "--manifest-path",
             str(ROOT / "Cargo.toml"), "--locked", "--offline", "--workspace", "--all-features", "--fail",
-            "--format", "json", "--target", target,
-        ]
-    )
+            "--output-file", str(output), *args,
+        ])
+        return output.read_text(encoding="utf-8")
+
+
+def cargo_about_data(config: Path, target: str) -> dict[str, Any]:
+    print(f"cargo-about JSON: {target}", file=sys.stderr, flush=True)
+    output = generate_about(config, "--format", "json", "--target", target)
     try:
         data = json.loads(output)
     except json.JSONDecodeError as error:
@@ -196,13 +202,7 @@ def about_template_license_texts(data: dict[str, Any]) -> list[dict[str, str]]:
 
 def cargo_about_union_license_texts(config: Path) -> list[dict[str, str]]:
     print("cargo-about JSON: configured target union", file=sys.stderr, flush=True)
-    output = run_cargo(
-        [
-            "cargo", "about", "generate", "--config", str(config), "--manifest-path",
-            str(ROOT / "Cargo.toml"), "--locked", "--offline", "--workspace", "--all-features", "--fail",
-            "--format", "json",
-        ]
-    )
+    output = generate_about(config, "--format", "json")
     try:
         data = json.loads(output)
     except json.JSONDecodeError as error:
@@ -212,13 +212,7 @@ def cargo_about_union_license_texts(config: Path) -> list[dict[str, str]]:
 
 def render_about_template(config: Path) -> str:
     print("cargo-about template: about.hbs for configured target union", file=sys.stderr, flush=True)
-    return run_cargo(
-        [
-            "cargo", "about", "generate", str(ABOUT_TEMPLATE), "--config", str(config),
-            "--manifest-path", str(ROOT / "Cargo.toml"), "--locked", "--offline", "--workspace",
-            "--all-features", "--fail", "--format", "handlebars",
-        ]
-    )
+    return generate_about(config, "--format", "handlebars", str(ABOUT_TEMPLATE))
 
 
 def is_workspace(crate: dict[str, Any], workspace_ids: set[str]) -> bool:

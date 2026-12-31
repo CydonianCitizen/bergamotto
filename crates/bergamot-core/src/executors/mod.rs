@@ -22,7 +22,7 @@ pub enum ExecutionError {
     TimedOut(u32),
     #[error("invalid execution configuration: {0}")]
     InvalidConfig(String),
-    #[error("process exited unsuccessfully ({code:?}): {stderr}")]
+    #[error("{}", failure_text(.code, .stderr))]
     ProcessFailed { code: Option<i32>, stderr: String },
     #[error("{stream} exceeded the {limit}-byte output limit")]
     OutputLimit { stream: &'static str, limit: u64 },
@@ -36,7 +36,33 @@ pub enum ExecutionError {
     ActionUnavailable(String),
 }
 
+/// What the program wrote about its failure, or its exit code when it wrote nothing.
+fn failure_text(code: &Option<i32>, stderr: &str) -> String {
+    match (stderr.trim(), code) {
+        ("", Some(code)) => format!("The program failed without an explanation (exit code {code})"),
+        ("", None) => "The program was stopped before it finished".to_owned(),
+        (text, _) => text.to_owned(),
+    }
+}
+
 #[derive(Debug)]
 pub struct ExecutionOutput {
     pub stdout: Vec<u8>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_program_is_described_in_its_own_words() {
+        let text = |code, stderr: &str| {
+            let stderr = stderr.to_owned();
+            ExecutionError::ProcessFailed { code, stderr }.to_string()
+        };
+        assert_eq!(text(Some(1), "\r\nNo space left\r\n"), "No space left");
+        assert_eq!(text(None, "first\nsecond\n"), "first\nsecond");
+        assert!(text(Some(17), " \n").contains("exit code 17"));
+        assert!(text(None, "").contains("stopped before it finished"));
+    }
 }

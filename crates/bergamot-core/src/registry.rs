@@ -10,7 +10,7 @@ use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::descriptor::{ActionDescriptor, DragContext, ExecutorConfig, FORMAT_ARGS};
+use crate::descriptor::{ActionDescriptor, DragContext, ExecutorConfig, OutputMode, FORMAT_ARGS};
 
 mod packs;
 pub use packs::{PackCollision, PackPreview};
@@ -323,7 +323,7 @@ impl ActionRegistry {
         expected: Option<&ActionDescriptor>,
     ) -> Result<(), RegistryError> {
         validate_manifest_value(&serde_json::to_value(action)?)?;
-        validate_format_args(action)?;
+        validate_output_formats(action)?;
 
         self.refresh_locked()?;
         let state = self.state();
@@ -369,9 +369,42 @@ fn validate_manifest_value(value: &Value) -> Result<(), RegistryError> {
     Ok(())
 }
 
-/// Rejects `${format_args}` where no output format can fill it in. Checked only when an action is
-/// written, so that Action Studio still lists a file that needs this repair.
-fn validate_format_args(action: &ActionDescriptor) -> Result<(), RegistryError> {
+/// Validate on write and import so Studio can still open older files for repair.
+fn validate_output_formats(action: &ActionDescriptor) -> Result<(), RegistryError> {
+    if let ExecutorConfig::Script {
+        script_body: Some(body),
+        ..
+    } = &action.executor
+    {
+        // Copies have their own IDs. Edited scripts can support different formats.
+        static ARCHIVE: LazyLock<Value> = LazyLock::new(|| {
+            serde_json::from_str(include_str!("../../../shared/starter-pack/zip-files.json"))
+                .expect("the embedded archive action is JSON")
+        });
+        static EXTENSIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
+            serde_json::from_str(include_str!("../../../shared/archive-extensions.json"))
+                .expect("the archive extensions are strings")
+        });
+        if ARCHIVE["executor"]["scriptBody"].as_str() == Some(body) {
+            let output = &action.output;
+            let supported = if output.formats.is_empty() {
+                output
+                    .extension
+                    .as_ref()
+                    .is_some_and(|ext| EXTENSIONS.contains(ext))
+            } else {
+                output
+                    .formats
+                    .iter()
+                    .all(|format| EXTENSIONS.contains(&format.extension))
+            };
+            if output.mode != OutputMode::File || !supported {
+                return Err(RegistryError::InvalidManifest(
+                    "Archive files needs a file output. Choose ZIP, TAR, TAR.GZ, TAR.XZ or TAR.BZ2.".into()
+                ));
+            }
+        }
+    }
     let ExecutorConfig::Process { args, .. } = &action.executor else {
         return Ok(());
     };

@@ -1,10 +1,18 @@
 import checkManifest from 'virtual:action-validator';
+import archiveExtensions from '../../../shared/archive-extensions.json';
+import archiveFiles from '../../../shared/starter-pack/zip-files.json';
 import type { ActionDescriptor, AppSettings, ExecutorConfig, Platform } from '../../types/actions';
 
 export function validateManifest(value: unknown) {
   if (checkManifest(value)) {
     // JSON Schema cannot compare one property across items.
     const { executor, output } = value as ActionDescriptor;
+    if (executor.type === 'script' && executor.scriptBody === archiveFiles.executor.scriptBody) {
+      const extensions = output.formats?.map(format => format.extension) ?? [output.extension];
+      if (output.mode !== 'file' || extensions.some(ext => !ext || !archiveExtensions.includes(ext))) {
+        return ['Archive files needs a file output. Choose ZIP, TAR, TAR.GZ, TAR.XZ or TAR.BZ2.'];
+      }
+    }
     const labels = (output.formats ?? []).map(format => format.label);
     if (new Set(labels).size < labels.length) return ['output.formats: Give each format a different name.'];
     const formatArgs = executor.type === 'process' ? executor.args?.filter(arg => arg.includes('${format_args}')) ?? [] : [];
@@ -49,11 +57,18 @@ export function adviseOn(issue: string) {
 }
 
 /** Changes when an action or a setting can change which program an action runs. */
-export function dependencyKey(actions: ActionDescriptor[], settings: AppSettings) {
-  return JSON.stringify([settings.customPaths, settings.toolOverrides, actions.flatMap(({ id, executor }) => {
-    if (executor.type === 'process') return [[id, executor.program, executor.env]];
+export function dependencyKey(actions: ActionDescriptor[], settings: AppSettings,
+  windows = typeof navigator !== 'undefined' && navigator.userAgent.includes('Windows')) {
+  const programs = actions.flatMap<[string, string, string?]>(({ id, executor }) => {
+    if (executor.type === 'process') {
+      const env = executor.env ?? {};
+      const path = windows ? Object.keys(env).sort().find(name => name.toUpperCase() === 'PATH') : 'PATH';
+      return [[id, executor.program, path && env[path]]];
+    }
     return executor.type === 'script' ? [[id, executor.interpreter]] : [];
-  })]);
+  });
+  programs.sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify([settings.customPaths, settings.toolOverrides, programs]);
 }
 
 export function formatManifest(action: ActionDescriptor) {

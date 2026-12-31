@@ -186,7 +186,7 @@ fn parse_pack(document: &str) -> Result<Vec<ActionDescriptor>, RegistryError> {
             RegistryError::InvalidManifest(format!("Action {}: {error}", index + 1))
         })?;
         let action: ActionDescriptor = serde_json::from_value(value)?;
-        validate_format_args(&action)?;
+        validate_output_formats(&action)?;
         if !seen.insert(action.id.clone()) {
             return Err(RegistryError::DuplicateId(action.id));
         }

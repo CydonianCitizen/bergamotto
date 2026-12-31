@@ -2,10 +2,12 @@
   "comment": "SHA-256 of the starter scripts that newer ones replaced. Action Studio offers the current script to actions that still hold one of these unchanged.",
   "starter.zip-files": [
     "edb6869e8817d41790bb93d2f3e3561d42c593bcf9708f73e0ff867637fd2dd5",
-    "ee98a449b9cf220490de455410ffb4ef22ecc0f3b65c2cdd295963980887eeef"
+    "ee98a449b9cf220490de455410ffb4ef22ecc0f3b65c2cdd295963980887eeef",
+    "264679ec0aaae005be19e7e94db1408c9ab4ccea7a4e49e4b684c850e95124fe"
   ],
   "starter.unzip-files": [
     "d80d7be1eb0c1ea850894e4e0bd5924da1d729627107b2323215d2033de85b11",
-    "139b60592fe02ab55677667d4fc76cdbf573db636e8ff4b397f5f02e83987bb1"
+    "139b60592fe02ab55677667d4fc76cdbf573db636e8ff4b397f5f02e83987bb1",
+    "d221ef7fbf924802d8366de54103f8f35c6d7afa2fb408e1d0a7f51740934e78"
   ]
 }

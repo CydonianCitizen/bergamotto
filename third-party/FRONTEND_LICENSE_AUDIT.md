@@ -2,7 +2,7 @@
 
 Generated from a fresh programmatic Vite production build in a temporary directory. The configured Vite plugins were retained, and every emitted output file was compared byte-for-byte with `dist`: passed (16 files).
 
-The package-lock production graph contains 13 installed packages. The emitted npm module graph contains 10 package versions, plus 3 bundler/runtime helpers and 1 CSS asset(s) with Tailwind-generated content.
+The package-lock production graph contains 13 installed packages. The emitted npm module graph contains 10 package versions, plus 3 bundler/runtime helpers and 1 CSS asset(s) with Tailwind content.
 
 ## License texts included in the shipped frontend
 
@@ -29,7 +29,7 @@ Every listed license file is copied in full from the installed npm package or th
 
 | Package | Version | Bundle evidence |
 | --- | --- | --- |
-| tailwindcss | 4.3.5 | The emitted CSS contains Tailwind-generated styles (generated Tailwind @layer properties block; generated Tailwind --tw-* theme or utility properties). |
+| tailwindcss | 4.3.5 | The emitted CSS contains Tailwind styles (Tailwind Preflight reset). |
 | vite | 7.3.8 | The emitted JavaScript contains Vite/Rollup runtime helpers: Vite/Rollup CommonJS helper, Vite modulepreload polyfill, Vite dynamic-import preload helper. |
 
 ### Production dependencies not present in the bundle module graph
@@ -46,26 +46,26 @@ Production-but-not-bundled packages were audited for a supported license express
 
 | Output file | Type | Bytes | SHA-256 | Verification |
 | --- | --- | --- | --- | --- |
-| assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2 | asset | 25988 | 3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe | byte-for-byte match |
-| assets/inter-cyrillic-wght-normal-2agz58b6.woff2 | asset | 18780 | 1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c | byte-for-byte match |
+| assets/bergamotto-squircle-Dyd8zyht.svg | asset | 8100 | 04dc364358dbee0d768ef3e7806b314633d88890bf1e0104a11f4d733fbcbc55 | byte-for-byte match |
 | assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2 | asset | 11332 | 9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798 | byte-for-byte match |
+| assets/inter-cyrillic-wght-normal-2agz58b6.woff2 | asset | 18780 | 1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c | byte-for-byte match |
 | assets/inter-greek-wght-normal-Cya7PFu9.woff2 | asset | 18908 | 3200c2fa36ae1ea9bf3090889e9c3fb97cab4422df551400eb46c2dca3c93ae3 | byte-for-byte match |
+| assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2 | asset | 25988 | 3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe | byte-for-byte match |
 | assets/inter-vietnamese-wght-normal-DhWuCktV.woff2 | asset | 10300 | b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be | byte-for-byte match |
-| assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2 | asset | 85164 | 8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110 | byte-for-byte match |
 | assets/inter-latin-wght-normal-B-_oQOMI.woff2 | asset | 48368 | 7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90 | byte-for-byte match |
-| assets/bergamotto-squircle-CNPard2P.svg | asset | 8011 | 181b0e8acaa7d0d493b9ad888ee8296bba0eecf5402ed1b1debae546decdfb4a | byte-for-byte match |
-| assets/index-CPcaBXeZ.css | asset | 30963 | c7fa0408af2a4893b460eeffe99d2794e5ffae195a6cb6333f2d8cd4615f263f | byte-for-byte match |
-| assets/index-BSQEay4i.js | chunk | 224322 | 6feb3bdfd5910f631f4297af9289a52786c64d58392bea1c13fa3a5da12ec882 | byte-for-byte match |
-| assets/RadialWheel-5jJsScPx.js | chunk | 7520 | 1ea24bf80a533a5c8136fec6e2c72b3d4d85324623e85754c1a5ad55e26bc8bf | byte-for-byte match |
-| assets/ActionStudio-CaGe1Qx-.js | chunk | 94959 | 6514c611fd346b017913e70b24e70922f2979d4c2e1f9a934162fc9828f0663c | byte-for-byte match |
-| assets/Wheel-DA6k2o8G.js | chunk | 28290 | dc6efeaf26dcbc5459ce92bb37d6390761848dca49c2a7cbec43c7463f194d99 | byte-for-byte match |
-| assets/ProgressHud-Duw3OyvH.js | chunk | 3572 | bb2f4554e6e639ab78a39f7af6f669a67c0bf12b4d96bfbbb7c212e5dc2a4388 | byte-for-byte match |
-| assets/CopyButton-DoNd2kI_.js | chunk | 7362 | e022933b3da3a4087471cddf17732ffa316d123e14ec7dec2ba7949fa5237220 | byte-for-byte match |
-| index.html | html | 395 | 841f5dac3f6998a1edfd1b9fed667ef043b416f77245268aa41293f466c566d9 | byte-for-byte match |
+| assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2 | asset | 85164 | 8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110 | byte-for-byte match |
+| assets/index-BoLuMy7c.css | asset | 26341 | e5824200bdd5c873653e0e80228c5d0f4f22723be348e8bb687ed7beb2bfefe6 | byte-for-byte match |
+| assets/index-DJVPsTDy.js | chunk | 224322 | 72d978765d408ffbb9e823f35d0bd3064aaf6181986bc55e47b08c3752c29baa | byte-for-byte match |
+| assets/RadialWheel-DxdNcrln.js | chunk | 8807 | b51838bb0c88f285e30c07527a1b5badb3a7e31a67e7cccda76e793e74aa728b | byte-for-byte match |
+| assets/ActionStudio-DOWcLVky.js | chunk | 117387 | d9ffaf64ea9ec816ed1b7a26ac57938c465c817b72a236e4a0ee49402dc47648 | byte-for-byte match |
+| assets/Wheel-D5rE5za9.js | chunk | 28428 | 0b83e3dee85143fedacd9dbc88325a0a1b0a6b103b240779340415d9bb71e9d9 | byte-for-byte match |
+| assets/ProgressHud-B3-cs3zz.js | chunk | 4066 | 99af6fb9aef3af5f3a734e82e4cda386187582922cbb603f682751bad692b35b | byte-for-byte match |
+| assets/CopyButton-DL1jImMF.js | chunk | 7424 | 1cd90fb4a41d1f2816d3e184847465e9fa50479d3a0bab78669f1f443275a7d8 | byte-for-byte match |
+| index.html | html | 407 | 78cc50097ec893c8b050c1d9f91b14e1f8d6aa13985eb57b66b4e897151517e5 | byte-for-byte match |
 
 No output differences; all dist files matched the temporary build byte-for-byte.
 
-- `assets/index-CPcaBXeZ.css`: generated Tailwind @layer properties block; generated Tailwind --tw-* theme or utility properties
+- `assets/index-BoLuMy7c.css`: Tailwind Preflight reset
 
 Runtime helpers observed in emitted module IDs: `Vite/Rollup CommonJS helper` (`\u0000commonjsHelpers.js`), `Vite modulepreload polyfill` (`\u0000vite/modulepreload-polyfill.js`), `Vite dynamic-import preload helper` (`\u0000vite/preload-helper.js`).
 

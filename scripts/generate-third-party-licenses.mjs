@@ -629,7 +629,8 @@ async function writeAtomically(filePath, content) {
 
 async function rustLicenseData() {
   try {
-    const { stdout } = await execFile('python3', ['scripts/rust-license-data.py'], {
+    const python = process.platform === 'win32' ? 'python' : 'python3';
+    const { stdout } = await execFile(python, ['-X', 'utf8', 'scripts/rust-license-data.py'], {
       cwd: root,
       maxBuffer: 64 * 1024 * 1024,
       encoding: 'utf8',
