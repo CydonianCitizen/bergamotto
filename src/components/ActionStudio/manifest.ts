@@ -4,8 +4,12 @@ import type { ActionDescriptor, ExecutorConfig, Platform } from '../../types/act
 export function validateManifest(value: unknown) {
   if (checkManifest(value)) {
     // JSON Schema cannot compare one property across items.
-    const labels = ((value as ActionDescriptor).output.formats ?? []).map(format => format.label);
-    return new Set(labels).size < labels.length ? ['output.formats: Give each format a different name.'] : [];
+    const { executor, output } = value as ActionDescriptor;
+    const labels = (output.formats ?? []).map(format => format.label);
+    if (new Set(labels).size < labels.length) return ['output.formats: Give each format a different name.'];
+    const formatArgs = executor.type === 'process' ? executor.args?.filter(arg => arg.includes('${format_args}')) ?? [] : [];
+    if (formatArgs.some(arg => arg !== '${format_args}')) return ['executor.args: Keep ${format_args} in an argument of its own.'];
+    return formatArgs.length && !labels.length ? ['executor.args: ${format_args} needs at least one format.'] : [];
   }
   return [...new Set((checkManifest.errors ?? []).map(error => {
     if (error.instancePath === '/executor/url') {
@@ -30,6 +34,8 @@ const advice: [prefix: string, text: string][] = [
   ['executor.interpreter', 'Add the program that runs the script, under Advanced.'],
   ['executor.scriptBody', 'Add a script, under Advanced.'],
   ['executor.scriptPath', 'Add the path of the script, under Advanced.'],
+  ['executor.args: Keep', 'Keep Format Arguments in an argument of its own, under Advanced.'],
+  ['executor.args: ${format_args}', 'Let the wheel ask for the format, or remove Format Arguments under Advanced.'],
   ['matching.extensions', 'Use letters and numbers for file types, such as PNG.'],
   ['output.extension', 'Use letters and numbers for the format, such as webp.'],
   ['output.formats: ', 'Give each format a different name.'],

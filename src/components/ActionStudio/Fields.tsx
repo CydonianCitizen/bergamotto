@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { ActionDescriptor, Cardinality, ExecutorConfig, OutputFormat, OutputMode } from '../../types/actions';
 import { VariablePills } from './CommandPills';
 import { Row, Select, Switch } from './Controls';
-import { fileDestination } from './output';
+import { fileDestination, withFixedFormat } from './output';
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
@@ -350,7 +350,12 @@ export function ScriptFields({ executor, changeExecutor }: {
   );
 }
 
-function Formats({ values, update }: { values: OutputFormat[]; update: (next: OutputFormat[]) => void }) {
+function Formats({ values, update, fix }: {
+  values: OutputFormat[];
+  update: (next: OutputFormat[]) => void;
+  /** Keeps the only format left and stops asking. */
+  fix: () => void;
+}) {
   function change(index: number, fields: Partial<OutputFormat>) {
     update(values.map((format, position) => (position === index ? { ...format, ...fields } : format)));
   }
@@ -360,11 +365,13 @@ function Formats({ values, update }: { values: OutputFormat[]; update: (next: Ou
       <summary>
         <ChevronRight size={15} aria-hidden="true" />
         <span>{format.label || 'New format'}<small>.{format.extension}</small></span>
-        <button type="button" className="icon-button" aria-label={`Remove ${format.label || 'format'}`}
-          onClick={event => {
-            event.preventDefault();
-            update(values.filter((_, position) => position !== index));
-          }}><X size={15} /></button>
+        {values.length > 1 && (
+          <button type="button" className="icon-button" aria-label={`Remove ${format.label || 'format'}`}
+            onClick={event => {
+              event.preventDefault();
+              update(values.filter((_, position) => position !== index));
+            }}><X size={15} /></button>
+        )}
       </summary>
       <div className="field-grid">
         <Field label="Name">
@@ -380,6 +387,9 @@ function Formats({ values, update }: { values: OutputFormat[]; update: (next: Ou
     <button type="button" className="button" onClick={() => update([...values, { label: '', extension: '' }])}>
       <Plus size={15} /> Add format
     </button>
+    {values.length === 1 && (
+      <button type="button" className="button" onClick={fix}>Always use {values[0].label || 'this format'}</button>
+    )}
     <small>The wheel asks for one of these. Its arguments replace ${'{format_args}'} in the command.</small>
   </fieldset>;
 }
@@ -410,17 +420,26 @@ export function OutputFields({ action, update }: {
         {output.formats ? (
           <div className="card-body">
             <Formats values={output.formats}
-              update={formats => update({ ...action, output: { ...output, formats: formats.length ? formats : undefined } })} />
+              update={formats => update({ ...action, output: { ...output, formats } })}
+              fix={() => update(withFixedFormat(action))} />
           </div>
         ) : (
-          <Row label="Format">
-            <input
-              className="row-input"
-              value={output.extension ?? ''}
-              placeholder="Same as the original"
-              onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
-            />
-          </Row>
+          <>
+            <Row label="Format">
+              <input
+                className="row-input"
+                value={output.extension ?? ''}
+                placeholder="Same as the original"
+                onChange={event => update({ ...action, output: { ...output, extension: event.target.value || undefined } })}
+              />
+            </Row>
+            <Row label="Ask for the format on the wheel">
+              <Switch checked={false} onChange={() => {
+                const extension = output.extension ?? '';
+                update({ ...action, output: { ...output, extension: undefined, formats: [{ label: extension.toUpperCase(), extension }] } });
+              }} />
+            </Row>
+          </>
         )}
         {!destination.overwrite && (
           <Row label="Name ending">

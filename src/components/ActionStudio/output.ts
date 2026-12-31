@@ -14,6 +14,12 @@ export function withFirstFormat(action: ActionDescriptor): ActionDescriptor {
   };
 }
 
+/** The action with its first output format as the only one, so the wheel no longer asks. */
+export function withFixedFormat(action: ActionDescriptor): ActionDescriptor {
+  const fixed = withFirstFormat(action);
+  return { ...fixed, output: { ...fixed.output, formats: undefined } };
+}
+
 const originalFiles = {
   single: 'the original file',
   each: 'each original file',

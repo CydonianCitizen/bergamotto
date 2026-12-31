@@ -236,6 +236,39 @@ fn saves_do_not_recreate_a_deleted_action() {
 }
 
 #[test]
+fn format_arguments_need_formats_before_an_action_is_written() {
+    let mut manifest: Value = serde_json::from_str(include_str!(
+        "../../../shared/starter-pack/ffmpeg-convert.json"
+    ))
+    .unwrap();
+    manifest["output"]
+        .as_object_mut()
+        .unwrap()
+        .remove("formats");
+    let temp = tempdir().unwrap();
+    fs::write(temp.path().join("broken.json"), manifest.to_string()).unwrap();
+    // The file still loads, so that Action Studio can repair it.
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let broken = registry.list_actions().remove(0);
+    let rejected = |result: Result<(), RegistryError>| {
+        assert!(
+            matches!(result, Err(RegistryError::InvalidManifest(ref message)) if message.contains("format_args")),
+            "{result:?}"
+        );
+    };
+    rejected(save(&registry, &broken));
+    manifest["id"] = json!("test.imported");
+    rejected(registry.import_action(&manifest.to_string()).map(|_| ()));
+    rejected(registry.preview_pack(&manifest.to_string()).map(|_| ()));
+
+    manifest["output"]["formats"] = json!([{ "label": "MP4", "extension": "mp4" }]);
+    registry.import_action(&manifest.to_string()).unwrap();
+    manifest["id"] = json!("test.embedded");
+    manifest["executor"]["args"] = json!(["-x${format_args}"]);
+    rejected(registry.import_action(&manifest.to_string()).map(|_| ()));
+}
+
+#[test]
 fn deletes_keep_an_action_that_changed_on_disk() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("external.json");

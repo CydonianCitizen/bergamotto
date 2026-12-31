@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bergamot_core::{
-    ActionInvocation, ActionRegistry, ActionResult, CancellationToken, Dispatcher, DragContext,
-    ExecutionError, ExecutorConfig, OutputMode, Platform,
+    ActionInvocation, ActionRegistry, ActionResult, CancellationToken, Cardinality, Dispatcher,
+    DragContext, ExecutionError, ExecutorConfig, OutputMode, Platform,
 };
 use tempfile::tempdir;
 use tokio::sync::mpsc;
@@ -43,6 +43,23 @@ async fn run(
         .unwrap()
         .dispatch(&invocation, progress, &CancellationToken::new())
         .await
+}
+
+/// Runs a script that prepares files for a test. It receives the input paths as arguments.
+async fn python(registry: &Arc<ActionRegistry>, script: &str, files: Vec<PathBuf>) {
+    let mut action = registry.get_action(EXTRACT).unwrap();
+    action.id = "test.fixtures".into();
+    action.matching.extensions = vec!["*".into()];
+    action.matching.cardinality = Cardinality::Batch;
+    action.output.mode = OutputMode::None;
+    action.executor = ExecutorConfig::Script {
+        interpreter: "python3".into(),
+        script_body: Some(script.into()),
+        script_path: None,
+        timeout_seconds: 60,
+    };
+    save(registry, &action).unwrap();
+    run(registry, &action.id, files, None).await.unwrap();
 }
 
 /// Every path below the directory, with the contents of the files.
@@ -125,14 +142,10 @@ async fn extraction_tells_tar_archives_from_single_files_by_name() {
         fs::write(work.join(name), contents).unwrap();
     }
 
-    let mut fixtures = registry.get_action(EXTRACT).unwrap();
-    fixtures.id = "test.fixtures".into();
-    fixtures.matching.extensions = vec!["*".into()];
-    fixtures.output.mode = OutputMode::None;
-    fixtures.executor = ExecutorConfig::Script {
-        interpreter: "python3".into(),
-        script_body: Some(
-            "
+    let inputs = sources.iter().map(|(name, _)| work.join(name)).collect();
+    python(
+        &registry,
+        "
 import bz2, gzip, lzma, pathlib, sys, tarfile
 folder = pathlib.Path(sys.argv[1]).parent
 for path in map(pathlib.Path, sys.argv[1:]):
@@ -145,15 +158,10 @@ for suffix, mode in (('tar', ''), ('tar.gz', 'gz'), ('tgz', 'gz'), ('tar.xz', 'x
         archive.add(__file__, arcname='inside.txt')
 tarfile.open(folder / 'none.tar.gz', 'w:gz').close()
 (folder / 'wrong.tar.gz').write_bytes(gzip.compress(b'not a tar'))
-"
-            .into(),
-        ),
-        script_path: None,
-        timeout_seconds: 60,
-    };
-    save(&registry, &fixtures).unwrap();
-    let inputs = sources.iter().map(|(name, _)| work.join(name)).collect();
-    run(&registry, "test.fixtures", inputs, None).await.unwrap();
+",
+        inputs,
+    )
+    .await;
 
     let wrong = work.join("wrong.tar.gz");
     let error = run(&registry, EXTRACT, vec![wrong.clone()], None)
@@ -201,4 +209,145 @@ tarfile.open(folder / 'none.tar.gz', 'w:gz').close()
         .clone()
         .all(|path| tree(path).contains_key("inside.txt")));
     assert!(tree(&work.join("none")).is_empty());
+}
+
+#[tokio::test]
+async fn every_archive_format_keeps_names_folders_and_contents() {
+    let temp = tempdir().unwrap();
+    let registry = starters(temp.path());
+    let source = temp.path().join("source");
+    let folder = source.join("città 日本");
+    let deep = folder.join("a b/c");
+    fs::create_dir_all(&deep).unwrap();
+    fs::create_dir(folder.join("empty")).unwrap();
+    fs::write(deep.join("naïve file.bin"), (0..=255).collect::<Vec<u8>>()).unwrap();
+    fs::write(folder.join("nothing"), "").unwrap();
+    fs::write(source.join("one.txt"), "one").unwrap();
+    fs::create_dir(source.join("other")).unwrap();
+    fs::write(source.join("other/one.txt"), "another one").unwrap();
+    let selection = vec![
+        source.join("one.txt"),
+        folder.clone(),
+        source.join("other/one.txt"),
+    ];
+    let mut expected: BTreeMap<_, _> = tree(&folder)
+        .into_iter()
+        .map(|(name, contents)| (format!("città 日本/{name}"), contents))
+        .collect();
+    expected.insert("città 日本".into(), None);
+    expected.insert("one.txt".into(), Some(b"one".to_vec()));
+    expected.insert("one (1).txt".into(), Some(b"another one".to_vec()));
+
+    // A fixed file type works as well as a format chosen on the wheel.
+    let mut action = registry.get_action(ARCHIVE).unwrap();
+    action.output.formats.clear();
+    for extension in [
+        "zip", "tar", "tar.gz", "tgz", "tar.xz", "txz", "tar.bz2", "tbz2",
+    ] {
+        action.output.extension = Some(extension.into());
+        save(&registry, &action).unwrap();
+        let archive = run(&registry, ARCHIVE, selection.clone(), None)
+            .await
+            .unwrap()
+            .output_files
+            .remove(0);
+        assert_eq!(
+            archive.file_name().unwrap().to_str().unwrap(),
+            format!("one-archive.{extension}")
+        );
+        // The existing folder stays, and the new one gets a number.
+        let taken = source.join("one-archive");
+        fs::create_dir(&taken).unwrap();
+        run(&registry, EXTRACT, vec![archive.clone()], None)
+            .await
+            .unwrap();
+        assert!(tree(&taken).is_empty());
+        let extracted = source.join("one-archive (1)");
+        assert_eq!(tree(&extracted), expected, "{extension}");
+        fs::remove_dir(taken).unwrap();
+        fs::remove_dir_all(extracted).unwrap();
+        fs::remove_file(archive).unwrap();
+    }
+
+    action.output.extension = None;
+    save(&registry, &action).unwrap();
+    let before = tree(&source);
+    let error = run(&registry, ARCHIVE, selection, None).await.unwrap_err();
+    assert!(error.to_string().contains("Choose ZIP, TAR.GZ or TAR.XZ"));
+    assert_eq!(tree(&source), before);
+}
+
+#[tokio::test]
+async fn extraction_never_publishes_a_folder_with_missing_files() {
+    let temp = tempdir().unwrap();
+    let registry = starters(temp.path());
+    let work = temp.path().join("work");
+    fs::create_dir(&work).unwrap();
+    let script = "
+import gzip, io, os, pathlib, sys, tarfile, warnings, zipfile
+warnings.simplefilter('ignore')
+folder = pathlib.Path(sys.argv[1])
+def pack(name, entries):
+    with zipfile.ZipFile(folder / f'{name}.zip', 'w') as archive:
+        for entry, text in entries:
+            archive.writestr(entry, text)
+    with tarfile.open(folder / f'{name}-tar.tar.gz', 'w:gz') as archive:
+        for entry, text in entries:
+            info = tarfile.TarInfo(entry)
+            info.size = len(text)
+            archive.addfile(info, io.BytesIO(text.encode()))
+pack('same', [('sub/letter.txt', 'First'), ('sub/letter.txt', 'Second')])
+pack('case', [('README', 'First'), ('readme', 'Second')])
+pack('folder', [('thing', 'First'), ('thing/inside', 'Second')])
+noise = os.urandom(100000)
+with zipfile.ZipFile(folder / 'cut.zip', 'w') as archive:
+    archive.writestr('noise', noise)
+with tarfile.open(folder / 'cut-tar.tar.gz', 'w:gz') as archive:
+    info = tarfile.TarInfo('noise')
+    info.size = len(noise)
+    archive.addfile(info, io.BytesIO(noise))
+(folder / 'cut-file.gz').write_bytes(gzip.compress(noise))
+for path in folder.glob('cut*'):
+    path.write_bytes(path.read_bytes()[:50000])
+";
+    python(&registry, script, vec![work.clone()]).await;
+    let before = tree(&work);
+    let ignores_case = work.join("SAME.ZIP").exists();
+
+    for name in [
+        "same.zip",
+        "case.zip",
+        "case-tar.tar.gz",
+        "folder.zip",
+        "folder-tar.tar.gz",
+        "cut.zip",
+        "cut-tar.tar.gz",
+        "cut-file.gz",
+    ] {
+        let result = run(&registry, EXTRACT, vec![work.join(name)], None).await;
+        if name.starts_with("case") && !ignores_case {
+            result.unwrap();
+            let folder = work.join(name.split('.').next().unwrap());
+            assert_eq!(tree(&folder).len(), 2, "{name}");
+            fs::remove_dir_all(folder).unwrap();
+        } else {
+            let error = result.unwrap_err().to_string();
+            if name.starts_with("same") || name.starts_with("case") {
+                assert!(error.contains("would replace each other"), "{error}");
+            }
+        }
+        assert_eq!(
+            tree(&work).keys().collect::<Vec<_>>(),
+            before.keys().collect::<Vec<_>>()
+        );
+    }
+
+    // Updating a TAR appends a newer copy of a file, and extracting it keeps the last one.
+    run(&registry, EXTRACT, vec![work.join("same-tar.tar.gz")], None)
+        .await
+        .unwrap();
+    assert_eq!(
+        fs::read(work.join("same-tar/sub/letter.txt")).unwrap(),
+        b"Second"
+    );
 }

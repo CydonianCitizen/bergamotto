@@ -10,7 +10,7 @@ use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::descriptor::{ActionDescriptor, DragContext};
+use crate::descriptor::{ActionDescriptor, DragContext, ExecutorConfig, FORMAT_ARGS};
 
 mod packs;
 pub use packs::{PackCollision, PackPreview};
@@ -318,6 +318,7 @@ impl ActionRegistry {
         expected: Option<&ActionDescriptor>,
     ) -> Result<(), RegistryError> {
         validate_manifest_value(&serde_json::to_value(action)?)?;
+        validate_format_args(action)?;
 
         self.refresh_locked()?;
         let state = self.state();
@@ -359,6 +360,27 @@ fn validate_manifest_value(value: &Value) -> Result<(), RegistryError> {
                 "output.formats: the name {label} is used twice"
             )));
         }
+    }
+    Ok(())
+}
+
+/// Rejects `${format_args}` where no output format can fill it in. Checked only when an action is
+/// written, so that Action Studio still lists a file that needs this repair.
+fn validate_format_args(action: &ActionDescriptor) -> Result<(), RegistryError> {
+    let ExecutorConfig::Process { args, .. } = &action.executor else {
+        return Ok(());
+    };
+    for arg in args.iter().filter(|arg| arg.contains(FORMAT_ARGS)) {
+        let problem = if arg != FORMAT_ARGS {
+            "must be an argument of its own"
+        } else if action.output.formats.is_empty() {
+            "needs at least one entry in output.formats"
+        } else {
+            continue;
+        };
+        return Err(RegistryError::InvalidManifest(format!(
+            "executor.args: {FORMAT_ARGS} {problem}"
+        )));
     }
     Ok(())
 }

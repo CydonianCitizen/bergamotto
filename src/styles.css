@@ -226,6 +226,7 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
   border-radius: 11px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); overflow-wrap: anywhere;
 }
 .diagnostics { display: block; flex: none; max-height: 40%; margin: 0; overflow: auto; }
+.script-update { flex: none; margin: 0; }
 .diagnostics li { margin-top: 8px; color: var(--soft); font-size: 13px; }
 .advanced { margin-top: 16px; }
 .advanced > summary {

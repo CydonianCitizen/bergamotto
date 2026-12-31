@@ -52,7 +52,7 @@ pub struct ActionDescriptor {
 }
 
 /// An argument that stands for the arguments of the chosen output format.
-const FORMAT_ARGS: &str = "${format_args}";
+pub(crate) const FORMAT_ARGS: &str = "${format_args}";
 
 impl ActionDescriptor {
     /// The action as it runs for one of its output formats, or for the first one when none is

@@ -14,6 +14,7 @@ import Inspector from './Inspector';
 import { adviseOn, formatManifest, newAction, validateManifest } from './manifest';
 import type { recipes } from './recipes';
 import SettingsPanel from './SettingsPanel';
+import { withCurrentScript } from './starterScripts';
 import { WheelEditor } from './WheelEditor';
 
 type OpenDialog = 'new' | 'jobs' | 'packs' | 'settings';
@@ -50,6 +51,8 @@ export default function ActionStudio() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [dragSupported, setDragSupported] = useState<boolean>();
   const [dependencies, setDependencies] = useState<Record<string, ToolStatus>>({});
+  /** Names of the actions that still hold an older starter script. */
+  const [outdated, setOutdated] = useState<string[]>([]);
   const [message, setMessage] = useState<{ text: string; error?: boolean; undo?: () => void } | null>(null);
   // Mirrors `editing`, so a save that finishes late sees the newest edits.
   const live = useRef(editing);
@@ -229,6 +232,16 @@ export default function ActionStudio() {
     });
   }
 
+  async function updateScripts() {
+    if (!await save()) return;
+    for (const action of await refresh()) {
+      const updated = await withCurrentScript(action);
+      if (updated) await ipc.saveAction(updated, action);
+    }
+    await refresh();
+    setMessage({ text: 'Scripts updated' });
+  }
+
   async function editJson() {
     await save();
     setJson(live.current);
@@ -277,6 +290,14 @@ export default function ActionStudio() {
     }).catch(error => { if (active) report(error); });
     return () => { active = false; };
   }, [actions, settings]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all(actions.map(withCurrentScript)).then(updates => {
+      if (active) setOutdated(updates.flatMap(action => action?.label ?? []));
+    }).catch(report);
+    return () => { active = false; };
+  }, [actions]);
 
   useEffect(() => {
     if (!initialized.current && actions[0]) show(actions.find(action => action.enabled) ?? actions[0]);
@@ -380,6 +401,12 @@ export default function ActionStudio() {
               <summary>{diagnostics.length === 1 ? 'One action file has a problem' : `${diagnostics.length} action files have problems`}</summary>
               <ul>{diagnostics.map((diagnostic, index) => <li key={index}>{diagnostic}</li>)}</ul>
             </details>
+          )}
+          {outdated.length > 0 && (
+            <div className="notice script-update" role="status">
+              <span>A safer script is available for {outdated.join(', ')}. Your other settings stay the same.</span>
+              <button type="button" className="button" onClick={() => void run(updateScripts)}>Update</button>
+            </div>
           )}
           {loading ? <p className="list-empty">Loading actions</p> : view === 'wheel' ? (
             <WheelEditor

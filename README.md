@@ -83,7 +83,7 @@ Every action in Bergamotto lives as a standalone `.json` file inside your OS con
 
 #### Let the wheel ask for a format
 
-Add `formats` to `output` and the slice opens a second wheel with one slice per format. The chosen format sets the file extension, and its `args` replace the `${format_args}` argument of the command. Pipelines use the first format.
+Add `formats` to `output` and the slice opens a second wheel with one slice per format. The chosen format sets the file extension, and its `args` replace the `${format_args}` argument of the command. Keep `${format_args}` in an argument of its own, and use it only with `formats`. Pipelines use the first format.
 
 ```json
 "args": ["-i", "${input}", "${format_args}", "${output}"]
@@ -166,7 +166,7 @@ Bergamotto adheres to a zero-bundled-binary philosophy: installers remain tiny, 
 
 Choose **Import or export** from the **⋯** menu to export one saved action or all enabled actions to a `.bergamot-pack.json` file or the clipboard. Import accepts either a pack array or a single action JSON. Studio previews matching IDs and lets you overwrite them or keep both. Inspect imported commands and webhook URLs before running them.
 
-New config directories get ten editable starters. Existing action files remain as saved.
+New config directories get ten editable starters. Existing action files remain as saved. When an archive starter has a newer script, Action Studio offers to update the actions that still use the original one, and never those with an edited script.
 
 | Starter | Requirement and result |
 | --- | --- |
@@ -178,7 +178,7 @@ New config directories get ten editable starters. Existing action files remain a
 | Convert image to WebP | ImageMagick 7 with WebP support. Writes one WebP per input. |
 | Copy SHA-256 checksums | Python 3. Copies one digest and filename per input. |
 | Archive files | Python 3. Asks for ZIP, TAR.GZ or TAR.XZ, then writes one archive beside the first input. Accepts folders. |
-| Extract archive | Python 3. Extracts each ZIP or TAR archive into a new folder without overwriting. Also unpacks single GZ, XZ and BZ2 files. |
+| Extract archive | Python 3. Extracts each ZIP or TAR archive into a new folder without overwriting. Stops if files in the archive would replace each other. Also unpacks single GZ, XZ and BZ2 files. |
 | Upload to webhook | An HTTP endpoint accepting multipart POST. Configure the URL before enabling. |
 
 On Windows, `python3` automatically maps to your system `python.exe` or to the managed Python fallback, so manual overrides are optional.

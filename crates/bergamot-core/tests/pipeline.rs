@@ -313,11 +313,12 @@ async fn an_invalid_pipeline_stops_before_its_first_step_changes_a_file() {
         action.platforms = vec![other_platform]
     });
     add("test.no-program", process("no-such-program", ""), &|_| {});
-    add(
-        "test.no-format",
-        process("python3", "${format_args}"),
-        &|_| {},
-    );
+    // The registry refuses to save this one, but a file edited by hand can still hold it.
+    let mut no_format = template.clone();
+    no_format.id = "test.no-format".into();
+    no_format.executor = process("python3", "${format_args}");
+    let manifest = serde_json::to_string(&no_format).unwrap();
+    fs::write(temp.path().join("actions/no-format.json"), manifest).unwrap();
     let missing_script = ExecutorConfig::Script {
         interpreter: "python3".into(),
         script_body: None,

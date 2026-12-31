@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -79,6 +80,41 @@ test('an action with several formats previews the first one and needs different 
   assert.deepEqual(validateManifest(convert), []);
   const twice = { ...convert, output: { mode: 'file', formats: [formats[0], { ...formats[1], label: 'WebM' }] } };
   assert.match(validateManifest(twice)[0], /^output\.formats: /);
+});
+
+test('format arguments always have a format, and the last format becomes a fixed one', async () => {
+  const { withFixedFormat } = await server.ssrLoadModule('/src/components/ActionStudio/output.ts');
+  const { default: convert } = await server.ssrLoadModule('/shared/starter-pack/ffmpeg-convert.json');
+  assert.deepEqual(validateManifest(convert), []);
+  const broken = { ...convert, output: { ...convert.output, formats: undefined } };
+  assert.match(validateManifest(broken)[0], /^executor\.args: .*at least one format/);
+  assert.match(render(OutputFields, { action: broken }), /Ask for the format on the wheel/);
+  const embedded = { ...convert, executor: { ...convert.executor, args: ['x${format_args}'] } };
+  assert.match(validateManifest(embedded)[0], /^executor\.args: Keep/);
+
+  const last = { ...convert, output: { ...convert.output, formats: [convert.output.formats[0]] } };
+  const fields = render(OutputFields, { action: last });
+  assert.match(fields, /Add format.*Always use MP4/);
+  assert.doesNotMatch(fields, /Remove MP4/);
+  const fixed = withFixedFormat(last);
+  assert.equal(fixed.output.formats, undefined);
+  assert.equal(fixed.output.extension, 'mp4');
+  assert.ok(convert.output.formats[0].args.every(arg => fixed.executor.args.includes(arg)));
+  assert.deepEqual(validateManifest(fixed), []);
+});
+
+test('only an unedited older starter script is replaced, and nothing else changes', async () => {
+  const { withCurrentScript } = await server.ssrLoadModule('/src/components/ActionStudio/starterScripts.ts');
+  const { default: retired } = await server.ssrLoadModule('/shared/retired-scripts.json');
+  for (const name of ['zip-files', 'unzip-files']) {
+    const { default: starter } = await server.ssrLoadModule(`/shared/starter-pack/${name}.json`);
+    assert.equal(await withCurrentScript(starter), null, 'the current script is not retired');
+    const older = { ...starter, id: 'user.mine', label: 'Mine', executor: { ...starter.executor, scriptBody: `old ${name}`, timeoutSeconds: 5 } };
+    assert.equal(await withCurrentScript(older), null, 'an edited script stays');
+    retired[starter.id].push(createHash('sha256').update(older.executor.scriptBody).digest('hex'));
+    assert.deepEqual(await withCurrentScript(older),
+      { ...older, executor: { ...older.executor, scriptBody: starter.executor.scriptBody } });
+  }
 });
 
 test('the JSON editor keeps its text and cannot save over a change made elsewhere', () => {
