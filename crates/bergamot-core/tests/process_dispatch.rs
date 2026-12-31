@@ -242,14 +242,14 @@ async fn the_chosen_format_sets_the_arguments_and_the_extension() {
     };
     action.output.formats = vec![
         format("First", "one", "write"),
-        format("Second", "two", "write"),
+        format("Second", "tar.two", "write"),
         format("Broken", "bad", "write-then-fail"),
     ];
     save(&registry, &action).unwrap();
 
     let mut invocation = invocation(&action.id, vec![input]);
     for (label, expected) in [
-        (Some("Second"), Some("clip.two")),
+        (Some("Second"), Some("clip.tar.two")),
         (None, Some("clip.one")),
         (Some("Broken"), None),
         (Some("Missing"), None),

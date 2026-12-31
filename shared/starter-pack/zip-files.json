@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "id": "starter.zip-files",
-  "label": "Archive files to ZIP",
-  "description": "Requires Python 3. Creates one ZIP beside the first selected file. Duplicate basenames inside the archive get numbered names. Set a python3 override if your installation uses python.exe.",
+  "label": "Archive files",
+  "description": "Requires Python 3. Asks for ZIP, TAR.GZ or TAR.XZ, then creates one archive beside the first selected file or folder. Duplicate names inside the archive get numbers. Set a python3 override if your installation uses python.exe.",
   "icon": "archive",
   "enabled": true,
   "platforms": ["macos", "windows", "linux"],
@@ -10,8 +10,16 @@
   "executor": {
     "type": "script",
     "interpreter": "python3",
-    "scriptBody": "import os\nimport sys\nfrom pathlib import Path\nfrom zipfile import ZipFile, ZIP_DEFLATED\n\nused_names = set()\nwith ZipFile(os.environ['BERGAMOT_OUTPUT'], 'w', compression=ZIP_DEFLATED) as archive:\n    for path in map(Path, sys.argv[1:]):\n        if not path.is_file():\n            raise ValueError(f'Expected a file: {path}')\n        name = path.name\n        number = 1\n        while name.casefold() in used_names:\n            name = f'{path.stem} ({number}){path.suffix}'\n            number += 1\n        used_names.add(name.casefold())\n        archive.write(path, arcname=name)\n",
-    "timeoutSeconds": 600
+    "scriptBody": "import os\nimport sys\nimport tarfile\nfrom pathlib import Path\nfrom zipfile import ZipFile, ZIP_DEFLATED\n\noutput = os.environ['BERGAMOT_OUTPUT']\n\n\ndef without_owner(entry):\n    entry.uid = entry.gid = 0\n    entry.uname = entry.gname = ''\n    return entry\n\n\ndef add_to_tar(archive, path, name):\n    archive.add(path.resolve(), arcname=name, filter=without_owner)\n\n\ndef add_to_zip(archive, path, name):\n    archive.write(path, arcname=name)\n    if path.is_dir():\n        for entry in sorted(path.rglob('*')):\n            if entry.is_file() or entry.is_dir():\n                archive.write(entry, arcname=f'{name}/{entry.relative_to(path).as_posix()}')\n\n\nif output.endswith('.zip'):\n    target, add = ZipFile(output, 'w', compression=ZIP_DEFLATED, strict_timestamps=False), add_to_zip\nelse:\n    target, add = tarfile.open(output, 'w:' + output.rsplit('.', 1)[1]), add_to_tar\n\nused_names = set()\nwith target as archive:\n    for path in map(Path, sys.argv[1:]):\n        if not path.is_file() and not path.is_dir():\n            raise ValueError(f'Expected a file or folder: {path}')\n        name = path.name\n        number = 1\n        while name.casefold() in used_names:\n            name = f'{path.stem} ({number}){path.suffix}'\n            number += 1\n        used_names.add(name.casefold())\n        add(archive, path, name)\n",
+    "timeoutSeconds": 21600
   },
-  "output": { "mode": "file", "extension": "zip", "suffix": "-archive" }
+  "output": {
+    "mode": "file",
+    "suffix": "-archive",
+    "formats": [
+      { "label": "ZIP", "extension": "zip" },
+      { "label": "TAR.GZ", "extension": "tar.gz" },
+      { "label": "TAR.XZ", "extension": "tar.xz" }
+    ]
+  }
 }

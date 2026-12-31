@@ -177,8 +177,8 @@ New config directories get ten editable starters. Existing action files remain a
 | Convert image | ImageMagick 7. Asks for PNG, JPG, WebP, AVIF, TIFF or ICO, then writes the converted image beside each input. |
 | Convert image to WebP | ImageMagick 7 with WebP support. Writes one WebP per input. |
 | Copy SHA-256 checksums | Python 3. Copies one digest and filename per input. |
-| Archive files to ZIP | Python 3. Writes one archive beside the first input. |
-| Extract ZIP | Python 3. Extracts each archive into a new folder without overwriting. |
+| Archive files | Python 3. Asks for ZIP, TAR.GZ or TAR.XZ, then writes one archive beside the first input. Accepts folders. |
+| Extract archive | Python 3. Extracts each ZIP or TAR archive into a new folder without overwriting. Also unpacks single GZ, XZ and BZ2 files. |
 | Upload to webhook | An HTTP endpoint accepting multipart POST. Configure the URL before enabling. |
 
 On Windows, `python3` automatically maps to your system `python.exe` or to the managed Python fallback, so manual overrides are optional.

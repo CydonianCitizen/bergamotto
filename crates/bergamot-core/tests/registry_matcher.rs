@@ -54,6 +54,7 @@ fn schema_rejects_invalid_variants_and_unsafe_names() {
         ("/id", json!("../escape")),
         ("/matching/extensions", json!(["TXT"])),
         ("/matching/extensions", json!(["txt", "*"])),
+        ("/matching/extensions", json!(["tar.gz"])),
         (
             "/executor",
             json!({"type": "script", "interpreter": "python"}),
@@ -68,6 +69,7 @@ fn schema_rejects_invalid_variants_and_unsafe_names() {
         ),
         ("/output", json!({"mode": "file", "suffix": "/escape"})),
         ("/output", json!({"mode": "file", "extension": "../escape"})),
+        ("/output", json!({"mode": "file", "extension": "tar..gz"})),
         ("/output", json!({"mode": "file", "formats": []})),
         (
             "/output",

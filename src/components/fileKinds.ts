@@ -2,7 +2,7 @@ const kinds = [
   { one: 'image', many: 'images', extensions: ['png', 'jpg', 'jpeg', 'jfif', 'webp', 'gif', 'svg', 'bmp', 'tif', 'tiff', 'heic', 'heif', 'avif'] },
   { one: 'video', many: 'videos', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'wmv', 'flv', 'mpg', 'mpeg', 'mts', 'm2ts', '3gp', 'ogv'] },
   { one: 'audio file', many: 'audio files', extensions: ['mp3', 'wav', 'flac', 'aac', 'ogg', 'oga', 'm4a', 'm4b', 'opus', 'wma', 'aif', 'aiff', 'ac3', 'amr', 'mka'] },
-  { one: 'archive', many: 'archives', extensions: ['zip', 'tar', 'gz', '7z', 'bz2', 'xz', 'rar'] },
+  { one: 'archive', many: 'archives', extensions: ['zip', 'tar', 'gz', 'tgz', '7z', 'bz2', 'tbz2', 'xz', 'txz', 'rar'] },
 ];
 const anyFile = { one: 'file', many: 'files', extensions: [] };
 

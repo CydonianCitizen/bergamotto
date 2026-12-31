@@ -52,7 +52,7 @@
       "required": ["mode"],
       "properties": {
         "mode": { "enum": ["none", "file", "clipboard", "stdout"] },
-        "extension": { "$ref": "#/definitions/extension" },
+        "extension": { "$ref": "#/definitions/outputExtension" },
         "suffix": { "type": "string", "pattern": "^[^<>:\"/\\\\|?*\\u0000-\\u001f]*$" },
         "overwriteOriginal": { "type": "boolean", "default": false },
         "formats": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/format" } }
@@ -62,13 +62,14 @@
   "definitions": {
     "nonEmptyString": { "type": "string", "minLength": 1 },
     "extension": { "type": "string", "pattern": "^[\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}][\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}\\p{M}_+-]*$" },
+    "outputExtension": { "type": "string", "pattern": "^[\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}][\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}\\p{M}_+-]*(\\.[\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}][\\p{Ll}\\p{Lm}\\p{Lo}\\p{Nd}\\p{M}_+-]*)*$" },
     "format": {
       "type": "object",
       "additionalProperties": false,
       "required": ["label", "extension"],
       "properties": {
         "label": { "$ref": "#/definitions/nonEmptyString" },
-        "extension": { "$ref": "#/definitions/extension" },
+        "extension": { "$ref": "#/definitions/outputExtension" },
         "args": { "type": "array", "items": { "type": "string" }, "default": [] }
       }
     },

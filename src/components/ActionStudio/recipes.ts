@@ -1,6 +1,8 @@
 import convertAudio from '../../../shared/starter-pack/ffmpeg-convert-audio.json';
 import convertVideo from '../../../shared/starter-pack/ffmpeg-convert.json';
 import convertImage from '../../../shared/starter-pack/imagemagick-convert.json';
+import extractArchive from '../../../shared/starter-pack/unzip-files.json';
+import archiveFiles from '../../../shared/starter-pack/zip-files.json';
 import type { ActionDescriptor } from '../../types/actions';
 import { newAction } from './manifest';
 
@@ -59,6 +61,26 @@ export const recipes: {
         timeoutSeconds: 600,
       },
       output: { mode: 'file', extension: 'mp4', suffix: '-compressed', overwriteOriginal: false },
+    }),
+  },
+  {
+    id: 'archive',
+    title: 'Archive files',
+    description: 'Choose ZIP, TAR.GZ or TAR.XZ on the wheel',
+    icon: 'archive',
+    create: () => ({
+      ...structuredClone(archiveFiles) as ActionDescriptor,
+      id: newAction().id,
+    }),
+  },
+  {
+    id: 'extract',
+    title: 'Extract an archive',
+    description: 'Unpack ZIP and TAR into a new folder',
+    icon: 'folder',
+    create: () => ({
+      ...structuredClone(extractArchive) as ActionDescriptor,
+      id: newAction().id,
     }),
   },
   {
