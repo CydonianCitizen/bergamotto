@@ -21,7 +21,7 @@ export default function SettingsPanel({ settings, dragSupported, close }: {
   const nextRowId = useRef(0);
   const [activeTab, setActiveTab] = useState<typeof tabs[number][0]>('general');
   const [modifierKey, setModifierKey] = useState<ModifierKey>(settings.modifierKey);
-  const [globalShortcut, setGlobalShortcut] = useState(settings.globalShortcut || 'Alt+Shift+Space');
+  const [globalShortcut, setGlobalShortcut] = useState(settings.globalShortcut);
   const [isRecording, setIsRecording] = useState(false);
   const [shortcutStatus, setShortcutStatus] = useState<'idle' | 'valid' | 'conflict' | 'checking'>('idle');
   const [shortcutMessage, setShortcutMessage] = useState('');
@@ -213,8 +213,22 @@ export default function SettingsPanel({ settings, dragSupported, close }: {
                   ) : (
                     <span className="shortcut">
                       <span className="keys">
-                        {globalShortcut.split('+').map((key, index) => <kbd key={index}>{key}</kbd>)}
+                        {globalShortcut.trim() ? globalShortcut.split('+').map((key, index) => <kbd key={index}>{key}</kbd>) : 'Off'}
                       </span>
+                      {globalShortcut.trim() && (
+                        <button
+                          type="button"
+                          className="button small"
+                          aria-label="Turn off keyboard shortcut"
+                          onClick={() => {
+                            setGlobalShortcut('');
+                            setShortcutStatus('idle');
+                            setShortcutMessage('');
+                          }}
+                        >
+                          Turn off
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="button small"

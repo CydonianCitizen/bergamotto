@@ -1,2 +1,9 @@
 # Preserve exact source and provenance bytes for hash-verified license artifacts.
 third-party/license-texts/** -text
+# The license checks compare the hashes of these files, so Windows must not change their line endings.
+shared/managed-tools.json text eol=lf
+docs/managed-tools-manifest-audit.md text eol=lf
+docs/audits/managed-tools/linux-x64-live-install.txt text eol=lf
+third-party/ffmpeg-windows-x64-configuration.json text eol=lf
+third-party/ffmpeg-linux-arm64-configuration.json text eol=lf
+third-party/ffmpeg-macos-x64-configuration.json text eol=lf

@@ -89,9 +89,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run script tests
-        run: node --test scripts/*.test.mjs
-
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
@@ -173,6 +170,13 @@ jobs:
         run: |
           npm ci
           npm run build
+
+      - name: Run script tests
+        shell: bash
+        run: |
+          node --test scripts/*.test.mjs
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          "$python" scripts/test-rust-license-data.py
 
       - name: Check Intel Mac (x86_64-apple-darwin)
         if: runner.os == 'macOS'

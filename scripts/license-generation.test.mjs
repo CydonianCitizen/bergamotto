@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile, copyFile } from 'node:fs/promi
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   parseCargoDenyAllowList,
@@ -11,7 +12,7 @@ import {
 } from './generate-third-party-licenses.mjs';
 import { collectOptionalToolLicenses } from './optional-tools-license-data.mjs';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mitText = 'MIT License\n\nCopyright (c) Example Authors\n\nPermission is hereby granted.\n';
 
 function hash(value) {

@@ -169,7 +169,7 @@ class SourceLicenseResolutionTests(unittest.TestCase):
             root = pathlib.Path(temp)
             manifest = root / "Cargo.toml"
             manifest.write_text('[package]\nname="sample"\nversion="1.0.0"\n')
-            (root / "LICENSE").write_text(bsd_text)
+            (root / "LICENSE").write_bytes(bsd_text.encode())
             package = {
                 "name": "sample",
                 "version": "1.0.0",
