@@ -606,10 +606,12 @@ mod managed_tool_tests {
         let manifest = ManagedToolsManifest::embedded();
         let platform = ManagedToolsManifest::current_platform_key().unwrap();
         let definition = &manifest.tools["ffmpeg"];
+        let asset = &definition.platforms[platform];
+        // Some archives name their top folder after the version.
         let binary = temp
             .path()
             .join("ffmpeg/0.0.1")
-            .join(&definition.platforms[platform].binary_path);
+            .join(asset.binary_path.replace(&asset.version, "0.0.1"));
         std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
         std::fs::write(&binary, "").unwrap();
         #[cfg(unix)]
