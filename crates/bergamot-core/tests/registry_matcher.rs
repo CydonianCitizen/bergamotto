@@ -269,6 +269,28 @@ fn format_arguments_need_formats_before_an_action_is_written() {
 }
 
 #[test]
+fn creating_an_action_never_replaces_one_or_writes_an_invalid_manifest() {
+    let temp = tempdir().unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let mut action =
+        ActionRegistry::parse_manifest(include_str!("../../../shared/fixtures/valid-process.json"))
+            .unwrap();
+    registry.create_action(&action).unwrap();
+    let original = action.clone();
+    action.label = "Another".into();
+    assert!(matches!(
+        registry.create_action(&action),
+        Err(RegistryError::AlreadyExists(_))
+    ));
+    action.id = "Not a valid id".into();
+    assert!(matches!(
+        registry.create_action(&action),
+        Err(RegistryError::InvalidManifest(_))
+    ));
+    assert_eq!(registry.list_actions(), [original]);
+}
+
+#[test]
 fn deletes_keep_an_action_that_changed_on_disk() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("external.json");

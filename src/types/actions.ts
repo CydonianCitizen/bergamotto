@@ -22,7 +22,6 @@ export type ToolSource = 'system' | 'managed' | 'missing';
 
 export interface ToolStatus {
   tool: string;
-  path: string | null;
   message: string | null;
   source: ToolSource;
 }
@@ -45,7 +44,6 @@ export interface ManagedToolInfo {
 }
 
 export interface ToolDownloadProgress {
-  tool: string;
   downloadedBytes: number;
   totalBytes: number | null;
   stage: 'downloading' | 'extracting' | 'verifying';
@@ -130,13 +128,7 @@ export interface WheelPresentation {
   modifierKey: ModifierKey;
 }
 
-export interface ActionProgress {
-  actionId: string;
-  completed: number;
-  total: number;
-}
-
-export interface JobProgress extends ActionProgress {
+export interface JobProgress {
   jobId: string;
   label: string;
   fraction: number;

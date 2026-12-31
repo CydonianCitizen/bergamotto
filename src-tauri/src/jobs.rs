@@ -1,9 +1,7 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use bergamot_core::{
-    ActionInvocation, ActionProgress, CancellationToken, Dispatcher, ExecutionError,
-};
+use bergamot_core::{ActionInvocation, CancellationToken, Dispatcher, ExecutionError};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -34,8 +32,6 @@ impl Status {
 struct JobProgress {
     job_id: String,
     label: String,
-    #[serde(flatten)]
-    progress: ActionProgress,
     fraction: f64,
     status: Status,
     message: String,
@@ -145,18 +141,12 @@ pub fn start(
     dispatcher: Arc<Dispatcher>,
     invocation: ActionInvocation,
     label: String,
-    total: usize,
 ) -> Result<String, String> {
     let job_id = Uuid::new_v4().to_string();
     let cancel = CancellationToken::new();
     let update = JobProgress {
         job_id: job_id.clone(),
         label,
-        progress: ActionProgress {
-            action_id: invocation.action_id.clone(),
-            completed: 0,
-            total,
-        },
         fraction: 0.0,
         status: Status::Running,
         message: "Starting…".to_owned(),
@@ -204,7 +194,6 @@ async fn run(
                         if update.status == Status::Running {
                             update.message = format!("{} of {} complete", progress.completed, progress.total);
                         }
-                        update.progress = progress;
                     });
                 });
             }
@@ -231,17 +220,13 @@ async fn run(
                             "Completed"
                         }
                         .to_owned(),
-                        Some(result.completed),
+                        true,
                     ),
-                    Err(error) => (
-                        Status::Failed,
-                        format!("Clipboard: {error}"),
-                        Some(result.completed),
-                    ),
+                    Err(error) => (Status::Failed, format!("Clipboard: {error}"), true),
                 }
             }
-            Err(ExecutionError::Cancelled) => (Status::Cancelled, "Cancelled".to_owned(), None),
-            Err(error) => (Status::Failed, error.to_string(), None),
+            Err(ExecutionError::Cancelled) => (Status::Cancelled, "Cancelled".to_owned(), false),
+            Err(error) => (Status::Failed, error.to_string(), false),
         };
         let has_output = !output.is_empty();
         change_job(&finish_app, &job_id, |job| {
@@ -250,8 +235,7 @@ async fn run(
             update.has_output = has_output;
             update.status = status;
             update.message = message;
-            if let Some(completed) = completed {
-                update.progress.completed = completed;
+            if completed {
                 update.fraction = 1.0;
             }
         });
@@ -363,11 +347,6 @@ mod tests {
             update: JobProgress {
                 job_id: id.to_string(),
                 label: "Action".into(),
-                progress: ActionProgress {
-                    action_id: "action".into(),
-                    completed: 1,
-                    total: 1,
-                },
                 fraction: 1.0,
                 status,
                 message: String::new(),

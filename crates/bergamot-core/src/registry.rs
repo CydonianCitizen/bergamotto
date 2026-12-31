@@ -266,10 +266,15 @@ impl ActionRegistry {
         Ok(action)
     }
 
+    /// Saves a new action. An action with the same id is never replaced.
+    pub fn create_action(&self, action: &ActionDescriptor) -> Result<(), RegistryError> {
+        let _guard = self.lock();
+        self.save_action_locked(action, None)
+    }
+
     pub fn import_action(&self, manifest: &str) -> Result<ActionDescriptor, RegistryError> {
         let action = Self::parse_manifest(manifest)?;
-        let _guard = self.lock();
-        self.save_action_locked(&action, None)?;
+        self.create_action(&action)?;
         Ok(action)
     }
 

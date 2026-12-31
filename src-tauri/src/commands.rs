@@ -228,7 +228,6 @@ pub fn set_file_manager_menu_enabled(enabled: bool) -> Result<FileManagerMenuSta
 #[serde(rename_all = "camelCase")]
 pub struct ToolStatus {
     pub tool: String,
-    pub path: Option<PathBuf>,
     pub message: Option<String>,
     pub source: ToolSource,
 }
@@ -255,13 +254,12 @@ pub struct ManagedToolInfo {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolDownloadProgress {
-    pub tool: String,
     pub downloaded_bytes: u64,
     pub total_bytes: Option<u64>,
     pub stage: InstallStage,
 }
 
-type DependencyResult = (Option<PathBuf>, ToolSource, Option<String>);
+type DependencyResult = (ToolSource, Option<String>);
 
 fn dependency_actions<'a>(
     actions: &'a [ActionDescriptor],
@@ -318,7 +316,7 @@ pub async fn check_action_dependencies(
             ExecutorConfig::Webhook { .. } | ExecutorConfig::Pipeline { .. } => continue,
         };
         let key = (tool.clone(), manifest_path);
-        let (path, source, message) = if let Some(cached) = cache.get(&key) {
+        let (source, message) = if let Some(cached) = cache.get(&key) {
             cached.clone()
         } else {
             let resolved = match bergamot_core::executors::process::resolve_dependency_detailed(
@@ -328,9 +326,9 @@ pub async fn check_action_dependencies(
             )
             .await
             {
-                Ok(Some(dep)) => (Some(dep.path), dep.source, None),
-                Ok(None) => (None, ToolSource::System, None),
-                Err(error) => (None, ToolSource::Missing, Some(error.to_string())),
+                Ok(Some(dep)) => (dep.source, None),
+                Ok(None) => (ToolSource::System, None),
+                Err(error) => (ToolSource::Missing, Some(error.to_string())),
             };
             cache.insert(key, resolved.clone());
             resolved
@@ -344,7 +342,6 @@ pub async fn check_action_dependencies(
             action.id.clone(),
             ToolStatus {
                 tool,
-                path,
                 message,
                 source,
             },
@@ -490,17 +487,14 @@ pub async fn install_managed_tool(
         .expect("install has a cancellation token");
     let on_stage = |stage| {
         let _ = progress.send(ToolDownloadProgress {
-            tool: tool.clone(),
             downloaded_bytes: 0,
             total_bytes: None,
             stage,
         });
     };
     let download_progress = progress.clone();
-    let tool_name_for_event = tool.clone();
     let on_progress = move |downloaded: u64, total: Option<u64>| {
         let _ = download_progress.send(ToolDownloadProgress {
-            tool: tool_name_for_event.clone(),
             downloaded_bytes: downloaded,
             total_bytes: total,
             stage: InstallStage::Downloading,
@@ -715,11 +709,7 @@ pub async fn create_action(
     state: State<'_, Actions>,
     action: ActionDescriptor,
 ) -> Result<(), String> {
-    change_registry(state, move |registry| {
-        let manifest = serde_json::to_string(&action)?;
-        registry.import_action(&manifest).map(|_| ())
-    })
-    .await
+    change_registry(state, move |registry| registry.create_action(&action)).await
 }
 
 #[tauri::command]
@@ -814,11 +804,7 @@ pub fn invoke_action(
         None => action.label,
     };
     invocation.format = format;
-    let total = match action.matching.cardinality {
-        bergamot_core::Cardinality::Each => invocation.context.files.len(),
-        _ => 1,
-    };
-    jobs::start(app, state.dispatcher.clone(), invocation, label, total)
+    jobs::start(app, state.dispatcher.clone(), invocation, label)
 }
 
 #[tauri::command]

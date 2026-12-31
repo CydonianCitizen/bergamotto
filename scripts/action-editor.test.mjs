@@ -149,8 +149,14 @@ test('every recipe with a program starts as a valid action', async () => {
   const { recipes } = await server.ssrLoadModule('/src/components/ActionStudio/recipes.ts');
   const { newAction } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
   for (const recipe of recipes.filter(({ id }) => !['webhook', 'pipeline'].includes(id))) {
-    assert.deepEqual(validateManifest({ ...newAction(), ...recipe.create() }), [], recipe.id);
+    const first = { ...newAction(), ...recipe.create() };
+    const second = { ...newAction(), ...recipe.create() };
+    assert.deepEqual(validateManifest(first), [], recipe.id);
+    assert.notEqual(first.id, second.id);
+    assert.match(first.id, /^user\.action-/, 'a new action never takes the id of a starter');
+    // Editing one copy leaves the starter and the other copies alone.
+    first.matching.extensions.push('changed');
+    first.output.formats?.pop();
+    assert.deepEqual({ ...newAction(), ...recipe.create(), id: second.id }, second);
   }
-  const video = recipes.find(({ id }) => id === 'video-convert');
-  assert.notEqual(video.create().id, video.create().id);
 });

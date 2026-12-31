@@ -4,7 +4,12 @@ import convertImage from '../../../shared/starter-pack/imagemagick-convert.json'
 import extractArchive from '../../../shared/starter-pack/unzip-files.json';
 import archiveFiles from '../../../shared/starter-pack/zip-files.json';
 import type { ActionDescriptor } from '../../types/actions';
-import { newAction } from './manifest';
+
+/** The settings of a starter, without its id. Edits to the copy never reach the starter. */
+function copyOf(starter: unknown): Partial<ActionDescriptor> {
+  const { id, ...settings } = structuredClone(starter) as ActionDescriptor;
+  return settings;
+}
 
 export const recipes: {
   id: string;
@@ -20,30 +25,21 @@ export const recipes: {
     title: 'Convert an image',
     description: 'Choose PNG, JPG, WebP, AVIF, TIFF or ICO on the wheel',
     icon: 'image',
-    create: () => ({
-      ...structuredClone(convertImage) as ActionDescriptor,
-      id: newAction().id,
-    }),
+    create: () => copyOf(convertImage),
   },
   {
     id: 'video-convert',
     title: 'Convert a video',
     description: 'Choose MP4, MOV, MKV, WebM, AVI or GIF on the wheel',
     icon: 'video',
-    create: () => ({
-      ...structuredClone(convertVideo) as ActionDescriptor,
-      id: newAction().id,
-    }),
+    create: () => copyOf(convertVideo),
   },
   {
     id: 'audio-convert',
     title: 'Convert audio',
     description: 'Choose MP3, WAV, FLAC, M4A, OGG or Opus on the wheel',
     icon: 'audio',
-    create: () => ({
-      ...structuredClone(convertAudio) as ActionDescriptor,
-      id: newAction().id,
-    }),
+    create: () => copyOf(convertAudio),
   },
   {
     id: 'video-compress',
@@ -68,20 +64,14 @@ export const recipes: {
     title: 'Archive files',
     description: 'Choose ZIP, TAR.GZ or TAR.XZ on the wheel',
     icon: 'archive',
-    create: () => ({
-      ...structuredClone(archiveFiles) as ActionDescriptor,
-      id: newAction().id,
-    }),
+    create: () => copyOf(archiveFiles),
   },
   {
     id: 'extract',
     title: 'Extract an archive',
     description: 'Unpack ZIP and TAR into a new folder',
     icon: 'folder',
-    create: () => ({
-      ...structuredClone(extractArchive) as ActionDescriptor,
-      id: newAction().id,
-    }),
+    create: () => copyOf(extractArchive),
   },
   {
     id: 'webhook',
