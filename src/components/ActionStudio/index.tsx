@@ -11,7 +11,7 @@ import { ActionList } from './ActionList';
 import ActionPacks from './ActionPacks';
 import { Dialog, JsonDialog, NewActionDialog } from './Dialogs';
 import Inspector from './Inspector';
-import { adviseOn, formatManifest, newAction, validateManifest } from './manifest';
+import { adviseOn, dependencyKey, formatManifest, newAction, validateManifest } from './manifest';
 import type { recipes } from './recipes';
 import SettingsPanel from './SettingsPanel';
 import { withCurrentScript } from './starterScripts';
@@ -51,6 +51,8 @@ export default function ActionStudio() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [dragSupported, setDragSupported] = useState<boolean>();
   const [dependencies, setDependencies] = useState<Record<string, ToolStatus>>({});
+  /** Counts the moments when a program may have been installed or removed. */
+  const [toolChanges, setToolChanges] = useState(0);
   /** Names of the actions that still hold an older starter script. */
   const [outdated, setOutdated] = useState<string[]>([]);
   const [message, setMessage] = useState<{ text: string; error?: boolean; undo?: () => void } | null>(null);
@@ -62,6 +64,7 @@ export default function ActionStudio() {
   const menu = useRef<HTMLDivElement>(null);
 
   const { saved, draft } = editing;
+  const dependencyInputs = settings && !loading ? dependencyKey(actions, settings) : null;
   const current = actions.find(action => action.id === saved?.id);
   const jsonCurrent = actions.find(action => action.id === json?.saved?.id) ?? null;
   const issues = draft ? validateManifest(draft) : [];
@@ -89,7 +92,8 @@ export default function ActionStudio() {
     // Skip only answers older than the list on screen. Callers rely on the list holding what they just wrote.
     if (request > listRequest.current.shown) {
       listRequest.current.shown = request;
-      setActions(snapshot.actions);
+      // The same array means that nothing changed, such as after the file watcher reports our own save.
+      setActions(shown => (JSON.stringify(shown) === JSON.stringify(snapshot.actions) ? shown : snapshot.actions));
       setDiagnostics(snapshot.diagnostics);
     }
     return snapshot.actions;
@@ -253,10 +257,6 @@ export default function ActionStudio() {
     if (files?.length) await ipc.presentWheel(files);
   }
 
-  function refreshDependencies() {
-    void ipc.checkActionDependencies().then(setDependencies).catch(report);
-  }
-
   useEffect(() => {
     let alive = true;
     let changed = false;
@@ -272,6 +272,11 @@ export default function ActionStudio() {
     }).catch(report);
     const registry = listen('actions:updated', () => void refresh().catch(report));
     void registry.then(refresh).catch(report).finally(() => setLoading(false));
+    const recheckTools = () => setToolChanges(count => count + 1);
+    const tools = listen('tools:updated', recheckTools);
+    void tools.catch(report);
+    // Someone can install a program elsewhere and then come back.
+    window.addEventListener('focus', recheckTools);
     const drops = getCurrentWindow().onDragDropEvent(({ payload }) => {
       setDropping(payload.type === 'enter' || payload.type === 'over');
       if (payload.type === 'drop') void ipc.presentWheel(payload.paths).catch(report);
@@ -279,17 +284,19 @@ export default function ActionStudio() {
     void drops.catch(report);
     return () => {
       alive = false;
-      for (const task of [registry, drops, hook]) void task.then(unlisten => unlisten()).catch(() => {});
+      window.removeEventListener('focus', recheckTools);
+      for (const task of [registry, tools, drops, hook]) void task.then(unlisten => unlisten()).catch(() => {});
     };
   }, []);
 
   useEffect(() => {
+    if (dependencyInputs === null) return;
     let active = true;
     void ipc.checkActionDependencies().then(results => {
       if (active) setDependencies(results);
     }).catch(error => { if (active) report(error); });
     return () => { active = false; };
-  }, [actions, settings]);
+  }, [dependencyInputs, toolChanges]);
 
   useEffect(() => {
     let active = true;
@@ -467,7 +474,6 @@ export default function ActionStudio() {
               onEditJson={() => void editJson()}
               onDuplicate={() => void run(duplicate)}
               onDelete={() => void run(remove)}
-              onToolInstalled={refreshDependencies}
             />
           ) : !loading && (
             <div className="inspector-empty">

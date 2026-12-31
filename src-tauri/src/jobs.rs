@@ -11,6 +11,7 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 const RETAINED_OUTPUT_JOBS: usize = 8;
+const RETAINED_FAILED_JOBS: usize = 8;
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -97,19 +98,24 @@ impl JobList {
         }
     }
 
-    fn trim_output_history(&mut self, newest_id: &str) -> bool {
-        let count = self
-            .entries
-            .iter()
-            .filter(|job| job.update.has_output)
-            .count();
-        if count <= RETAINED_OUTPUT_JOBS {
+    /// Makes room for the job that just finished. Running jobs always stay.
+    fn trim_history(&mut self, newest_id: &str) -> bool {
+        let with_output = |update: &JobProgress| update.has_output;
+        let failed = |update: &JobProgress| update.status == Status::Failed && !update.has_output;
+        // Both must run, so this does not use `||`.
+        self.trim(newest_id, RETAINED_OUTPUT_JOBS, with_output)
+            | self.trim(newest_id, RETAINED_FAILED_JOBS, failed)
+    }
+
+    /// Drops the oldest job of one kind when there are more than `limit`. Returns whether it was on screen.
+    fn trim(&mut self, newest_id: &str, limit: usize, kind: fn(&JobProgress) -> bool) -> bool {
+        if self.entries.iter().filter(|job| kind(&job.update)).count() <= limit {
             return false;
         }
         let oldest = self
             .entries
             .iter()
-            .position(|job| job.update.has_output && job.update.job_id != newest_id);
+            .position(|job| kind(&job.update) && job.update.job_id != newest_id);
         oldest.is_some_and(|index| self.entries.remove(index).update.show_in_hud)
     }
 }
@@ -270,9 +276,10 @@ fn change_job(app: &AppHandle, id: &str, change: impl FnOnce(&mut Job)) {
     let jobs = app.state::<Jobs>();
     let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(job) = list.entries.iter_mut().find(|job| job.update.job_id == id) {
-        let had_output = job.update.has_output;
+        let was_active = job.update.status.active();
         change(job);
-        let resize = !had_output && job.update.has_output && list.trim_output_history(id);
+        let finished = was_active && !job.update.status.active();
+        let resize = finished && list.trim_history(id);
         list.publish(app, resize, false);
     }
 }
@@ -351,33 +358,64 @@ pub fn job_output(jobs: State<'_, Jobs>, job_id: String) -> Result<String, Strin
 mod tests {
     use super::*;
 
+    fn job(id: impl ToString, status: Status, has_output: bool) -> Job {
+        Job {
+            update: JobProgress {
+                job_id: id.to_string(),
+                label: "Action".into(),
+                progress: ActionProgress {
+                    action_id: "action".into(),
+                    completed: 1,
+                    total: 1,
+                },
+                fraction: 1.0,
+                status,
+                message: String::new(),
+                has_output,
+                show_in_hud: true,
+            },
+            cancel: CancellationToken::new(),
+            output: Vec::new(),
+        }
+    }
+
+    fn ids(list: &JobList) -> Vec<&str> {
+        let ids = list.entries.iter().map(|job| job.update.job_id.as_str());
+        ids.collect()
+    }
+
     #[test]
     fn output_history_keeps_the_just_completed_job_and_trims_older_results() {
         let mut list = JobList::default();
         for index in 0..=RETAINED_OUTPUT_JOBS {
-            list.entries.push(Job {
-                update: JobProgress {
-                    job_id: index.to_string(),
-                    label: "Action".into(),
-                    progress: ActionProgress {
-                        action_id: "action".into(),
-                        completed: 1,
-                        total: 1,
-                    },
-                    fraction: 1.0,
-                    status: Status::Succeeded,
-                    message: "Completed".into(),
-                    has_output: true,
-                    show_in_hud: true,
-                },
-                cancel: CancellationToken::new(),
-                output: vec![b'x'],
-            });
+            list.entries.push(job(index, Status::Succeeded, true));
         }
 
-        assert!(list.trim_output_history("0"));
+        assert!(list.trim_history("0"));
         assert_eq!(list.entries.len(), RETAINED_OUTPUT_JOBS);
-        assert!(list.entries.iter().any(|entry| entry.update.job_id == "0"));
-        assert!(!list.entries.iter().any(|entry| entry.update.job_id == "1"));
+        assert!(ids(&list).contains(&"0"));
+        assert!(!ids(&list).contains(&"1"));
+    }
+
+    #[test]
+    fn failed_jobs_have_a_limit_that_never_drops_running_jobs_or_results() {
+        let mut list = JobList::default();
+        list.entries.push(job("running", Status::Running, false));
+        list.entries
+            .push(job("cancelling", Status::Cancelling, false));
+        list.entries.push(job("result", Status::Succeeded, true));
+        for index in 0..100 {
+            list.entries.push(job(index, Status::Failed, false));
+            assert_eq!(
+                list.trim_history(&index.to_string()),
+                index >= RETAINED_FAILED_JOBS
+            );
+        }
+        let kept = ["running", "cancelling", "result"].map(str::to_owned);
+        let newest = (100 - RETAINED_FAILED_JOBS..100).map(|index| index.to_string());
+        assert_eq!(
+            ids(&list),
+            kept.into_iter().chain(newest).collect::<Vec<_>>()
+        );
     }
 }

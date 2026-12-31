@@ -1,5 +1,5 @@
 import checkManifest from 'virtual:action-validator';
-import type { ActionDescriptor, ExecutorConfig, Platform } from '../../types/actions';
+import type { ActionDescriptor, AppSettings, ExecutorConfig, Platform } from '../../types/actions';
 
 export function validateManifest(value: unknown) {
   if (checkManifest(value)) {
@@ -46,6 +46,14 @@ const advice: [prefix: string, text: string][] = [
 /** Says what to do about the first issue that `validateManifest` found. */
 export function adviseOn(issue: string) {
   return advice.find(([prefix]) => issue.startsWith(prefix))?.[1] ?? issue;
+}
+
+/** Changes when an action or a setting can change which program an action runs. */
+export function dependencyKey(actions: ActionDescriptor[], settings: AppSettings) {
+  return JSON.stringify([settings.customPaths, settings.toolOverrides, actions.flatMap(({ id, executor }) => {
+    if (executor.type === 'process') return [[id, executor.program, executor.env]];
+    return executor.type === 'script' ? [[id, executor.interpreter]] : [];
+  })]);
 }
 
 export function formatManifest(action: ActionDescriptor) {

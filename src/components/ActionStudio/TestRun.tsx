@@ -6,11 +6,10 @@ import { errorText, ipc } from '../../ipc';
 import type { ActionDescriptor, JobSnapshot } from '../../types/actions';
 import ToolConsentDialog from '../ToolConsentDialog';
 
-export function TestRun({ action, beforeRun, onToolInstalled }: {
+export function TestRun({ action, beforeRun }: {
   action: ActionDescriptor;
   /** Saves pending edits. Resolves to false when they cannot be saved. */
   beforeRun: () => Promise<boolean>;
-  onToolInstalled: () => void;
 }) {
   const [sample, setSample] = useState('');
   const [chosen, setChosen] = useState('');
@@ -102,10 +101,7 @@ export function TestRun({ action, beforeRun, onToolInstalled }: {
         <ToolConsentDialog
           toolId={consentTool}
           onClose={() => setConsentTool(null)}
-          onInstalled={() => {
-            setConsentTool(null);
-            onToolInstalled();
-          }}
+          onInstalled={() => setConsentTool(null)}
         />
       )}
     </div>

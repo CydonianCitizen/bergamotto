@@ -103,6 +103,19 @@ test('format arguments always have a format, and the last format becomes a fixed
   assert.deepEqual(validateManifest(fixed), []);
 });
 
+test('programs are looked up again only when an edit can change them', async () => {
+  const { dependencyKey } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
+  const { default: convert } = await server.ssrLoadModule('/shared/starter-pack/ffmpeg-convert.json');
+  const settings = { customPaths: [], toolOverrides: {}, modifierKey: 'Shift' };
+  const key = (action = {}, executor = {}, changed = {}) =>
+    dependencyKey([{ ...convert, ...action, executor: { ...convert.executor, ...executor } }], { ...settings, ...changed });
+  assert.equal(key({ label: 'New name', enabled: false, sortOrder: 9 }, { args: ['-y'] }, { modifierKey: 'Alt' }), key());
+  for (const different of [
+    key({ id: 'other' }), key({}, { program: 'ffprobe' }), key({}, { env: { PATH: '/tools' } }),
+    key({}, {}, { customPaths: ['/tools'] }), key({}, {}, { toolOverrides: { ffmpeg: '/tools/ffmpeg' } }),
+  ]) assert.notEqual(different, key());
+});
+
 test('only an unedited older starter script is replaced, and nothing else changes', async () => {
   const { withCurrentScript } = await server.ssrLoadModule('/src/components/ActionStudio/starterScripts.ts');
   const { default: retired } = await server.ssrLoadModule('/shared/retired-scripts.json');

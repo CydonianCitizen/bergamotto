@@ -6,7 +6,7 @@ use bergamot_core::descriptor::Platform;
 use bergamot_core::executors::process::ToolSource;
 use bergamot_core::managed_tools::installer::{install_tool, InstallStage};
 use bergamot_core::managed_tools::manifest::{ManagedToolsManifest, ToolDefinition};
-use bergamot_core::registry::ActionSnapshot;
+use bergamot_core::registry::{ActionSnapshot, RegistryError};
 use bergamot_core::{
     ActionDescriptor, ActionInvocation, ActionRegistry, AppSettings, CancellationToken, Dispatcher,
     DragContext, ExecutorConfig, KeyringSecretStore, ModifierKey, SecretError, SettingsStore,
@@ -510,7 +510,7 @@ pub async fn install_managed_tool(
     install_tool(manifest, &tool, &tools_dir, on_progress, on_stage, cancel)
         .await
         .map_err(|error| error.to_string())?;
-    let _ = app.emit("actions:updated", ());
+    let _ = app.emit("tools:updated", ());
     Ok(build_managed_tool_info(manifest, &snapshot, &tool, tool_def).await)
 }
 
@@ -533,7 +533,7 @@ pub async fn uninstall_managed_tool(
     bergamot_core::managed_tools::uninstall_tool(&tools_dir, &tool)
         .map_err(|e| format!("Failed to uninstall tool: {e}"))?;
 
-    let _ = app.emit("actions:updated", ());
+    let _ = app.emit("tools:updated", ());
     let tool_def = manifest
         .tools
         .get(&tool)
@@ -675,51 +675,73 @@ pub fn list_actions(state: State<'_, Actions>) -> ActionSnapshot {
     state.registry.snapshot()
 }
 
+/// Changes the registry away from the main thread, because each change reads every manifest again.
+async fn change_registry<T: Send + 'static>(
+    state: State<'_, Actions>,
+    change: impl FnOnce(&ActionRegistry) -> Result<T, RegistryError> + Send + 'static,
+) -> Result<T, String> {
+    let registry = state.registry.clone();
+    tauri::async_runtime::spawn_blocking(move || change(&registry))
+        .await
+        .map_err(|_| "Could not change the actions".to_owned())?
+        .map_err(|error| error.to_string())
+}
+
 #[tauri::command]
-pub fn save_action(
+pub async fn save_action(
     state: State<'_, Actions>,
     action: ActionDescriptor,
     expected: ActionDescriptor,
 ) -> Result<(), String> {
-    state
-        .registry
-        .save_action_if_unchanged(&action, &expected)
-        .map_err(|error| error.to_string())
+    change_registry(state, move |registry| {
+        registry.save_action_if_unchanged(&action, &expected)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn reorder_actions(state: State<'_, Actions>, ordered_ids: Vec<String>) -> Result<(), String> {
-    state
-        .registry
-        .reorder_actions(&ordered_ids)
-        .map_err(|error| error.to_string())
+pub async fn reorder_actions(
+    state: State<'_, Actions>,
+    ordered_ids: Vec<String>,
+) -> Result<(), String> {
+    change_registry(state, move |registry| {
+        registry.reorder_actions(&ordered_ids)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn create_action(state: State<'_, Actions>, action: ActionDescriptor) -> Result<(), String> {
-    let manifest = serde_json::to_string(&action).map_err(|error| error.to_string())?;
-    state
-        .registry
-        .import_action(&manifest)
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+pub async fn create_action(
+    state: State<'_, Actions>,
+    action: ActionDescriptor,
+) -> Result<(), String> {
+    change_registry(state, move |registry| {
+        let manifest = serde_json::to_string(&action)?;
+        registry.import_action(&manifest).map(|_| ())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn delete_action(state: State<'_, Actions>, expected: ActionDescriptor) -> Result<(), String> {
-    state
-        .registry
-        .delete_action_if_unchanged(&expected)
-        .map_err(|error| error.to_string())
+pub async fn delete_action(
+    state: State<'_, Actions>,
+    expected: ActionDescriptor,
+) -> Result<(), String> {
+    change_registry(state, move |registry| {
+        registry.delete_action_if_unchanged(&expected)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn duplicate_action(state: State<'_, Actions>, id: String) -> Result<ActionDescriptor, String> {
-    let new_id = ActionRegistry::next_duplicate_id(&id);
-    state
-        .registry
-        .duplicate_action(&id, new_id)
-        .map_err(|error| error.to_string())
+pub async fn duplicate_action(
+    state: State<'_, Actions>,
+    id: String,
+) -> Result<ActionDescriptor, String> {
+    change_registry(state, move |registry| {
+        registry.duplicate_action(&id, ActionRegistry::next_duplicate_id(&id))
+    })
+    .await
 }
 
 #[tauri::command]

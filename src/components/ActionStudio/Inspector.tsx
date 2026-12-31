@@ -30,7 +30,6 @@ export default function Inspector({
   onEditJson,
   onDuplicate,
   onDelete,
-  onToolInstalled,
 }: {
   action: ActionDescriptor;
   actions: ActionDescriptor[];
@@ -51,7 +50,6 @@ export default function Inspector({
   onEditJson: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
-  onToolInstalled: () => void;
 }) {
   const [consentTool, setConsentTool] = useState<string | null>(null);
   const name = useRef<HTMLInputElement>(null);
@@ -234,7 +232,7 @@ export default function Inspector({
 
         <Group title="Details">
           <div className="card-body">
-            <TestRun action={action} beforeRun={save} onToolInstalled={onToolInstalled} />
+            <TestRun action={action} beforeRun={save} />
             <Field label="Notes">
               <textarea
                 rows={2}
@@ -279,10 +277,7 @@ export default function Inspector({
         <ToolConsentDialog
           toolId={consentTool}
           onClose={() => setConsentTool(null)}
-          onInstalled={() => {
-            setConsentTool(null);
-            onToolInstalled();
-          }}
+          onInstalled={() => setConsentTool(null)}
         />
       )}
     </div>
