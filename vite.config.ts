@@ -50,6 +50,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), actionValidator()],
   optimizeDeps: { include: ['ajv/dist/runtime/ucs2length', 'ajv/dist/runtime/equal', 'ajv-formats/dist/formats'] },
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  // Cargo writes thousands of files to `target`, and watching them blocks Vite for many seconds.
+  server: { port: 1420, strictPort: true, watch: { ignored: ['**/target/**'] } },
   build: { target: ['es2022', 'safari16'], assetsInlineLimit: 0 },
 });
