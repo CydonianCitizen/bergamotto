@@ -510,12 +510,14 @@ function findPackageLockEntry(root, packageName, records) {
   return { name: packageName, packageDirectory, packagePath: path.relative(root, packageDirectory).split(path.sep).join('/') };
 }
 
-function tailwindCssEvidence(cssText) {
+export function tailwindCssEvidence(cssText) {
   const markers = [];
   const banner = cssText.match(/tailwindcss\s+v?([\d.]+)/i)?.[0] ?? null;
   if (banner) markers.push(`Tailwind version banner: ${banner}`);
   if (/@layer\s+properties/.test(cssText)) markers.push('generated Tailwind @layer properties block');
   if (/--tw-[\w-]+\s*:/.test(cssText)) markers.push('generated Tailwind --tw-* theme or utility properties');
+  // Only Tailwind's reset styles this part of a date field.
+  if (cssText.includes('::-webkit-datetime-edit-millisecond-field')) markers.push('Tailwind Preflight reset');
   return { present: markers.length > 0, banner, markers };
 }
 
@@ -689,7 +691,7 @@ export async function collectFrontendLicenses({ root = process.cwd() } = {}) {
     allAuditedByKey.set(`${tailwind.name}@${tailwind.version}`, tailwind);
     devPackagesToInclude.push({
       key: `${tailwind.name}@${tailwind.version}`,
-      reason: `The emitted CSS contains Tailwind-generated styles (${cssEvidence.flatMap(item => item.markers).join('; ')}).`,
+      reason: `The emitted CSS contains Tailwind styles (${cssEvidence.flatMap(item => item.markers).join('; ')}).`,
     });
   }
   if (viteHelperPresent) {
@@ -781,7 +783,7 @@ export function renderFrontendLicenseAudit(data) {
     '',
     `Generated from a fresh programmatic Vite production build in a temporary directory. The configured Vite plugins were retained, and every emitted output file was compared byte-for-byte with ${markdownCode('dist')}: ${data.bundle.verifiedAgainstDist ? 'passed' : 'failed'} (${data.bundle.assets.length} files).`,
     '',
-    `The package-lock production graph contains ${data.bundle.npmProductionPackageCount} installed packages. The emitted npm module graph contains ${data.bundle.modulePackageKeys.length} package versions, plus ${data.bundle.runtimeHelpers.length} bundler/runtime helpers and ${data.bundle.cssEvidence.filter(item => item.present).length} CSS asset(s) with Tailwind-generated content.`,
+    `The package-lock production graph contains ${data.bundle.npmProductionPackageCount} installed packages. The emitted npm module graph contains ${data.bundle.modulePackageKeys.length} package versions, plus ${data.bundle.runtimeHelpers.length} bundler/runtime helpers and ${data.bundle.cssEvidence.filter(item => item.present).length} CSS asset(s) with Tailwind content.`,
     '',
     '## License texts included in the shipped frontend',
     '',
@@ -826,7 +828,7 @@ export function renderFrontendLicenseAudit(data) {
       : ['No output differences; all dist files matched the temporary build byte-for-byte.']),
     '',
     ...data.bundle.cssEvidence.flatMap(item => [
-      `- ${markdownCode(item.fileName)}: ${item.present ? item.markers.join('; ') : 'no Tailwind-generated style markers found'}`,
+      `- ${markdownCode(item.fileName)}: ${item.present ? item.markers.join('; ') : 'no Tailwind style markers found'}`,
     ]),
     '',
     `Runtime helpers observed in emitted module IDs: ${data.bundle.runtimeHelpers.length === 0 ? 'none' : data.bundle.runtimeHelpers.map(item => `${markdownCode(item.type)} (${markdownCode(item.id)})`).join(', ')}.`,

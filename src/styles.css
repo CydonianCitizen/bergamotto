@@ -1,4 +1,11 @@
-@import "tailwindcss";
+/* Only the reset from Tailwind. Browsers cannot read its `--theme()` values, so the fonts are set below. */
+@import "tailwindcss/preflight.css" layer(base);
+
+@layer base {
+  code, kbd, samp, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+}
 
 :root {
   color-scheme: light dark;

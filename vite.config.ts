@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
@@ -47,7 +46,7 @@ function actionValidator(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), actionValidator()],
+  plugins: [react(), actionValidator()],
   optimizeDeps: { include: ['ajv/dist/runtime/ucs2length', 'ajv/dist/runtime/equal', 'ajv-formats/dist/formats'] },
   clearScreen: false,
   // Cargo writes thousands of files to `target`, and watching them blocks Vite for many seconds.

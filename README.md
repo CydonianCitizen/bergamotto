@@ -193,7 +193,7 @@ Bergamotto
 ├── crates/bergamot-core    # Pure Rust engine: CRUD Registry, Matcher, Process/Script/Webhook Executors
 ├── crates/os-adapter       # Native OS drag hooks (AppKit Pasteboard, Win32 COM, X11/CLI)
 ├── src-tauri               # Tauri v2 window manager & IPC bridge
-└── src                     # React + TypeScript + Tailwind UI (Radial Wheel, HUD, Action Studio)
+└── src                     # React + TypeScript UI (Radial Wheel, HUD, Action Studio)
 ```
 
 ---

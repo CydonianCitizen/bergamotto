@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { auditPackageDirectory, markdownCode } from './frontend-license-data.mjs';
+import { auditPackageDirectory, markdownCode, tailwindCssEvidence } from './frontend-license-data.mjs';
 
 async function createPackage(t, { name = 'sample-package', license = 'MIT', files = {} } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'bergamotto-license-test-'));
@@ -17,6 +17,14 @@ async function createPackage(t, { name = 'sample-package', license = 'MIT', file
   }
   return root;
 }
+
+test('finds the Tailwind reset in the CSS, so its license stays in the notices', async () => {
+  const preflight = await readFile(new URL('../node_modules/tailwindcss/preflight.css', import.meta.url), 'utf8');
+  assert.equal(tailwindCssEvidence(preflight).present, true);
+  assert.equal(tailwindCssEvidence('.button { color: red; }').present, false);
+  const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+  assert.match(styles, /@import "tailwindcss\/preflight\.css"/);
+});
 
 test('fails closed when metadata exists but the package has no actual license text', async t => {
   const packageRoot = await createPackage(t, {

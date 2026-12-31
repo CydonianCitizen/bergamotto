@@ -90,10 +90,9 @@ jobs:
         if: matrix.platform == 'linux'
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies & build frontend
-        run: |
-          npm ci
-          npm run build
+      # `tauri build` builds the frontend itself, through beforeBuildCommand.
+      - name: Install frontend dependencies
+        run: npm ci
 
       # Tauri signs the app (ad hoc, see tauri.conf.json) before it builds the DMG.
       - name: Build macOS Universal Bundle
