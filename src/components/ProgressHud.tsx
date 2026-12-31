@@ -5,7 +5,7 @@ import { errorText, ipc } from '../ipc';
 import type { JobProgress, JobSnapshot } from '../types/actions';
 import { CopyButton } from './CopyButton';
 
-function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean }) {
+export function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean }) {
   const [error, setError] = useState('');
   const [output, setOutput] = useState<string | null>(null);
   const [loadingOutput, setLoadingOutput] = useState(false);

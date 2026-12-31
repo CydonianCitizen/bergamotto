@@ -395,7 +395,8 @@ progress::-moz-progress-bar { border-radius: 2px; background: var(--leaf); }
 .hud-copy-btn { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 6px; background: var(--slice); font-size: 12px; }
 .hud-copy-btn:hover { background: var(--slice-hover); }
 .hud-copy p { margin-bottom: 6px; overflow: hidden; color: var(--soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.hud-pill.failed .hud-copy p { max-height: 60px; overflow: auto; color: var(--danger); overflow-wrap: anywhere; white-space: normal; user-select: text; }
+/* The cause comes last in a long error, and a reversed column starts scrolled to its end. */
+.hud-pill.failed .hud-copy p { display: flex; flex-direction: column-reverse; max-height: 3lh; overflow: auto; color: var(--danger); overflow-wrap: anywhere; white-space: normal; user-select: text; }
 .hud-close { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--soft); }
 .hud-close:hover:not(:disabled) { background: var(--slice); color: var(--ink); }
 .job-dialog { width: min(520px, calc(100vw - 32px)); }
