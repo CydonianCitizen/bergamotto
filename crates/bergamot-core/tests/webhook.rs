@@ -129,7 +129,7 @@ async fn webhook_file_response_streams_to_staging_and_commits() {
         send_chunked_response(&mut stream, &[b"streamed ", b"file output"]).await;
     });
     let (dispatcher, invocation) =
-        setup_dispatcher(&temp.path().join("actions"), url, OutputMode::File);
+        setup_dispatcher(&temp.path().join("actions"), url, OutputMode::File, false);
     let (progress, _events) = mpsc::channel(4);
 
     let result = dispatcher
@@ -142,6 +142,42 @@ async fn webhook_file_response_streams_to_staging_and_commits() {
     assert_eq!(std::fs::read(&expected).unwrap(), b"streamed file output");
     assert_no_staging_files(temp.path());
     server.await.unwrap();
+}
+
+#[tokio::test]
+async fn an_original_is_replaced_only_by_a_complete_response_with_content() {
+    for (response, expected) in [
+        ("204 No Content\r\n\r\n", None),
+        ("200 OK\r\nContent-Length: 0\r\n\r\n", None),
+        ("200 OK\r\nContent-Length: 20\r\n\r\npartial", None),
+        ("200 OK\r\nContent-Length: 3\r\n\r\nnew", Some("new")),
+    ] {
+        let temp = tempdir().unwrap();
+        let input = temp.path().join("input.txt");
+        std::fs::write(&input, "original").unwrap();
+        let (listener, url) = mock_listener().await;
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            read_request(&mut stream).await;
+            let response = format!("HTTP/1.1 {response}");
+            stream.write_all(response.as_bytes()).await.unwrap();
+        });
+        let (dispatcher, invocation) =
+            setup_dispatcher(&temp.path().join("actions"), url, OutputMode::File, true);
+
+        let result = dispatcher
+            .dispatch(&invocation, mpsc::channel(4).0, &CancellationToken::new())
+            .await;
+
+        assert_eq!(result.is_ok(), expected.is_some(), "{response}");
+        assert_eq!(
+            std::fs::read_to_string(&input).unwrap(),
+            expected.unwrap_or("original"),
+            "{response}"
+        );
+        assert_no_staging_files(temp.path());
+        server.await.unwrap();
+    }
 }
 
 #[tokio::test]
@@ -161,7 +197,7 @@ async fn webhook_none_mode_checks_content_length_limit() {
         stream.write_all(header.as_bytes()).await.unwrap();
     });
     let (dispatcher, invocation) =
-        setup_dispatcher(&temp.path().join("actions"), url, OutputMode::None);
+        setup_dispatcher(&temp.path().join("actions"), url, OutputMode::None, false);
     let (progress, _events) = mpsc::channel(4);
 
     let result = dispatcher
@@ -189,7 +225,7 @@ async fn oversized_webhook_file_response_drops_partial_staging() {
         stream.write_all(header.as_bytes()).await.unwrap();
     });
     let (dispatcher, invocation) =
-        setup_dispatcher(&temp.path().join("actions"), url, OutputMode::File);
+        setup_dispatcher(&temp.path().join("actions"), url, OutputMode::File, false);
     let (progress, _events) = mpsc::channel(4);
 
     let result = dispatcher
@@ -235,10 +271,12 @@ fn setup_dispatcher(
     actions_directory: &Path,
     url: String,
     output_mode: OutputMode,
+    overwrite_original: bool,
 ) -> (Dispatcher, ActionInvocation) {
     let registry = Arc::new(ActionRegistry::open(actions_directory).unwrap());
     let mut action = ActionRegistry::parse_manifest(VALID_PROCESS).unwrap();
     action.output.mode = output_mode;
+    action.output.overwrite_original = overwrite_original;
     action.output.extension = Some("out".to_owned());
     action.executor = ExecutorConfig::Webhook {
         method: "POST".to_owned(),

@@ -149,6 +149,44 @@ pub async fn execute(
     })
 }
 
+/// Reports what would stop a command before it starts: a missing program or script file, or an
+/// argument that cannot be filled in.
+pub async fn preflight(
+    executor: &ExecutorConfig,
+    has_output: bool,
+    settings: &AppSettings,
+    cancel: &CancellationToken,
+) -> Result<(), ExecutionError> {
+    resolve_dependency_detailed(executor, settings, cancel).await?;
+    match executor {
+        ExecutorConfig::Process {
+            args,
+            working_directory,
+            ..
+        } => {
+            let inputs = [PathBuf::from("input")];
+            let output = has_output.then_some(Path::new("output"));
+            let work_dir = Path::new(".");
+            for argument in args {
+                expand_argument(argument, &inputs, output, work_dir)?;
+            }
+            if let Some(path) = working_directory {
+                resolve_working_directory(path, &inputs, output, work_dir)?;
+            }
+        }
+        ExecutorConfig::Script {
+            script_path: Some(path),
+            ..
+        } if !path.is_file() => {
+            return Err(ExecutionError::InvalidConfig(format!(
+                "script file {path:?} was not found"
+            )));
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 /// Runs one child as a process group, draining both output pipes under a shared
 /// cancellation/deadline lifecycle so descendants cannot keep a caller waiting.
 pub(crate) async fn run_command(

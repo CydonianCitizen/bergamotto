@@ -115,14 +115,14 @@ fn registry_persists_crud_and_does_not_restore_deleted_starters() {
         .unwrap();
     assert_eq!(duplicate.id, "test.duplicate");
     assert_eq!(duplicate.label, descriptor.label);
-    registry.delete_action(&duplicate.id).unwrap();
+    registry.delete_action_if_unchanged(&duplicate).unwrap();
     assert!(registry.get_action(&duplicate.id).is_none());
     drop(registry);
 
     let registry = ActionRegistry::open(&path).unwrap();
     assert_eq!(registry.get_action(&descriptor.id), Some(descriptor));
     for action in registry.list_actions() {
-        registry.delete_action(&action.id).unwrap();
+        registry.delete_action_if_unchanged(&action).unwrap();
     }
     drop(registry);
     assert!(ActionRegistry::open(&path)
@@ -236,6 +236,42 @@ fn saves_do_not_recreate_a_deleted_action() {
 }
 
 #[test]
+fn deletes_keep_an_action_that_changed_on_disk() {
+    let temp = tempdir().unwrap();
+    let path = temp.path().join("external.json");
+    fs::write(&path, VALID).unwrap();
+    let registry = ActionRegistry::open(temp.path()).unwrap();
+    let opened = registry.get_action("test.text-files").unwrap();
+    let mut edited = opened.clone();
+    edited.label = "Edited externally".to_owned();
+    fs::write(&path, serde_json::to_vec(&edited).unwrap()).unwrap();
+
+    assert!(matches!(
+        registry.delete_action_if_unchanged(&opened),
+        Err(RegistryError::Conflict(id)) if id == opened.id
+    ));
+    assert_eq!(registry.get_action(&opened.id).as_ref(), Some(&edited));
+
+    // Undo creates the deleted revision again, unless another action took its ID.
+    registry.delete_action_if_unchanged(&edited).unwrap();
+    assert!(!path.exists());
+    let manifest = serde_json::to_string(&edited).unwrap();
+    assert_eq!(registry.import_action(&manifest).unwrap(), edited);
+    assert!(matches!(
+        registry.import_action(&manifest),
+        Err(RegistryError::AlreadyExists(_))
+    ));
+
+    for entry in fs::read_dir(temp.path()).unwrap() {
+        fs::remove_file(entry.unwrap().path()).unwrap();
+    }
+    assert!(matches!(
+        registry.delete_action_if_unchanged(&edited),
+        Err(RegistryError::NotFound(_))
+    ));
+}
+
+#[test]
 fn diagnostics_identify_every_unloaded_manifest() {
     let temp = tempdir().unwrap();
     for filename in ["first.json", "second.json"] {
@@ -274,7 +310,7 @@ fn duplicate_manifest_ids_cannot_be_overwritten_by_registry_operations() {
     assert!(registry.get_action(&action.id).is_none());
     assert!(registry.import_action(VALID).is_err());
     assert!(save(&registry, &action).is_err());
-    assert!(registry.delete_action(&action.id).is_err());
+    assert!(registry.delete_action_if_unchanged(&action).is_err());
     assert_eq!(
         fs::read_to_string(temp.path().join("first.json")).unwrap(),
         VALID
@@ -384,7 +420,7 @@ fn snapshot_lists_actions_in_wheel_order() {
     let temp = tempdir().unwrap();
     let registry = ActionRegistry::open(temp.path().join("actions")).unwrap();
     for action in registry.list_actions() {
-        registry.delete_action(&action.id).unwrap();
+        registry.delete_action_if_unchanged(&action).unwrap();
     }
     let mut action = ActionRegistry::parse_manifest(VALID).unwrap();
     // A locale-aware sort puts "apple" before "Zebra".

@@ -16,7 +16,7 @@ import type { recipes } from './recipes';
 import SettingsPanel from './SettingsPanel';
 import { WheelEditor } from './WheelEditor';
 
-type OpenDialog = 'new' | 'json' | 'jobs' | 'packs' | 'settings';
+type OpenDialog = 'new' | 'jobs' | 'packs' | 'settings';
 /** `saved` is the action on disk, or null while a new one is not there yet. `draft` holds the edits. */
 type Editing = { saved: ActionDescriptor | null; draft: ActionDescriptor | null };
 
@@ -42,6 +42,8 @@ export default function ActionStudio() {
   const [view, setView] = useState<'wheel' | 'list'>('wheel');
   const [advanced, setAdvanced] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  // The JSON editor saves over the revision it opened with, even if the action changes meanwhile.
+  const [json, setJson] = useState<Editing | null>(null);
   const [blockedMove, setBlockedMove] = useState<{ go: () => void } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -58,6 +60,7 @@ export default function ActionStudio() {
 
   const { saved, draft } = editing;
   const current = actions.find(action => action.id === saved?.id);
+  const jsonCurrent = actions.find(action => action.id === json?.saved?.id) ?? null;
   const issues = draft ? validateManifest(draft) : [];
   const dirty = !same(draft, saved);
   // The file changed outside this window, in more than its place on the wheel, while edits are pending.
@@ -211,7 +214,12 @@ export default function ActionStudio() {
     while (activeSave.current) await activeSave.current;
     const { saved, draft } = live.current;
     const index = actions.findIndex(action => action.id === saved?.id);
-    if (saved) await ipc.deleteAction(saved.id);
+    try {
+      if (saved) await ipc.deleteAction(saved);
+    } catch (error) {
+      await refresh().catch(() => {});
+      throw error;
+    }
     const rest = await refresh();
     show(rest[Math.min(Math.max(index, 0), rest.length - 1)] ?? null);
     if (!saved) return;
@@ -219,6 +227,11 @@ export default function ActionStudio() {
       text: `${draft?.label || saved.label} deleted`,
       undo: () => void run(async () => show(await write(saved, null))),
     });
+  }
+
+  async function editJson() {
+    await save();
+    setJson(live.current);
   }
 
   async function tryWheel() {
@@ -424,7 +437,7 @@ export default function ActionStudio() {
               onFieldError={setFieldError}
               onMove={delta => void run(() => moveSelected(delta))}
               onEditStep={select}
-              onEditJson={() => setDialog('json')}
+              onEditJson={() => void editJson()}
               onDuplicate={() => void run(duplicate)}
               onDelete={() => void run(remove)}
               onToolInstalled={refreshDependencies}
@@ -439,15 +452,18 @@ export default function ActionStudio() {
       </div>
 
       {dialog === 'new' && <NewActionDialog onChoose={start} onClose={() => setDialog(null)} />}
-      {dialog === 'json' && draft && (
+      {json?.draft && (
         <JsonDialog
-          action={draft}
-          isNew={!saved}
+          action={json.draft}
+          isNew={!json.saved}
+          changed={!!json.saved && !same(jsonCurrent, json.saved)}
+          current={jsonCurrent}
+          onReload={() => setJson({ saved: jsonCurrent, draft: jsonCurrent })}
           onSave={async next => {
             while (activeSave.current) await activeSave.current;
-            show(await write(next, live.current.saved));
+            show(await write(next, json.saved));
           }}
-          onClose={() => setDialog(null)}
+          onClose={() => setJson(null)}
         />
       )}
       {dialog === 'jobs' && <JobDialog close={() => setDialog(null)} />}

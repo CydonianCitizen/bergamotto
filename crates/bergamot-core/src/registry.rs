@@ -79,7 +79,7 @@ pub enum RegistryError {
     NotFound(String),
     #[error("action `{0}` already exists")]
     AlreadyExists(String),
-    #[error("Action `{0}` changed on disk. Reload it before saving.")]
+    #[error("Action `{0}` changed on disk. Reload it and try again.")]
     Conflict(String),
     #[error(
         "Actions changed since preview. Review the refreshed conflicts before importing again."
@@ -215,7 +215,12 @@ impl ActionRegistry {
         self.save_action_locked(action, Some(expected))
     }
 
-    pub fn delete_action(&self, id: &str) -> Result<(), RegistryError> {
+    /// Deletes a saved action only if its current contents match the editor's snapshot.
+    pub fn delete_action_if_unchanged(
+        &self,
+        expected: &ActionDescriptor,
+    ) -> Result<(), RegistryError> {
+        let id = expected.id.as_str();
         let _guard = self.lock();
         self.refresh_locked()?;
         let state = self.state();
@@ -230,9 +235,8 @@ impl ActionRegistry {
         drop(state);
 
         let current = fs::read_to_string(&file_path)?;
-        if Self::parse_manifest(&current)?.id != id {
-            self.refresh_locked()?;
-            return Err(RegistryError::NotFound(id.to_owned()));
+        if Self::parse_manifest(&current)? != *expected {
+            return Err(RegistryError::Conflict(id.to_owned()));
         }
         fs::remove_file(file_path)?;
         self.refresh_locked()?;

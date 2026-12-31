@@ -293,6 +293,7 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 .recipe-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 10px; text-align: left; }
 .recipe-list button:hover { background: var(--slice); }
 .recipe-list button:hover .tile { background: var(--slice-hover); }
+.json-sheet > .notice { margin: 0 0 12px; }
 .json-sheet { width: min(680px, calc(100vw - 32px)); }
 .json-sheet textarea {
   display: block; width: 100%; height: min(420px, 50vh); padding: 12px; border-radius: 10px; resize: none;

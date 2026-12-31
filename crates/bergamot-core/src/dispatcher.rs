@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -7,8 +8,8 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 use crate::descriptor::{
-    ActionInvocation, ActionProgress, ActionResult, Cardinality, DragContext, ExecutorConfig,
-    OutputMode,
+    ActionDescriptor, ActionInvocation, ActionProgress, ActionResult, Cardinality, DragContext,
+    ExecutorConfig, OutputMode, Platform,
 };
 use crate::executors::process::{self, StdoutPolicy};
 use crate::executors::webhook::{ResponseTarget, WebhookExecutor};
@@ -16,6 +17,8 @@ use crate::executors::{ExecutionError, MAX_AGGREGATE_OUTPUT_BYTES};
 use crate::registry::ActionRegistry;
 use crate::staging::StagedFile;
 use crate::{AppSettings, KeyringSecretStore, SettingsStore};
+
+const MAX_NESTED_PIPELINES: usize = 16;
 
 pub struct Dispatcher {
     registry: Arc<ActionRegistry>,
@@ -47,26 +50,38 @@ impl Dispatcher {
         progress: mpsc::Sender<ActionProgress>,
         cancel: &CancellationToken,
     ) -> Result<ActionResult, ExecutionError> {
-        let mut visited = Vec::new();
-        self.dispatch_inner(invocation, progress, cancel, &mut visited)
+        if cancel.is_cancelled() {
+            return Err(ExecutionError::Cancelled);
+        }
+        let run = Run {
+            actions: self
+                .registry
+                .list_actions()
+                .into_iter()
+                .map(|action| (action.id.clone(), action))
+                .collect(),
+            settings: self
+                .settings
+                .as_ref()
+                .map_or_else(AppSettings::default, |store| store.snapshot()),
+        };
+        run.check_pipeline(invocation, cancel).await?;
+        self.dispatch_inner(&run, invocation, progress, cancel)
             .await
     }
 
     fn dispatch_inner<'a>(
         &'a self,
+        run: &'a Run,
         invocation: &'a ActionInvocation,
         progress: mpsc::Sender<ActionProgress>,
         cancel: &'a CancellationToken,
-        visited: &'a mut Vec<String>,
     ) -> Pin<Box<dyn Future<Output = Result<ActionResult, ExecutionError>> + Send + 'a>> {
         Box::pin(async move {
             if cancel.is_cancelled() {
                 return Err(ExecutionError::Cancelled);
             }
-            let action = self
-                .registry
-                .get_action(&invocation.action_id)
-                .ok_or_else(|| ExecutionError::ActionNotFound(invocation.action_id.clone()))?;
+            let action = run.action(&invocation.action_id)?.clone();
             if !action.matches(&invocation.context) {
                 return Err(ExecutionError::ActionUnavailable(action.id));
             }
@@ -92,39 +107,12 @@ impl Dispatcher {
             };
             report_progress(&progress, &result, total, cancel).await;
             let mut text_output = Vec::new();
-            let settings = self
-                .settings
-                .as_ref()
-                .map_or_else(AppSettings::default, |store| store.snapshot());
 
             if let ExecutorConfig::Pipeline {
                 steps,
                 timeout_seconds,
             } = &action.executor
             {
-                if steps.is_empty() {
-                    return Err(ExecutionError::InvalidConfig(
-                        "pipeline must contain at least one step".to_owned(),
-                    ));
-                }
-                if *timeout_seconds == 0 {
-                    return Err(ExecutionError::InvalidConfig(
-                        "pipeline timeout must be greater than zero".to_owned(),
-                    ));
-                }
-                if visited.contains(&action.id) {
-                    return Err(ExecutionError::InvalidConfig(format!(
-                        "cyclic pipeline reference involving {:?}",
-                        action.id
-                    )));
-                }
-                if visited.len() >= 16 {
-                    return Err(ExecutionError::InvalidConfig(
-                        "pipeline nesting depth exceeded".to_owned(),
-                    ));
-                }
-                visited.push(action.id.clone());
-
                 let timeout = Duration::from_secs(u64::from(*timeout_seconds));
                 let pipeline_fut = async {
                     let retain_stdout = matches!(
@@ -149,7 +137,7 @@ impl Dispatcher {
                                 format: None,
                             };
                             let step_res = self
-                                .dispatch_inner(&step_invocation, step_tx, cancel, visited)
+                                .dispatch_inner(run, &step_invocation, step_tx, cancel)
                                 .await?;
                             let text = if retain_stdout && index + 1 == steps.len() {
                                 step_res
@@ -180,7 +168,6 @@ impl Dispatcher {
                 };
 
                 let outcome = tokio::time::timeout(timeout, pipeline_fut).await;
-                visited.pop();
                 match outcome {
                     Ok(res) => res?,
                     Err(_) => return Err(ExecutionError::TimedOut(*timeout_seconds)),
@@ -212,9 +199,21 @@ impl Dispatcher {
                                 }
                                 None => ResponseTarget::Discard,
                             };
-                            self.webhook
+                            let output = self
+                                .webhook
                                 .execute(&action.executor, job, target, cancel)
-                                .await?
+                                .await?;
+                            if let Some(staged) =
+                                staged.as_ref().filter(|_| action.output.overwrite_original)
+                            {
+                                if std::fs::metadata(staged.path())?.len() == 0 {
+                                    return Err(ExecutionError::Webhook(
+                                        "the response was empty, so the original file was kept"
+                                            .into(),
+                                    ));
+                                }
+                            }
+                            output
                         }
                         _ => {
                             let path = staged.as_ref().map(StagedFile::path);
@@ -223,7 +222,7 @@ impl Dispatcher {
                                 job,
                                 path,
                                 cancel,
-                                &settings,
+                                &run.settings,
                                 if retain_stdout {
                                     StdoutPolicy::Capture
                                 } else {
@@ -265,6 +264,103 @@ impl Dispatcher {
             }
             Ok(result)
         })
+    }
+}
+
+/// The actions and settings as they were when a dispatch started, so that a reload cannot change
+/// a pipeline between two of its steps.
+struct Run {
+    actions: HashMap<String, ActionDescriptor>,
+    settings: AppSettings,
+}
+
+impl Run {
+    fn action(&self, id: &str) -> Result<&ActionDescriptor, ExecutionError> {
+        self.actions
+            .get(id)
+            .ok_or_else(|| ExecutionError::ActionNotFound(id.to_owned()))
+    }
+
+    /// Rejects a pipeline that cannot finish before its first step changes any file.
+    /// Whether a step accepts the files of the step before it is known only while it runs.
+    async fn check_pipeline(
+        &self,
+        invocation: &ActionInvocation,
+        cancel: &CancellationToken,
+    ) -> Result<(), ExecutionError> {
+        let root = self.action(&invocation.action_id)?;
+        if !matches!(root.executor, ExecutorConfig::Pipeline { .. }) {
+            return Ok(());
+        }
+        let mut depths = BTreeMap::new();
+        self.check_steps(
+            &root.id,
+            invocation.context.platform,
+            &mut Vec::new(),
+            &mut depths,
+        )?;
+        for id in depths.into_keys() {
+            // A step runs with its first format.
+            if let Some(step) = self.action(id)?.clone().with_format(None) {
+                let has_output = step.output.mode == OutputMode::File;
+                process::preflight(&step.executor, has_output, &self.settings, cancel).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Returns how many pipelines are nested in the action, and keeps it in `depths`.
+    fn check_steps<'a>(
+        &'a self,
+        id: &'a str,
+        platform: Platform,
+        parents: &mut Vec<&'a str>,
+        depths: &mut BTreeMap<&'a str, usize>,
+    ) -> Result<usize, ExecutionError> {
+        if parents.contains(&id) {
+            return Err(ExecutionError::InvalidConfig(format!(
+                "cyclic pipeline reference involving {id:?}"
+            )));
+        }
+        let depth = if let Some(depth) = depths.get(id) {
+            *depth
+        } else {
+            let action = self.action(id)?;
+            if !action.enabled || !action.platforms.contains(&platform) {
+                return Err(ExecutionError::ActionUnavailable(id.to_owned()));
+            }
+            let mut depth = 0;
+            if let ExecutorConfig::Pipeline {
+                steps,
+                timeout_seconds,
+            } = &action.executor
+            {
+                if steps.is_empty() {
+                    return Err(ExecutionError::InvalidConfig(
+                        "pipeline must contain at least one step".to_owned(),
+                    ));
+                }
+                if *timeout_seconds == 0 {
+                    return Err(ExecutionError::InvalidConfig(
+                        "pipeline timeout must be greater than zero".to_owned(),
+                    ));
+                }
+                parents.push(id);
+                for step in steps {
+                    depth = depth.max(self.check_steps(step, platform, parents, depths)?);
+                }
+                parents.pop();
+                depth += 1;
+            }
+            depths.insert(id, depth);
+            depth
+        };
+        if parents.len() + depth > MAX_NESTED_PIPELINES {
+            return Err(ExecutionError::InvalidConfig(
+                "pipeline nesting depth exceeded".to_owned(),
+            ));
+        }
+        Ok(depth)
     }
 }
 

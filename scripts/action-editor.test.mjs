@@ -13,6 +13,7 @@ after(() => server.close());
 
 const { CommandPreview } = await server.ssrLoadModule('/src/components/ActionStudio/CommandPills.tsx');
 const { OutputFields, ScriptFields } = await server.ssrLoadModule('/src/components/ActionStudio/Fields.tsx');
+const { JsonDialog } = await server.ssrLoadModule('/src/components/ActionStudio/Dialogs.tsx');
 const { validateManifest } = await server.ssrLoadModule('/src/components/ActionStudio/manifest.ts');
 const { default: action } = await server.ssrLoadModule('/shared/fixtures/valid-process.json');
 
@@ -78,6 +79,21 @@ test('an action with several formats previews the first one and needs different 
   assert.deepEqual(validateManifest(convert), []);
   const twice = { ...convert, output: { mode: 'file', formats: [formats[0], { ...formats[1], label: 'WebM' }] } };
   assert.match(validateManifest(twice)[0], /^output\.formats: /);
+});
+
+test('the JSON editor keeps its text and cannot save over a change made elsewhere', () => {
+  const props = { action: { ...action, label: 'My edit' }, isNew: false, changed: false, current: action };
+  const saveDisabled = /<button[^>]*disabled=""[^>]*>Save</;
+  const open = render(JsonDialog, props);
+  assert.doesNotMatch(open, /outside Bergamotto/);
+  assert.doesNotMatch(open, saveDisabled);
+  const changed = render(JsonDialog, { ...props, changed: true });
+  assert.match(changed, /changed outside Bergamotto.*>Reload<.*My edit/s);
+  assert.match(changed, saveDisabled);
+  const deleted = render(JsonDialog, { ...props, changed: true, current: null });
+  assert.match(deleted, /deleted outside Bergamotto.*My edit/s);
+  assert.doesNotMatch(deleted, />Reload</);
+  assert.match(deleted, saveDisabled);
 });
 
 test('every recipe with a program starts as a valid action', async () => {

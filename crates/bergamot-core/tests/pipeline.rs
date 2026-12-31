@@ -260,3 +260,171 @@ async fn pipeline_requires_requested_file_and_counts_final_clipboard_bytes() {
         .await;
     assert!(matches!(output, Err(ExecutionError::OutputLimit { .. })));
 }
+
+#[tokio::test]
+async fn an_invalid_pipeline_stops_before_its_first_step_changes_a_file() {
+    let temp = tempdir().unwrap();
+    let registry = std::sync::Arc::new(ActionRegistry::open(temp.path().join("actions")).unwrap());
+    let template =
+        ActionRegistry::parse_manifest(include_str!("../../../shared/fixtures/valid-process.json"))
+            .unwrap();
+    let add = |id: &str, executor: ExecutorConfig, change: &dyn Fn(&mut ActionDescriptor)| {
+        let mut action = template.clone();
+        action.id = id.into();
+        action.executor = executor;
+        change(&mut action);
+        save(&registry, &action).unwrap();
+    };
+    let script = |body: &str| ExecutorConfig::Script {
+        interpreter: "python3".into(),
+        script_body: Some(body.into()),
+        script_path: None,
+        timeout_seconds: 30,
+    };
+    let process = |program: &str, argument: &str| ExecutorConfig::Process {
+        program: program.into(),
+        args: vec![argument.into()],
+        working_directory: None,
+        env: Default::default(),
+        timeout_seconds: 30,
+    };
+    let chain = |steps: &[&str]| ExecutorConfig::Pipeline {
+        steps: steps.iter().map(|step| step.to_string()).collect(),
+        timeout_seconds: 30,
+    };
+    let replace_original = |action: &mut ActionDescriptor| {
+        action.output.mode = OutputMode::File;
+        action.output.overwrite_original = true;
+    };
+    let other_platform = [Platform::Linux, Platform::Windows]
+        .into_iter()
+        .find(|platform| *platform != test_platform())
+        .unwrap();
+
+    add(
+        "test.edit",
+        script("import os\nopen(os.environ['BERGAMOT_OUTPUT'], 'w').write('modified')"),
+        &replace_original,
+    );
+    add("test.disabled", script("pass"), &|action| {
+        action.enabled = false
+    });
+    add("test.foreign", script("pass"), &|action| {
+        action.platforms = vec![other_platform]
+    });
+    add("test.no-program", process("no-such-program", ""), &|_| {});
+    add(
+        "test.no-format",
+        process("python3", "${format_args}"),
+        &|_| {},
+    );
+    let missing_script = ExecutorConfig::Script {
+        interpreter: "python3".into(),
+        script_body: None,
+        script_path: Some(temp.path().join("missing.py")),
+        timeout_seconds: 30,
+    };
+    add("test.no-script", missing_script, &|_| {});
+    add("test.cycle", chain(&["test.edit", "test.chain"]), &|_| {});
+    // `test.nested-N` holds N pipelines, so the chain around `test.nested-16` is one too many.
+    add("test.nested-1", chain(&["test.edit"]), &|_| {});
+    for depth in 2..=16 {
+        let inner = format!("test.nested-{}", depth - 1);
+        let id = format!("test.nested-{depth}");
+        add(&id, chain(&["test.edit", &inner]), &|_| {});
+    }
+
+    let input = temp.path().join("input.txt");
+    let dispatcher = Dispatcher::new(registry.clone()).unwrap();
+    let invocation = ActionInvocation {
+        action_id: "test.chain".into(),
+        context: DragContext {
+            platform: test_platform(),
+            files: vec![input.clone()],
+        },
+        format: None,
+    };
+    for (last, expected) in [
+        ("test.absent", Some("not found")),
+        ("test.disabled", Some("unavailable")),
+        ("test.foreign", Some("unavailable")),
+        ("test.no-program", Some("no-such-program")),
+        ("test.no-format", Some("format_args")),
+        ("test.no-script", Some("missing.py")),
+        ("test.cycle", Some("cyclic")),
+        ("test.nested-16", Some("nesting depth")),
+        ("test.nested-15", None),
+    ] {
+        fs::write(&input, "original").unwrap();
+        add("test.chain", chain(&["test.edit", last]), &|_| {});
+        let result = dispatcher
+            .dispatch(&invocation, mpsc::channel(8).0, &CancellationToken::new())
+            .await;
+        let contents = fs::read_to_string(&input).unwrap();
+        match expected {
+            Some(message) => {
+                let error = result.unwrap_err().to_string();
+                assert!(error.contains(message), "{last}: {error}");
+                assert_eq!(contents, "original", "{last}");
+            }
+            None => {
+                result.unwrap();
+                assert_eq!(contents, "modified", "{last}");
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_reload_does_not_change_a_running_pipeline() {
+    let temp = tempdir().unwrap();
+    let actions_dir = temp.path().join("actions");
+    let registry = std::sync::Arc::new(ActionRegistry::open(&actions_dir).unwrap());
+    let mut action =
+        ActionRegistry::parse_manifest(include_str!("../../../shared/fixtures/valid-process.json"))
+            .unwrap();
+    let mut add = |id: &str, executor: ExecutorConfig| {
+        action.id = id.into();
+        action.executor = executor;
+        save(&registry, &action).unwrap();
+    };
+    let script = |body: String| ExecutorConfig::Script {
+        interpreter: "python3".into(),
+        script_body: Some(body),
+        script_path: None,
+        timeout_seconds: 30,
+    };
+    add("test.last", script("print('done', end='')".into()));
+    // Deletes every manifest, then waits until the registry has noticed.
+    let folder = serde_json::to_string(&actions_dir).unwrap();
+    add(
+        "test.first",
+        script(format!(
+            "import pathlib, time\nfor path in pathlib.Path({folder}).glob('*.json'): path.unlink()\ntime.sleep(1)"
+        )),
+    );
+    add(
+        "test.chain",
+        ExecutorConfig::Pipeline {
+            steps: vec!["test.first".into(), "test.last".into()],
+            timeout_seconds: 30,
+        },
+    );
+    let input = temp.path().join("input.txt");
+    fs::write(&input, "hello").unwrap();
+    let invocation = ActionInvocation {
+        action_id: "test.chain".into(),
+        context: DragContext {
+            platform: test_platform(),
+            files: vec![input],
+        },
+        format: None,
+    };
+    let result = Dispatcher::new(registry.clone())
+        .unwrap()
+        .dispatch(&invocation, mpsc::channel(8).0, &CancellationToken::new())
+        .await
+        .unwrap();
+    assert!(registry.list_actions().is_empty());
+    assert_eq!(result.stdout, b"done");
+}

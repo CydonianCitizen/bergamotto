@@ -706,10 +706,10 @@ pub fn create_action(state: State<'_, Actions>, action: ActionDescriptor) -> Res
 }
 
 #[tauri::command]
-pub fn delete_action(state: State<'_, Actions>, id: String) -> Result<(), String> {
+pub fn delete_action(state: State<'_, Actions>, expected: ActionDescriptor) -> Result<(), String> {
     state
         .registry
-        .delete_action(&id)
+        .delete_action_if_unchanged(&expected)
         .map_err(|error| error.to_string())
 }
 

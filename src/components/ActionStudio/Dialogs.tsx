@@ -45,22 +45,28 @@ export function NewActionDialog({ onChoose, onClose }: {
   );
 }
 
-export function JsonDialog({ action, isNew, onSave, onClose }: {
+export function JsonDialog({ action, isNew, changed, current, onReload, onSave, onClose }: {
   action: ActionDescriptor;
   isNew: boolean;
+  /** The file no longer matches the revision that this dialog opened with. */
+  changed: boolean;
+  current: ActionDescriptor | null;
+  onReload: () => void;
   onSave: (action: ActionDescriptor) => Promise<void>;
   onClose: () => void;
 }) {
   const [text, setText] = useState(() => formatManifest(action));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Saving can reorder the list first, so the file also changes while the dialog is busy.
+  const conflict = changed && !busy;
   const result = inspectManifest(text);
   const issues = result.action && !isNew && result.action.id !== action.id
     ? ['Keep the ID, so the changes go to this action.']
     : result.issues;
 
   async function save() {
-    if (!result.action || issues.length) return;
+    if (!result.action || issues.length || conflict) return;
     setBusy(true);
     setError('');
     try {
@@ -74,6 +80,18 @@ export function JsonDialog({ action, isNew, onSave, onClose }: {
 
   return (
     <Dialog title={action.label || 'New action'} className="json-sheet" onClose={() => { if (!busy) onClose(); }}>
+      {conflict && (
+        <div className="notice" role="alert">
+          <span>{current
+            ? 'This action changed outside Bergamotto. Reloading replaces the text below.'
+            : 'This action was deleted outside Bergamotto. Copy the text below if you still need it.'}</span>
+          {current && <button type="button" className="button" onClick={() => {
+            setText(formatManifest(current));
+            setError('');
+            onReload();
+          }}>Reload</button>}
+        </div>
+      )}
       <textarea
         className="mono"
         aria-label="Action manifest"
@@ -87,7 +105,7 @@ export function JsonDialog({ action, isNew, onSave, onClose }: {
       </div>
       <div className="sheet-actions">
         <button type="button" className="button" disabled={busy} onClick={onClose}>Cancel</button>
-        <button type="button" className="button primary" disabled={busy || issues.length > 0} onClick={() => void save()}>Save</button>
+        <button type="button" className="button primary" disabled={busy || conflict || issues.length > 0} onClick={() => void save()}>Save</button>
       </div>
     </Dialog>
   );
