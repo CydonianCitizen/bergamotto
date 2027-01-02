@@ -46,26 +46,26 @@ Production-but-not-bundled packages were audited for a supported license express
 
 | Output file | Type | Bytes | SHA-256 | Verification |
 | --- | --- | --- | --- | --- |
-| assets/bergamotto-squircle-Dyd8zyht.svg | asset | 8100 | 04dc364358dbee0d768ef3e7806b314633d88890bf1e0104a11f4d733fbcbc55 | byte-for-byte match |
 | assets/inter-cyrillic-ext-wght-normal-msQlbvh4.woff2 | asset | 25988 | 3dbdfc81234bd786067d769931f1d0906c68d28680f642b5a3f2de7b46abb0fe | byte-for-byte match |
 | assets/inter-cyrillic-wght-normal-2agz58b6.woff2 | asset | 18780 | 1edcfd00add24ab7d3d5615c581ebcfcb05f18490679092d25ed39551dba086c | byte-for-byte match |
 | assets/inter-greek-ext-wght-normal-B3KD7d9_.woff2 | asset | 11332 | 9f4d457df581f97116a801ebbb317f42fd18c15362ac63622dcd783d757de798 | byte-for-byte match |
 | assets/inter-greek-wght-normal-Cya7PFu9.woff2 | asset | 18908 | 3200c2fa36ae1ea9bf3090889e9c3fb97cab4422df551400eb46c2dca3c93ae3 | byte-for-byte match |
-| assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2 | asset | 85164 | 8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110 | byte-for-byte match |
-| assets/inter-latin-wght-normal-B-_oQOMI.woff2 | asset | 48368 | 7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90 | byte-for-byte match |
 | assets/inter-vietnamese-wght-normal-DhWuCktV.woff2 | asset | 10300 | b3d4ae8f6a279afbc6693def1554dfdd725aa35e3fef0ded09e227c644a858be | byte-for-byte match |
-| assets/index-rUlsWS9T.css | asset | 26383 | 55fbbe548734729e6361ba144a405e8948686cfb579d8b0267a8c5ebe55334cf | byte-for-byte match |
-| assets/index-DN7WLGv4.js | chunk | 224322 | 7c476ad947287d87e69632887b9813407dbf01b8455ede17db25f61f6975f6f7 | byte-for-byte match |
-| assets/RadialWheel-BgMLXG4r.js | chunk | 8807 | d6bb32f8e1213c85fdb5cdececaadad6a10f2dbda3d81b361ce91740271b039a | byte-for-byte match |
-| assets/ActionStudio-ChD-Nifd.js | chunk | 117387 | 8cb1aefb9727583e284c0e1a98f2ca97c815ff90bbdef0df3528981614ac0bd2 | byte-for-byte match |
-| assets/Wheel-DjIGMI_1.js | chunk | 28428 | 5652a011645639b5b10d0bee10b5874ae469c7caa19ec4f49881f003ec3869b3 | byte-for-byte match |
-| assets/ProgressHud-CfOoJ30R.js | chunk | 4076 | 1f914db328d95afdab977bce6ec2bab2f8507b98d72a19355dec68f07199d4af | byte-for-byte match |
-| assets/CopyButton-CH7jnTpP.js | chunk | 7424 | 61766e5d4fb061e58a5e88aa6186b3e09badaf8f1a89971fa7df8cf709ad7395 | byte-for-byte match |
-| index.html | html | 407 | 4ba5157a1d9182f4166a1a4ea78e80ebe35766919f938ae8a0ac0d81fd06bb5c | byte-for-byte match |
+| assets/inter-latin-wght-normal-B-_oQOMI.woff2 | asset | 48368 | 7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90 | byte-for-byte match |
+| assets/inter-latin-ext-wght-normal-D1UEuuI2.woff2 | asset | 85164 | 8bfb02595f5ea5b0869793008207c2b3cd9f8bebb4760c53f761c23c5d80b110 | byte-for-byte match |
+| assets/bergamotto-squircle-CNPard2P.svg | asset | 8011 | 181b0e8acaa7d0d493b9ad888ee8296bba0eecf5402ed1b1debae546decdfb4a | byte-for-byte match |
+| assets/index-B72M-6SS.css | asset | 33077 | 993bfab8f335636e84129fda6eefb062ff1de7840e527ab6e26972e88201dc48 | byte-for-byte match |
+| assets/index-Cw3eTtR4.js | chunk | 224322 | 74368d5348f1914a362a92a222ac62e0156d0b4f99c816a7e6d4df0a736db58a | byte-for-byte match |
+| assets/RadialWheel-B1kK4Je4.js | chunk | 9797 | 23e66dc20da052498ad0f3d14132c4df3c68bcf71005ff25fc6276ffaa194917 | byte-for-byte match |
+| assets/ActionStudio-DI8H1phq.js | chunk | 117832 | a09a0f945ea1207ea51864ea80a7e747ed4a5c0116712e390ddd7bf4ca5b0567 | byte-for-byte match |
+| assets/Wheel-qrYe11VV.js | chunk | 30859 | 10148dd5e86964e132d77d80ab25921c0958971000e2f6453027293ae1169424 | byte-for-byte match |
+| assets/ProgressHud-BzPRE_R7.js | chunk | 4170 | 8d7b9eb7d2ba8827012bc96ebfbfda78e2fe2714fd8ca522ca290032d8c85fdc | byte-for-byte match |
+| assets/CopyButton-B4Oqs26l.js | chunk | 9221 | 8ce52968092d52bb235fffc400fc30d60ed8b69a747d65bb64a1143a75efd321 | byte-for-byte match |
+| index.html | html | 395 | bc14d4624d0c7a0adf502458058bbb2f932cee7126f60bc3bc5d85e2e605e437 | byte-for-byte match |
 
 No output differences; all dist files matched the temporary build byte-for-byte.
 
-- `assets/index-rUlsWS9T.css`: Tailwind Preflight reset
+- `assets/index-B72M-6SS.css`: Tailwind Preflight reset
 
 Runtime helpers observed in emitted module IDs: `Vite/Rollup CommonJS helper` (`\u0000commonjsHelpers.js`), `Vite modulepreload polyfill` (`\u0000vite/modulepreload-polyfill.js`), `Vite dynamic-import preload helper` (`\u0000vite/preload-helper.js`).
 

@@ -2749,7 +2749,7 @@ npm package records include the package version, full declared license expressio
 
 ### Vite bundle coverage evidence
 
-The frontend collector records 137 modules and 16 output assets from the production bundle. Bundled-but-not-production records: 2; production-but-not-bundled records: 3. Full byte-for-byte dist evidence is in [FRONTEND_LICENSE_AUDIT.md](third-party/FRONTEND_LICENSE_AUDIT.md).
+The frontend collector records 139 modules and 16 output assets from the production bundle. Bundled-but-not-production records: 2; production-but-not-bundled records: 3. Full byte-for-byte dist evidence is in [FRONTEND_LICENSE_AUDIT.md](third-party/FRONTEND_LICENSE_AUDIT.md).
 - Bundled but not marked production: `tailwindcss@4.3.5` — The emitted CSS contains Tailwind styles (Tailwind Preflight reset)..
 - Bundled but not marked production: `vite@7.3.8` — The emitted JavaScript contains Vite/Rollup runtime helpers: Vite/Rollup CommonJS helper, Vite modulepreload polyfill, Vite dynamic-import preload helper..
 - Production dependency not present in bundle: `fast-uri@3.1.9` — Installed in the production npm graph but no module from this package appears in the emitted Vite bundle..
