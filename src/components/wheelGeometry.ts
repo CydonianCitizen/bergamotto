@@ -3,6 +3,8 @@ export const wheelPageSize = 8;
 const size = 420;
 export const innerRadius = 68;
 export const outerRadius = 165;
+/** How far the icons are from the center. */
+export const iconRadius = 118;
 const gap = 4;
 const rotation = -90;
 /** Corner rounding. Slices are drawn this much smaller, then stroked back to full size. */
@@ -42,7 +44,7 @@ export function slicePath(count: number) {
 /** Where the icon and the label of a slice go, in wheel units. */
 export function sliceLabel(index: number, count: number) {
   const middle = rotation + index * 360 / count;
-  const [x, y] = point(118, middle);
+  const [x, y] = point(iconRadius, middle);
   const labelY = y + 3;
   const labelHeight = 28;
   const bottom = labelY + labelHeight;
@@ -65,16 +67,22 @@ export function sliceLabel(index: number, count: number) {
   const offset = Math.max(-10, Math.min(10, (right - left) / 2));
   const halfWidth = Math.min(left + offset, right - offset);
   return {
+    /** How far the label moved sideways from the middle of its slice to get more room. */
+    offset,
     icon: [x + offset, y],
     labelBox: { x: x + offset - halfWidth, y: labelY, width: 2 * halfWidth, height: labelHeight },
   };
 }
 
+/** The angle from the center to a point, in degrees clockwise from the top. */
+export function angleAt(x: number, y: number) {
+  return Math.atan2(y - center, x - center) * 180 / Math.PI - rotation;
+}
+
 /** The slice whose sector contains a point, at any distance from the center. */
 export function sectorAt(x: number, y: number, count: number) {
   const sweep = 360 / count;
-  const angle = Math.atan2(y - center, x - center) * 180 / Math.PI - rotation;
-  return Math.floor(((angle + sweep / 2 + 720) % 360) / sweep);
+  return Math.floor(((angleAt(x, y) + sweep / 2 + 720) % 360) / sweep);
 }
 
 export function hitWedge(x: number, y: number, count: number): number | null {

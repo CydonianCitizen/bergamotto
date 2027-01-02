@@ -6,9 +6,11 @@ import { useEffect, useRef, useState } from 'react';
 import appIcon from '../../../bergamotto-squircle.svg';
 import { errorText, ipc } from '../../ipc';
 import type { ActionDescriptor, AppSettings, ToolStatus } from '../../types/actions';
+import { Presence } from '../motion';
 import { JobDialog } from '../ProgressHud';
 import { ActionList } from './ActionList';
 import ActionPacks from './ActionPacks';
+import { Segments } from './Controls';
 import { Dialog, JsonDialog, NewActionDialog } from './Dialogs';
 import Inspector from './Inspector';
 import { adviseOn, dependencyKey, formatManifest, newAction, validateManifest } from './manifest';
@@ -376,27 +378,23 @@ export default function ActionStudio() {
     <main className="studio">
       <header className="toolbar">
         <div className="brand"><img src={appIcon} alt="" width={26} height={26} /><span>Bergamotto</span></div>
-        <div className="segments" role="group" aria-label="View">
-          {(['wheel', 'list'] as const).map(id => (
-            <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
-              {id === 'wheel' ? 'Wheel' : 'List'}
-            </button>
-          ))}
-        </div>
+        <Segments label="View" value={view} options={[['wheel', 'Wheel'], ['list', 'List']]} onChange={setView} />
         <div className="toolbar-actions">
           <button type="button" className="icon-button" aria-label="New action" title="New action (Ctrl+N)"
             onClick={() => setDialog('new')}><Plus size={19} /></button>
           <div className="menu-anchor" ref={menu}>
             <button type="button" className="icon-button" aria-label="More" title="More" aria-expanded={menuOpen}
               onClick={() => setMenuOpen(!menuOpen)}><Ellipsis size={19} /></button>
-            {menuOpen && (
-              <div className="menu">
-                {menuItem('Recent jobs', () => setDialog('jobs'))}
-                {menuItem('Import or export', () => void leave(() => setDialog('packs')))}
-                {menuItem('Open actions folder', () => void run(ipc.openActionsFolder))}
-                {menuItem('Settings', () => setDialog('settings'), !settings)}
-              </div>
-            )}
+            <Presence>
+              {menuOpen && (
+                <div className="menu">
+                  {menuItem('Recent jobs', () => setDialog('jobs'))}
+                  {menuItem('Import or export', () => void leave(() => setDialog('packs')))}
+                  {menuItem('Open actions folder', () => void run(ipc.openActionsFolder))}
+                  {menuItem('Settings', () => setDialog('settings'), !settings)}
+                </div>
+              )}
+            </Presence>
           </div>
         </div>
       </header>
@@ -434,17 +432,19 @@ export default function ActionStudio() {
               onToggle={(action, next) => void run(() => toggle(action, next))}
             />
           )}
-          {message && (
-            <div className={`toast ${message.error ? 'error' : ''}`} role={message.error ? 'alert' : 'status'}>
-              <span>{message.text}</span>
-              {message.undo && (
-                <button type="button" onClick={() => {
-                  setMessage(null);
-                  message.undo?.();
-                }}>Undo</button>
-              )}
-            </div>
-          )}
+          <Presence>
+            {message && (
+              <div className={`toast ${message.error ? 'error' : ''}`} role={message.error ? 'alert' : 'status'}>
+                <span>{message.text}</span>
+                {message.undo && (
+                  <button type="button" onClick={() => {
+                    setMessage(null);
+                    message.undo?.();
+                  }}>Undo</button>
+                )}
+              </div>
+            )}
+          </Presence>
         </section>
 
         <aside className="inspector" aria-label="Selected action">
@@ -484,49 +484,61 @@ export default function ActionStudio() {
         </aside>
       </div>
 
-      {dialog === 'new' && <NewActionDialog onChoose={start} onClose={() => setDialog(null)} />}
-      {json?.draft && (
-        <JsonDialog
-          action={json.draft}
-          isNew={!json.saved}
-          changed={!!json.saved && !same(jsonCurrent, json.saved)}
-          current={jsonCurrent}
-          onReload={() => setJson({ saved: jsonCurrent, draft: jsonCurrent })}
-          onSave={async next => {
-            while (activeSave.current) await activeSave.current;
-            show(await write(next, json.saved));
-          }}
-          onClose={() => setJson(null)}
-        />
-      )}
-      {dialog === 'jobs' && <JobDialog close={() => setDialog(null)} />}
-      {dialog === 'packs' && (
-        <ActionPacks
-          selected={current}
-          hasEnabled={enabled.length > 0}
-          onImport={async ids => {
-            const imported = (await refresh()).find(action => action.id === ids[0]);
-            if (imported) show(imported);
-          }}
-          close={() => setDialog(null)}
-        />
-      )}
-      {dialog === 'settings' && settings && (
-        <SettingsPanel settings={settings} dragSupported={!!dragSupported} close={() => setDialog(null)} />
-      )}
-      {blockedMove && (
-        <Dialog title="This action isn’t finished" className="small-sheet" onClose={() => setBlockedMove(null)}>
-          <p>{problem || 'Your last changes could not be saved.'}</p>
-          <div className="sheet-actions">
-            <button type="button" className="button danger" onClick={() => {
-              show(current ?? null);
-              setBlockedMove(null);
-              blockedMove.go();
-            }}>Discard changes</button>
-            <button type="button" className="button primary" onClick={() => setBlockedMove(null)}>Keep editing</button>
-          </div>
-        </Dialog>
-      )}
+      <Presence>
+        {dialog === 'new' && <NewActionDialog onChoose={start} onClose={() => setDialog(null)} />}
+      </Presence>
+      <Presence>
+        {json?.draft && (
+          <JsonDialog
+            action={json.draft}
+            isNew={!json.saved}
+            changed={!!json.saved && !same(jsonCurrent, json.saved)}
+            current={jsonCurrent}
+            onReload={() => setJson({ saved: jsonCurrent, draft: jsonCurrent })}
+            onSave={async next => {
+              while (activeSave.current) await activeSave.current;
+              show(await write(next, json.saved));
+            }}
+            onClose={() => setJson(null)}
+          />
+        )}
+      </Presence>
+      <Presence>
+        {dialog === 'jobs' && <JobDialog close={() => setDialog(null)} />}
+      </Presence>
+      <Presence>
+        {dialog === 'packs' && (
+          <ActionPacks
+            selected={current}
+            hasEnabled={enabled.length > 0}
+            onImport={async ids => {
+              const imported = (await refresh()).find(action => action.id === ids[0]);
+              if (imported) show(imported);
+            }}
+            close={() => setDialog(null)}
+          />
+        )}
+      </Presence>
+      <Presence>
+        {dialog === 'settings' && settings && (
+          <SettingsPanel settings={settings} dragSupported={!!dragSupported} close={() => setDialog(null)} />
+        )}
+      </Presence>
+      <Presence>
+        {blockedMove && (
+          <Dialog title="This action isn’t finished" className="small-sheet" onClose={() => setBlockedMove(null)}>
+            <p>{problem || 'Your last changes could not be saved.'}</p>
+            <div className="sheet-actions">
+              <button type="button" className="button danger" onClick={() => {
+                show(current ?? null);
+                setBlockedMove(null);
+                blockedMove.go();
+              }}>Discard changes</button>
+              <button type="button" className="button primary" onClick={() => setBlockedMove(null)}>Keep editing</button>
+            </div>
+          </Dialog>
+        )}
+      </Presence>
     </main>
   );
 }

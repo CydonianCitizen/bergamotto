@@ -35,14 +35,10 @@ fn active_session(app: &AppHandle) -> Option<u64> {
 
 fn hide_after(app: &AppHandle, session: u64, delay: Duration, unless_dropped: bool) {
     let handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(delay).await;
-        let app = handle.clone();
-        let _ = handle.run_on_main_thread(move || {
-            if let Err(error) = windows::hide_drag_wheel(&app, session, unless_dropped) {
-                eprintln!("Could not hide the drag wheel: {error}");
-            }
-        });
+    windows::run_later(app, delay, move || {
+        if let Err(error) = windows::hide_drag_wheel(&handle, session, unless_dropped) {
+            eprintln!("Could not hide the drag wheel: {error}");
+        }
     });
 }
 

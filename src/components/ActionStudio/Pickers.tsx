@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ExecutorConfig } from '../../types/actions';
 import { AVAILABLE_ICONS, ActionIcon } from '../ActionIcon';
+import { Presence } from '../motion';
 
 export function IconPicker({ value, type, onChange }: {
   value?: string;
@@ -30,19 +31,21 @@ export function IconPicker({ value, type, onChange }: {
         onClick={() => setOpen(!open)}>
         <ActionIcon icon={value} type={type} size={22} />
       </button>
-      {open && (
-        <div className="menu icon-grid">
-          {AVAILABLE_ICONS.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" aria-label={label} title={label} aria-pressed={value === id}
-              onClick={() => {
-                onChange(id);
-                setOpen(false);
-              }}>
-              <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      )}
+      <Presence>
+        {open && (
+          <div className="menu icon-grid">
+            {AVAILABLE_ICONS.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" aria-label={label} title={label} aria-pressed={value === id}
+                onClick={() => {
+                  onChange(id);
+                  setOpen(false);
+                }}>
+                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
+      </Presence>
     </div>
   );
 }

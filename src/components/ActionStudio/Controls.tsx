@@ -1,5 +1,5 @@
 import { ChevronsUpDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -17,6 +17,26 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
       <span>{label}{hint && <small>{hint}</small>}</span>
       {children}
     </label>
+  );
+}
+
+/** A few choices side by side. The highlight slides to the current one. */
+export function Segments<T extends string>({ value, label, tabs, options, onChange }: {
+  value: T;
+  label: string;
+  /** The choices are tabs of the content below. */
+  tabs?: boolean;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}) {
+  const position = { '--count': options.length, '--position': options.findIndex(([id]) => id === value) } as CSSProperties;
+  return (
+    <div className="segments" role={tabs ? 'tablist' : 'group'} aria-label={label} style={position}>
+      {options.map(([id, text]) => (
+        <button key={id} type="button" role={tabs ? 'tab' : undefined} aria-selected={tabs ? id === value : undefined}
+          aria-pressed={tabs ? undefined : id === value} onClick={() => onChange(id)}>{text}</button>
+      ))}
+    </div>
   );
 }
 

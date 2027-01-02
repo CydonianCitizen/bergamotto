@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { errorText, ipc } from '../../ipc';
 import { APP_VERSION, type AppSettings, type FileManagerMenuStatus, type ManagedToolInfo, type ModifierKey } from '../../types/actions';
 import { CopyButton } from '../CopyButton';
+import { Presence } from '../motion';
 import ToolConsentDialog from '../ToolConsentDialog';
-import { Group, Row, Select, Switch } from './Controls';
+import { Group, Row, Segments, Select, Switch } from './Controls';
 import { Field } from './Fields';
 
 const tabs = [['general', 'General'], ['tools', 'Tools'], ['paths', 'Paths']] as const;
@@ -192,13 +193,7 @@ export default function SettingsPanel({ settings, dragSupported, close }: {
         }}
       >
         <h2 id="settings-title">Settings</h2>
-        <div className="segments" role="tablist" aria-label="Settings">
-          {tabs.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => setActiveTab(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segments tabs label="Settings" value={activeTab} options={tabs} onChange={setActiveTab} />
         <fieldset disabled={busy}>
           {activeTab === 'general' && (
             <>
@@ -421,16 +416,18 @@ export default function SettingsPanel({ settings, dragSupported, close }: {
         </div>
       </form>
 
-      {activeConsentTool && (
-        <ToolConsentDialog
-          toolId={activeConsentTool}
-          onClose={() => setActiveConsentTool(null)}
-          onInstalled={() => {
-            setActiveConsentTool(null);
-            void loadManagedTools();
-          }}
-        />
-      )}
+      <Presence>
+        {activeConsentTool && (
+          <ToolConsentDialog
+            toolId={activeConsentTool}
+            onClose={() => setActiveConsentTool(null)}
+            onInstalled={() => {
+              setActiveConsentTool(null);
+              void loadManagedTools();
+            }}
+          />
+        )}
+      </Presence>
     </dialog>
   );
 }

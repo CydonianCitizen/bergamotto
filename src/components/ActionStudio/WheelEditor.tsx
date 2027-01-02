@@ -1,7 +1,7 @@
 import { ArrowDownToLine, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ActionDescriptor } from '../../types/actions';
-import { Wheel } from '../Wheel';
+import { Wheel, type Arrival } from '../Wheel';
 import { hitWedge, wheelPageSize } from '../wheelGeometry';
 
 export function WheelEditor({ actions, selectedId, dropping, onSelect, onReorder, onTry, onNew }: {
@@ -17,6 +17,7 @@ export function WheelEditor({ actions, selectedId, dropping, onSelect, onReorder
 }) {
   const [page, setPage] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
+  const [arrival, setArrival] = useState<Arrival>();
   // The order during a drag, until the saved order catches up.
   const [order, setOrder] = useState<string[] | null>(null);
   const enabled = actions.filter(action => action.enabled);
@@ -29,7 +30,7 @@ export function WheelEditor({ actions, selectedId, dropping, onSelect, onReorder
   const selectedIndex = enabled.findIndex(action => action.id === selectedId);
 
   useEffect(() => {
-    if (selectedIndex !== -1) setPage(Math.floor(selectedIndex / wheelPageSize));
+    if (selectedIndex !== -1) turn(Math.floor(selectedIndex / wheelPageSize));
   }, [selectedIndex]);
 
   function move(id: string, index: number) {
@@ -41,6 +42,8 @@ export function WheelEditor({ actions, selectedId, dropping, onSelect, onReorder
   }
 
   function turn(next: number) {
+    if (next === page) return;
+    setArrival(last => ({ key: (last?.key ?? 0) + 1, from: next > page ? 'next' : 'previous' }));
     setPage(next);
     setHovered(null);
   }
@@ -53,6 +56,7 @@ export function WheelEditor({ actions, selectedId, dropping, onSelect, onReorder
           ariaLabel="Actions on the wheel"
           activeIndex={hovered}
           selectedId={selectedId ?? ''}
+          arrival={arrival}
           onHover={point => setHovered(point ? hitWedge(point.x, point.y, shown.length) : null)}
           onSelect={onSelect}
           onMove={shown.length > 1 ? move : undefined}

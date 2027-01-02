@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
 
 use bergamot_core::{ActionDescriptor, ActionInvocation};
 use serde::Serialize;
@@ -13,6 +14,8 @@ use tauri::{
 const WHEEL_RADIUS: f64 = 210.0;
 const HUD_WIDTH: f64 = 420.0;
 const TRAY_ID: &str = "bergamotto";
+/// The time the wheel has to animate out: `leaveTime` in motion.tsx, and the trip to its page.
+const WHEEL_LEAVE: Duration = Duration::from_millis(180);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WheelMode {
@@ -341,15 +344,40 @@ pub fn cursor_position(app: &AppHandle) -> Option<Position> {
 }
 
 pub fn hide_drag_wheel(app: &AppHandle, session: u64, unless_dropped: bool) -> tauri::Result<()> {
-    let state = app.state::<WheelState>();
-    if state
+    let ended = app
+        .state::<WheelState>()
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
-        .end_drag(session, unless_dropped)
-    {
-        window(app, "wheel")?.hide()?;
+        .end_drag(session, unless_dropped);
+    if !ended {
+        return Ok(());
     }
+    app.emit_to("wheel", "wheel:dismiss", ())?;
+    let handle = app.clone();
+    run_later(app, WHEEL_LEAVE, move || {
+        // A wheel that opened meanwhile has another serial and stays.
+        let serial = handle
+            .state::<WheelState>()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .serial;
+        if serial != session {
+            return;
+        }
+        if let Err(error) = window(&handle, "wheel").and_then(|wheel| wheel.hide()) {
+            eprintln!("Could not hide the drag wheel: {error}");
+        }
+    });
     Ok(())
+}
+
+/// Runs a task on the main thread after a delay.
+pub fn run_later(app: &AppHandle, delay: Duration, task: impl FnOnce() + Send + 'static) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(delay).await;
+        let _ = app.run_on_main_thread(task);
+    });
 }
 
 pub fn prepare_wheel_consent(app: &AppHandle, session: Option<u64>) -> Result<(), String> {

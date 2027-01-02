@@ -1,11 +1,17 @@
 import { listen } from '@tauri-apps/api/event';
 import { AlertCircle, Check, LoaderCircle, Minus, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { errorText, ipc } from '../ipc';
 import type { JobProgress, JobSnapshot } from '../types/actions';
 import { CopyButton } from './CopyButton';
+import { useLingering, useSliding } from './motion';
 
-export function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boolean }) {
+export function JobPill({ job, showOutput, leaving }: {
+  job: JobProgress;
+  showOutput: boolean;
+  /** The job is gone and its pill is animating out. */
+  leaving?: boolean;
+}) {
   const [error, setError] = useState('');
   const [output, setOutput] = useState<string | null>(null);
   const [loadingOutput, setLoadingOutput] = useState(false);
@@ -30,7 +36,7 @@ export function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boo
   }
 
   return (
-    <article className={`hud-pill ${job.status}`}>
+    <article className={`hud-pill ${job.status}`} inert={leaving} data-leaving={leaving ? '' : undefined}>
       <div className="hud-icon"><Icon size={19} className={active ? 'spinning' : ''} /></div>
       <div className="hud-copy">
         <div className="hud-title-row">
@@ -59,7 +65,7 @@ export function JobPill({ job, showOutput }: { job: JobProgress; showOutput: boo
   );
 }
 
-function Jobs({ inStudio = false }: { inStudio?: boolean }) {
+function Jobs({ list, inStudio = false }: { list: RefObject<HTMLDivElement | null>; inStudio?: boolean }) {
   const [snapshot, setSnapshot] = useState<JobSnapshot>({ revision: -1, jobs: [] });
   const [error, setError] = useState('');
   useEffect(() => {
@@ -78,30 +84,29 @@ function Jobs({ inStudio = false }: { inStudio?: boolean }) {
     };
   }, []);
 
+  const jobs = useLingering(snapshot.jobs.filter(job => inStudio || job.showInHud), job => job.jobId);
+  useSliding(list, jobs.map(({ item }) => item.jobId).join());
+
   return <>
     {error && <p className="error-text" role="alert">{error}</p>}
-    {inStudio && !error && !snapshot.jobs.length &&
+    {inStudio && !error && !jobs.length &&
       <p className="list-empty">{snapshot.revision < 0 ? 'Loading jobs' : 'Nothing yet. Drop files on the wheel to start one.'}</p>}
-    {snapshot.jobs.filter(job => inStudio || job.showInHud)
-      .map(job => <JobPill key={job.jobId} job={job} showOutput={inStudio} />)}
+    {jobs.map(({ item, leaving }) => <JobPill key={item.jobId} job={item} showOutput={inStudio} leaving={leaving} />)}
   </>;
 }
 
 export function JobDialog({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  function dismiss() {
-    dialog.current?.close();
-    close();
-  }
   return (
     <dialog ref={dialog} className="sheet job-dialog" aria-labelledby="job-dialog-title"
-      onCancel={event => { event.preventDefault(); dismiss(); }}>
+      onCancel={event => { event.preventDefault(); close(); }}>
       <header>
         <h2 id="job-dialog-title">Recent jobs</h2>
-        <button type="button" className="icon-button" aria-label="Close jobs" onClick={dismiss}><X size={18} /></button>
+        <button type="button" className="icon-button" aria-label="Close jobs" onClick={close}><X size={18} /></button>
       </header>
-      <div className="job-list"><Jobs inStudio /></div>
+      <div ref={list} className="job-list"><Jobs list={list} inStudio /></div>
     </dialog>
   );
 }
@@ -112,11 +117,12 @@ export default function ProgressHud() {
   // An error can wrap to several lines, so the window follows the height of the first three jobs.
   useEffect(() => {
     const observer = new ResizeObserver(() => {
-      const last = list.current?.children[Math.min(3, list.current.children.length) - 1];
+      const rows = list.current!.children as HTMLCollectionOf<HTMLElement>;
+      const last = rows[Math.min(3, rows.length) - 1];
       if (!view.current || !last) return;
-      const { top } = list.current!.getBoundingClientRect();
       const { paddingTop, paddingBottom } = getComputedStyle(view.current);
-      const height = last.getBoundingClientRect().bottom - top + parseFloat(paddingTop) + parseFloat(paddingBottom);
+      // Unlike the bounding box, the offsets do not change while the pills move.
+      const height = last.offsetTop + last.offsetHeight - rows[0].offsetTop + parseFloat(paddingTop) + parseFloat(paddingBottom);
       void ipc.resizeHud(height).catch(() => {});
     });
     observer.observe(list.current!);
@@ -124,7 +130,7 @@ export default function ProgressHud() {
   }, []);
   return (
     <main ref={view} className="hud-view" aria-label="Job progress">
-      <div ref={list} className="hud-list"><Jobs /></div>
+      <div ref={list} className="hud-list"><Jobs list={list} /></div>
     </main>
   );
 }

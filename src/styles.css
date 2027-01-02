@@ -27,7 +27,11 @@
   --on-lemon: #2c2508;
   --danger: #b3261e;
   --shadow: #00000033;
-  --ease: cubic-bezier(.2, .8, .2, 1);
+  /* Springs. `linear()` holds the real curve; engines without it get the closest plain one. */
+  --spring: cubic-bezier(.2, .8, .2, 1);
+  --spring-pop: cubic-bezier(.3, 1.3, .5, 1);
+  --leave: .16s;
+  --send: .22s;
   font-family: "Inter Variable", Inter, sans-serif;
   font-synthesis: none;
   color: var(--ink);
@@ -56,6 +60,18 @@
   }
 }
 
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* Sampled from a damped spring, 0.2% from its target at the end. Damping 0.82, then 0.68. */
+    --spring: linear(0, .042, .14, .265, .396, .521, .632, .726, .804, .865, .912, .947, .972, .989, 1, 1.006, 1.01, 1.011, 1.011, 1.01, 1.009, 1.007, 1.006, 1.005, 1);
+    --spring-pop: linear(0, .06, .201, .374, .547, .7, .825, .919, .984, 1.025, 1.046, 1.054, 1.052, 1.046, 1.037, 1.027, 1.018, 1.011, 1.006, 1.002, .999, .998, .997, .997, 1);
+  }
+}
+/* Registered, so that they can animate. Slices and labels both read them and stay together on the circle. */
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --reach { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --shift { syntax: "<number>"; inherits: false; initial-value: 0; }
+
 html, body, #root { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 body { font-size: 14px; line-height: 1.4; }
 ::selection { background: #f3d25366; }
@@ -71,7 +87,7 @@ small { display: block; color: var(--soft); font-size: 13px; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 34px; padding: 0 14px; border-radius: 9px; white-space: nowrap; font-weight: 500;
-  background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); transition: background .15s;
+  background: var(--card); box-shadow: inset 0 0 0 1px var(--hair); transition: background .15s, scale .4s var(--spring-pop);
 }
 .button:hover:not(:disabled) { background: var(--slice); }
 .button.small { min-height: 28px; padding: 0 10px; border-radius: 7px; font-size: 13px; }
@@ -81,29 +97,46 @@ small { display: block; color: var(--soft); font-size: 13px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .icon-button {
   display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px;
-  color: var(--soft); transition: background .15s;
+  color: var(--soft); transition: background .15s, scale .4s var(--spring-pop);
 }
 .icon-button:hover:not(:disabled), .icon-button[aria-expanded="true"] { background: var(--slice); color: var(--ink); }
+/* Pressed controls give way at once and spring back. The extra edge keeps the pointer inside the smaller control. */
+:is(.button, .icon-button, .chip, .pill-button, .tile.current, .hud-close, .hud-copy-btn):active:not(:disabled) {
+  position: relative; scale: .95; transition-duration: .15s, .09s;
+}
+:is(.button, .icon-button, .chip, .pill-button, .tile.current, .hud-close, .hud-copy-btn):active:not(:disabled)::after {
+  content: ""; position: absolute; inset: -4px;
+}
 
-.segments { display: flex; padding: 2px; border-radius: 9px; background: var(--slice); }
+.segments {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 2px; border-radius: 9px; background: var(--slice);
+}
+.segments::before {
+  content: ""; position: absolute; inset: 2px auto 2px 2px; width: calc((100% - 4px) / var(--count)); border-radius: 7px;
+  background: var(--raised); box-shadow: 0 1px 3px #0000002b;
+  translate: calc(100% * var(--position)); transition: translate .42s var(--spring), scale .3s var(--spring);
+}
+.segments:has(button:active)::before { scale: .97 .94; }
 .segments button {
-  flex: 1; min-width: 76px; min-height: 28px; padding: 0 12px; border-radius: 7px;
-  color: var(--soft); font-weight: 500; transition: background .15s;
+  position: relative; min-width: 76px; min-height: 28px; padding: 0 12px; border-radius: 7px;
+  color: var(--soft); font-weight: 500; transition: color .2s;
 }
-.segments button:is([aria-pressed="true"], [aria-selected="true"]) {
-  background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px #0000002b;
-}
+.segments button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--ink); }
 
 .switch {
   appearance: none; position: relative; flex: none; width: 40px; height: 24px; margin: 0;
-  border-radius: 12px; background: var(--switch-off); cursor: pointer; transition: background .18s;
+  border-radius: 12px; background: var(--switch-off); cursor: pointer; transition: background .25s;
 }
 .switch::after {
-  content: ""; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px #0000004d; transition: transform .18s var(--ease);
+  content: ""; position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; border-radius: 10px;
+  background: #fff; box-shadow: 0 1px 3px #0000004d; transition: translate .4s var(--spring), width .3s var(--spring);
 }
 .switch:checked { background: var(--switch-on); }
-.switch:checked::after { transform: translateX(16px); }
+.switch:checked::after { translate: 16px; }
+/* The thumb stretches toward the other side while it is held. */
+.switch:active:not(:disabled)::after { width: 24px; }
+.switch:checked:active:not(:disabled)::after { translate: 12px; }
 .switch:disabled { opacity: .45; cursor: default; }
 
 .select { position: relative; display: flex; align-items: center; min-width: 0; color: var(--soft); }
@@ -119,10 +152,11 @@ option { background: var(--card); color: var(--ink); }
 .menu {
   position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; min-width: 200px; padding: 5px;
   border-radius: 11px; background: var(--card); box-shadow: 0 0 0 1px var(--hair), 0 12px 30px -4px var(--shadow);
+  transform-origin: calc(100% - 17px) -6px; animation: menu-in .38s var(--spring), fade-in .12s ease-out;
 }
 .menu > button { display: block; width: 100%; padding: 7px 10px; border-radius: 7px; text-align: left; }
 .menu > button:hover:not(:disabled) { background: var(--slice); }
-.icon-grid { left: 0; right: auto; display: grid; grid-template-columns: repeat(6, 40px); }
+.icon-grid { left: 0; right: auto; transform-origin: 23px -6px; display: grid; grid-template-columns: repeat(6, 40px); }
 .icon-grid > button { display: grid; place-items: center; height: 40px; padding: 0; }
 .icon-grid > button[aria-pressed="true"] { background: var(--lemon); color: var(--on-lemon); }
 
@@ -161,7 +195,7 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 .format-list summary::-webkit-details-marker { display: none; }
 .format-list summary > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .format-list summary small { display: inline; margin-left: 6px; }
-.format-list summary > svg { transition: transform .18s; }
+.format-list summary > svg { transition: transform .36s var(--spring); }
 .format-list details[open] > summary > svg { transform: rotate(90deg); }
 .kv-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 6px; }
 .platforms { display: flex; flex-wrap: wrap; gap: 14px; }
@@ -242,7 +276,7 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 }
 .advanced > summary::-webkit-details-marker { display: none; }
 .advanced > summary:hover { color: var(--ink); }
-.advanced > summary svg { transition: transform .18s; }
+.advanced > summary svg { transition: transform .36s var(--spring); }
 .advanced[open] > summary svg { transform: rotate(90deg); }
 .advanced .group:first-of-type { margin-top: 8px; }
 
@@ -250,14 +284,14 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
   display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   min-height: 0; container-type: size;
 }
-.wheel-frame { width: min(100cqw, 100cqh - 60px, 480px); transition: transform .32s var(--ease); }
-.wheel-frame.dropping { transform: scale(1.03); }
+.wheel-frame { width: min(100cqw, 100cqh - 60px, 480px); transition: scale .45s var(--spring-pop); }
+.wheel-frame.dropping { scale: 1.03; }
 .wheel-foot {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px;
   min-height: 36px; max-height: 74px; overflow: auto; color: var(--soft); font-size: 13px; text-align: center;
 }
 .pager { display: flex; align-items: center; gap: 4px; }
-.chip { height: 30px; padding: 0 11px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink); }
+.chip { height: 30px; padding: 0 11px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hair); color: var(--ink); transition: background .15s, scale .4s var(--spring-pop); }
 .chip:hover { background: var(--slice); }
 .chip[aria-pressed="true"] { background: var(--lemon); color: var(--on-lemon); }
 
@@ -276,7 +310,8 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 .list-empty { margin: auto; padding: 20px; color: var(--soft); text-align: center; }
 
 .toast {
-  position: absolute; z-index: 4; left: 50%; bottom: 18px; transform: translateX(-50%);
+  position: absolute; z-index: 4; left: 50%; bottom: 18px; translate: -50%; transform-origin: 50% 100%;
+  animation: toast-in .46s var(--spring), fade-in .14s ease-out;
   display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 11px 14px;
   border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1px var(--hair), 0 14px 34px -6px var(--shadow);
 }
@@ -289,8 +324,9 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
   width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); margin: auto; padding: 20px; overflow: auto;
   border-radius: 16px; background: var(--win); color: var(--ink);
   box-shadow: 0 0 0 1px var(--hair), 0 30px 80px -10px #00000080; scrollbar-width: thin;
+  animation: sheet-in .44s var(--spring), fade-in .14s ease-out;
 }
-.sheet::backdrop { background: #0000004d; }
+.sheet::backdrop { background: #0000004d; animation: fade-in .22s ease-out; }
 .sheet h2 { margin: 2px 4px 12px; font-size: 18px; font-weight: 620; letter-spacing: -.015em; }
 .sheet > p { margin: 0 4px 14px; color: var(--soft); }
 .sheet > .error-text { color: var(--danger); margin-top: 12px; }
@@ -329,17 +365,22 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 .wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .wheel-slice {
   fill: var(--slice); stroke: var(--slice); stroke-width: 18; stroke-linejoin: round; cursor: pointer;
-  transform-origin: 210px 210px; transform: rotate(var(--angle)) translateY(0);
-  transition: transform .26s var(--ease), fill .16s, stroke .16s;
+  transform-origin: 210px 210px; rotate: calc(var(--angle) + var(--turn)); transform: translateY(0);
+  transition: transform .4s var(--spring-pop), fill .16s, stroke .16s;
 }
 .wheel-slice.hovered { fill: var(--slice-hover); stroke: var(--slice-hover); }
-.wheel-slice.active { fill: var(--lemon); stroke: var(--lemon); transform: rotate(var(--angle)) translateY(-6px); }
-.wheel-slice.held { cursor: grabbing; }
+.wheel-slice.active { fill: var(--lemon); stroke: var(--lemon); transform: translateY(-6px); }
+.wheel-slice.chosen { fill: var(--lemon); stroke: var(--lemon); }
+.wheel-slice:active { transform: translateY(-2px); transition-duration: .1s, .16s, .16s; }
+.wheel-slice.held { cursor: grabbing; transform: translateY(-8px); filter: drop-shadow(0 3px 7px var(--shadow)); }
 .wheel-slice-label {
-  position: absolute; display: flex; flex-direction: column; align-items: center; gap: .48cqw;
-  border-radius: 8px; pointer-events: none; transition: left .26s var(--ease), top .26s var(--ease), color .16s;
+  --at: calc(var(--angle) + var(--turn));
+  position: absolute; top: 45%; left: 50%; display: flex; flex-direction: column; align-items: center; gap: .48cqw;
+  border-radius: 8px; pointer-events: none; transition: --shift .3s var(--spring), color .16s;
+  /* The icon is 118 of the 420 units from the center. */
+  translate: calc((sin(var(--at)) * 28.095cqw + var(--shift) * 1cqw) * var(--reach) - 50%) calc(cos(var(--at)) * -28.095cqw * var(--reach));
 }
-.wheel-slice-label.active { color: var(--on-lemon); }
+.wheel-slice-label:is(.active, .chosen) { color: var(--on-lemon); }
 .wheel-slice-label:focus-visible { outline-color: currentColor; }
 .wheel-slice-label svg { width: 5.24cqw; height: 5.24cqw; }
 .wheel-label {
@@ -348,14 +389,16 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 }
 .wheel-hub {
   position: absolute; inset: 35.5%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border-radius: 50%; font-size: 13px; line-height: 1.35; text-align: center; transition: background .16s;
+  border-radius: 50%; font-size: 13px; line-height: 1.35; text-align: center; transition: background .16s, scale .4s var(--spring-pop);
 }
+.wheel-hub.dragging { scale: 1.05; }
+.wheel-hub:active { scale: .95; transition-duration: .16s, .09s; }
 .wheel-hub:is(:hover, .dragging) { background: var(--pane); }
 .wheel-hub svg { margin-bottom: 4px; color: var(--leaf); }
 .wheel-hub strong { font-weight: 600; }
 .wheel-hub span { max-width: 100%; overflow: hidden; color: var(--soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .wheel-action-name {
-  position: absolute; z-index: 1; top: 0; left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%;
+  position: absolute; z-index: 3; top: 0; left: 50%; translate: -50%; width: max-content; max-width: 100%;
   padding: 5px 12px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--hair), 0 4px 12px -2px var(--shadow);
   overflow-wrap: anywhere; font-size: 13px; font-weight: 550; line-height: 16px; text-align: center; pointer-events: none;
 }
@@ -375,10 +418,48 @@ a.row-value { display: inline-flex; align-items: center; gap: 5px; color: var(--
 .wheel-pages button { border-radius: 6px; }
 .wheel-pages button:hover:not(:disabled) { background: var(--slice); }
 
+/* A dragged slice passes over the labels of the others, under its own. */
+.wheel-svg.lifted { z-index: 1; pointer-events: none; }
+.wheel-slice-label.lifted { z-index: 2; }
+
+/* The wheel opens out of its center, where the pointer is, and goes back into it. */
+.wheel-view .wheel-disc { animation: disc-in .46s var(--spring), fade-in .12s ease-out; }
+.wheel-view .wheel-hub { animation: disc-in .46s var(--spring-pop) .03s backwards, fade-in .14s ease-out .03s backwards; }
+.wheel-view .wheel-hub svg { animation: pop-in .42s var(--spring-pop); }
+.wheel-view .wheel-caption { animation: fade-in .2s ease-out .16s backwards; }
+/* Every slice and its label move on the same curve at the same time, so the label stays on its slice. */
+.wheel-dial[data-arrival] { --from: 1; --turn-from: 0deg; }
+.wheel-dial[data-arrival="open"] :is(.wheel-slice, .wheel-slice-label) { --late: calc(var(--index) * 13ms); }
+.wheel-dial[data-arrival] .wheel-slice {
+  animation: slice-in .5s var(--spring) var(--late, 0s) backwards, fade-in .12s ease-out var(--late, 0s) backwards;
+}
+.wheel-dial[data-arrival] .wheel-slice-label { animation: label-in .5s var(--spring) var(--late, 0s) backwards; }
+/* On the label itself, WebKitGTK would hand the fade to the compositor and keep the label still until it ends. */
+.wheel-dial[data-arrival] .wheel-slice-label > * { animation: fade-in .2s ease-out calc(var(--late, 0s) + 30ms) backwards; }
+.wheel-dial[data-arrival="open"] { --from: .5; --turn-from: -30deg; }
+.wheel-dial[data-arrival="hub"] { --from: .62; }
+.wheel-dial[data-arrival="rim"] { --from: 1.1; }
+/* A page turns the dial, in the direction of the page. */
+.wheel-dial[data-arrival="next"] { --turn-from: 40deg; }
+.wheel-dial[data-arrival="previous"] { --turn-from: -40deg; }
+/* Once the wheel is open, its slices are always there. Only their labels fade. */
+.wheel-dial[data-arrival]:not([data-arrival="open"]) .wheel-slice { animation: slice-in .5s var(--spring); }
+
+.wheel-view[data-closing] { pointer-events: none; }
+/* Its own layer, or WebKitGTK cuts the chosen slice where the wheel used to end. */
+.wheel-view[data-closing] .wheel-svg { will-change: transform; }
+.wheel-view[data-closing="dismissed"] { animation: wheel-out var(--leave) ease-in forwards; }
+/* The chosen slice leaves last and outward, toward the work it starts. The rest goes back into the center. */
+.wheel-view[data-closing="chosen"] :is(.wheel-disc, .wheel-hub, .wheel-caption, .wheel-action-name, .wheel-slice:not(.chosen), .wheel-slice-label:not(.chosen)) {
+  animation: wheel-out var(--leave) ease-in forwards;
+}
+.wheel-view[data-closing="chosen"] .wheel-slice.chosen { animation: slice-sent var(--send) ease-in forwards; }
+.wheel-view[data-closing="chosen"] .wheel-slice-label.chosen { animation: fade-out var(--send) ease-in forwards; }
+
 /* Jobs */
 progress { appearance: none; display: block; width: 100%; height: 4px; border: 0; border-radius: 2px; background: var(--slice); overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--slice); }
-progress::-webkit-progress-value { border-radius: 2px; background: var(--leaf); transition: width .23s; }
+progress::-webkit-progress-value { border-radius: 2px; background: var(--leaf); transition: width .4s cubic-bezier(.2, .8, .2, 1); }
 progress::-moz-progress-bar { border-radius: 2px; background: var(--leaf); }
 .hud-view { width: 100%; height: 100%; padding: 7px 8px; overflow: auto; scrollbar-width: thin; }
 .hud-list { display: flex; flex-direction: column; gap: 8px; }
@@ -387,12 +468,18 @@ progress::-moz-progress-bar { border-radius: 2px; background: var(--leaf); }
   min-height: 71px; padding: 12px 13px; border-radius: 14px; background: var(--card);
   box-shadow: 0 0 0 1px var(--hair), 0 5px 10px -3px var(--shadow);
 }
+.hud-view .hud-pill { transform-origin: 50% 0; animation: pill-in .52s var(--spring-pop), fade-in .14s ease-out; }
+.hud-pill[data-leaving] { animation: pill-out var(--leave) ease-in forwards; }
 .hud-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--slice); color: var(--leaf); }
 .hud-pill.failed .hud-icon { color: var(--danger); }
+.hud-icon svg:not(.spinning) { animation: pop-in .44s var(--spring-pop); }
+/* The check mark is drawn in the direction of the pen. Its path runs the other way and is 23 long. */
+.hud-pill.succeeded .hud-icon path { stroke-dasharray: 23; animation: check-drawn .34s cubic-bezier(.3, .7, .3, 1) .08s backwards; }
 .hud-copy { min-width: 0; }
 .hud-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hud-copy strong { overflow: hidden; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 .hud-copy-btn { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 6px; background: var(--slice); font-size: 12px; }
+:is(.hud-copy-btn, .hud-close, .pill-button) { transition: background .15s, scale .4s var(--spring-pop); }
 .hud-copy-btn:hover { background: var(--slice-hover); }
 .hud-copy p { margin-bottom: 6px; overflow: hidden; color: var(--soft); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 /* The cause comes last in a long error, and a reversed column starts scrolled to its end. */
@@ -412,6 +499,33 @@ progress::-moz-progress-bar { border-radius: 2px; background: var(--leaf); }
 .spinning { animation: spin 1.3s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Motion */
+.presence { display: contents; }
+.presence[data-leaving] > * { pointer-events: none; animation: leave-small var(--leave) ease-in forwards; }
+.presence[data-leaving] > .toast { animation-name: toast-out; }
+.presence[data-leaving] > .sheet::backdrop { animation: fade-out .16s ease-in forwards; }
+.studio :is(.wheel-editor, .action-list) { animation: view-in .4s var(--spring), fade-in .16s ease-out; }
+.studio .inspector-content, .settings-sheet .group { animation: fade-in .2s ease-out; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes disc-in { from { scale: .5; } }
+@keyframes slice-in { from { scale: var(--from); --turn: var(--turn-from); } }
+@keyframes label-in { from { --reach: var(--from); --turn: var(--turn-from); } }
+@keyframes wheel-out { to { opacity: 0; scale: .84; } }
+@keyframes slice-sent { 35% { opacity: 1; } to { opacity: 0; scale: 1.14; } }
+@keyframes pop-in { from { opacity: 0; scale: .4; } }
+@keyframes check-drawn { from { stroke-dashoffset: -23; } }
+/* The window ends just above the first pill, so it grows from its top edge instead of sliding in. */
+@keyframes pill-in { from { translate: 0 -6px; scale: .72; } }
+@keyframes pill-out { to { opacity: 0; translate: 0 -6px; scale: .86; } }
+@keyframes menu-in { from { scale: .6; } }
+@keyframes sheet-in { from { scale: .92; translate: 0 14px; } }
+@keyframes toast-in { from { scale: .86; translate: -50% 28px; } }
+@keyframes toast-out { to { opacity: 0; scale: .94; translate: -50% 10px; } }
+@keyframes leave-small { to { opacity: 0; scale: .95; } }
+@keyframes view-in { from { scale: .97; } }
+
 @media (max-width: 860px) {
   .studio-body { grid-template-columns: minmax(0, 1fr) 332px; }
 }
@@ -420,6 +534,26 @@ progress::-moz-progress-bar { border-radius: 2px; background: var(--leaf); }
   .stage { height: min(calc(100vw + 40px), calc(100vh - 100px)); }
   .inspector { overflow: visible; border-top: 1px solid var(--hair); border-left: 0; }
 }
+/* Nothing travels, grows or turns. Things still fade, so it stays clear what came and what went. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  *, *::before, *::after { transition-duration: 0s !important; animation-delay: 0s !important; }
+  :active, .segments:has(button:active)::before, .wheel-hub.dragging, .wheel-frame.dropping { scale: none !important; }
+  .wheel-slice:active { transform: none; }
+  .wheel-slice.active { transform: translateY(-6px); }
+  .spinning { animation: none; }
+  @keyframes disc-in { }
+  @keyframes slice-in { }
+  @keyframes label-in { }
+  @keyframes wheel-out { to { opacity: 0; } }
+  @keyframes slice-sent { 35% { opacity: 1; } to { opacity: 0; } }
+  @keyframes pop-in { from { opacity: 0; } }
+  @keyframes check-drawn { }
+  @keyframes pill-in { }
+  @keyframes pill-out { to { opacity: 0; } }
+  @keyframes menu-in { }
+  @keyframes sheet-in { }
+  @keyframes toast-in { }
+  @keyframes toast-out { to { opacity: 0; } }
+  @keyframes leave-small { to { opacity: 0; } }
+  @keyframes view-in { }
 }

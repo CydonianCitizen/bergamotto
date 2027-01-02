@@ -10,6 +10,10 @@ use uuid::Uuid;
 
 const RETAINED_OUTPUT_JOBS: usize = 8;
 const RETAINED_FAILED_JOBS: usize = 8;
+/// The time the last pill has to animate out: `leaveTime` in motion.tsx, and the trip to its page.
+const LAST_PILL_LEAVE: Duration = Duration::from_millis(180);
+/// The time a pill has to leave and the ones below it to slide up.
+const PILL_LEAVE: Duration = Duration::from_millis(650);
 
 #[derive(Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -51,6 +55,9 @@ struct JobList {
     revision: u64,
     quitting: bool,
     hud_height: f64,
+    /// How many jobs the progress window has room for. It shrinks after they have left the screen.
+    hud_room: usize,
+    hud_changes: u64,
 }
 
 #[derive(Default)]
@@ -78,18 +85,43 @@ impl JobList {
     fn publish(&mut self, app: &AppHandle, resize: bool, reposition: bool) {
         self.revision += 1;
         let _ = app.emit_to("hud", "jobs:updated", self.snapshot());
-        if resize {
-            self.update_hud(app, reposition);
+        if !resize {
+            return;
         }
+        self.hud_changes += 1;
+        let visible = self.visible();
+        // A window that moves to another monitor does not wait for the pills it leaves behind.
+        if visible >= self.hud_room || reposition {
+            self.hud_room = visible;
+            self.update_hud(app, reposition);
+            return;
+        }
+        let change = self.hud_changes;
+        let delay = if visible == 0 {
+            LAST_PILL_LEAVE
+        } else {
+            PILL_LEAVE
+        };
+        let handle = app.clone();
+        crate::windows::run_later(app, delay, move || {
+            let jobs = handle.state::<Jobs>();
+            let mut list = jobs.0.lock().unwrap_or_else(PoisonError::into_inner);
+            // A later change makes its own room, and needs the time for its own pills.
+            if list.hud_changes == change {
+                list.hud_room = list.visible();
+                list.update_hud(&handle, false);
+            }
+        });
+    }
+
+    fn visible(&self) -> usize {
+        let visible = self.entries.iter().filter(|job| job.update.show_in_hud);
+        visible.count()
     }
 
     fn update_hud(&self, app: &AppHandle, reposition: bool) {
-        let visible = self
-            .entries
-            .iter()
-            .filter(|job| job.update.show_in_hud)
-            .count();
-        if let Err(error) = crate::windows::update_hud(app, visible, self.hud_height, reposition) {
+        let shown = crate::windows::update_hud(app, self.hud_room, self.hud_height, reposition);
+        if let Err(error) = shown {
             eprintln!("Could not update the progress HUD: {error}");
         }
     }
